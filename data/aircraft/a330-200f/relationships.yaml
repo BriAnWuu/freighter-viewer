@@ -1,0 +1,11 @@
+# Typed links between nodes: attaches-to, houses, powers, feeds, drives,
+# actuates, controls, monitors, protects, connects-to.
+# Read as "<from> <type> <to>", e.g. hydraulic pump `feeds` green circuit.
+relationships: []
+#  - from: a330-200f.example-pump
+#    to: a330-200f.example-circuit
+#    type: feeds
+#    confidence: educational
+#    citations:
+#      - source: <source-id>
+#        locator: "ch. 12"

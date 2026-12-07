@@ -22,6 +22,18 @@ An interactive 3D web application for exploring freighter aircraft from exterior
 └── src/           # Frontend (and backend, deferred)
 ```
 
+## Research data
+
+Research is written as YAML in `data/` and compiled into validated, sourced JSON
+by a reusable Python pipeline in `scripts/data-processing/`:
+
+```sh
+cd scripts/data-processing && pip install -e '.[dev]'
+aircraft-research validate && aircraft-research build
+```
+
+See [docs/research/pipeline.md](docs/research/pipeline.md).
+
 ## Roadmap
 
 | Phase | Scope |

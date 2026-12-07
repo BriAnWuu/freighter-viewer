@@ -1,0 +1,111 @@
+# Top-level systems, from the standard template (scaffold.py).
+# status: planned -> draft (sourced) -> reviewed (checked by a second pass).
+nodes:
+  - id: a330-200f.structures
+    parentId: null
+    kind: system
+    name: Airframe structure
+    ata: "51"
+    status: planned
+  - id: a330-200f.fuselage
+    parentId: a330-200f.structures
+    kind: subsystem
+    name: Fuselage
+    ata: "53"
+    status: planned
+  - id: a330-200f.wings
+    parentId: a330-200f.structures
+    kind: subsystem
+    name: Wings
+    ata: "57"
+    status: planned
+  - id: a330-200f.stabilizers
+    parentId: a330-200f.structures
+    kind: subsystem
+    name: Stabilizers
+    ata: "55"
+    status: planned
+  - id: a330-200f.nacelles-pylons
+    parentId: a330-200f.structures
+    kind: subsystem
+    name: Nacelles and pylons
+    ata: "54"
+    status: planned
+  - id: a330-200f.doors
+    parentId: null
+    kind: system
+    name: Doors
+    ata: "52"
+    status: planned
+  - id: a330-200f.landing-gear
+    parentId: null
+    kind: system
+    name: Landing gear
+    ata: "32"
+    status: planned
+  - id: a330-200f.powerplant
+    parentId: null
+    kind: system
+    name: Powerplant
+    ata: "71"
+    status: planned
+  - id: a330-200f.flight-controls
+    parentId: null
+    kind: system
+    name: Flight controls
+    ata: "27"
+    status: planned
+  - id: a330-200f.hydraulic-power
+    parentId: null
+    kind: system
+    name: Hydraulic power
+    ata: "29"
+    status: planned
+  - id: a330-200f.electrical-power
+    parentId: null
+    kind: system
+    name: Electrical power
+    ata: "24"
+    status: planned
+  - id: a330-200f.fuel
+    parentId: null
+    kind: system
+    name: Fuel
+    ata: "28"
+    status: planned
+  - id: a330-200f.air-conditioning
+    parentId: null
+    kind: system
+    name: Environmental control (air conditioning)
+    ata: "21"
+    status: planned
+  - id: a330-200f.auto-flight
+    parentId: null
+    kind: system
+    name: Auto flight
+    ata: "22"
+    status: planned
+  - id: a330-200f.communications
+    parentId: null
+    kind: system
+    name: Communications
+    ata: "23"
+    status: planned
+  - id: a330-200f.indicating-recording
+    parentId: null
+    kind: system
+    name: Indicating and recording
+    ata: "31"
+    status: planned
+  - id: a330-200f.navigation
+    parentId: null
+    kind: system
+    name: Navigation
+    ata: "34"
+    status: planned
+  - id: a330-200f.cargo-handling
+    parentId: null
+    kind: system
+    name: Cargo loading and handling
+    ata: "25"
+    status: planned

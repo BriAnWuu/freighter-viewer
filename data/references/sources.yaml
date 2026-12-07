@@ -1,0 +1,60 @@
+# Source register: every document a fact may cite.
+# Field reference and rules: docs/research/pipeline.md
+#
+# Never add AMM, IPC, SRM, CMM or FCOM content, including copies found on
+# document-sharing sites. The validator rejects them by title.
+#
+# url, revision, revisionDate, retrieved and sha256 are filled in when the
+# document is actually obtained (`aircraft-research fetch <id>`). Until then
+# the validator warns.
+
+sources:
+  - id: airbus-a330-ac
+    title: "A330 Aircraft Characteristics – Airport and Maintenance Planning"
+    publisher: Airbus
+    tier: manufacturer
+    documentType: aircraft-characteristics
+    url: null
+    revision: null
+    retrieved: null
+    license: >-
+      Free download; marked Airbus property. Cite and link only: do not
+      redistribute the document or reproduce its figures.
+    appliesTo: [a330-200f]
+
+  - id: easa-tcds-a004
+    title: "EASA Type-Certificate Data Sheet A.004 (Airbus A330)"
+    publisher: European Union Aviation Safety Agency
+    tier: regulatory
+    documentType: type-certificate-data-sheet
+    documentNumber: EASA.A.004
+    url: null
+    revision: null
+    retrieved: null
+    license: Public regulatory document.
+    appliesTo: [a330-200f]
+
+  - id: boeing-747-8-acap
+    title: "747-8 Airplane Characteristics for Airport Planning"
+    publisher: Boeing
+    tier: manufacturer
+    documentType: aircraft-characteristics
+    documentNumber: D6-58326-3
+    url: null
+    revision: null
+    retrieved: null
+    license: >-
+      Free download. Cite and link only: do not redistribute the document or
+      reproduce its figures.
+    appliesTo: [747-8f]
+
+  - id: faa-h-8083-31b
+    title: "Aviation Maintenance Technician Handbook – Airframe"
+    publisher: Federal Aviation Administration
+    tier: general-engineering
+    documentType: handbook
+    documentNumber: FAA-H-8083-31B
+    url: null
+    retrieved: null
+    license: U.S. government work, public domain.
+    usageNotes: Generic system explanations, not aircraft-specific facts.

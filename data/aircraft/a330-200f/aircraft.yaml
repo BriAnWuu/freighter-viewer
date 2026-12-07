@@ -1,0 +1,22 @@
+# Aircraft record for Airbus A330-200F.
+# Field reference: docs/research/pipeline.md
+id: a330-200f
+name: Airbus A330-200F
+manufacturer: Airbus
+family: A330
+variant: A330-200F
+# summary: >-
+#   One or two sentences. A summary needs confidence and citations.
+# confidence: manufacturer
+# citations:
+#   - source: <source-id>
+#     locator: "§1.2, p. 1-2-0"
+specifications: []
+#  - key: overall-length
+#    label: Overall length
+#    value: 0.0
+#    unit: m
+#    confidence: manufacturer
+#    citations:
+#      - source: <source-id>
+#        locator: "§2.2, p. 2-2-0-1"

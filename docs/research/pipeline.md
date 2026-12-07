@@ -1,0 +1,146 @@
+# Aircraft research pipeline
+
+Turns research on any aircraft into schema-validated, sourced JSON for the viewer.
+The same pipeline and the same commands serve every aircraft. Adding one is a
+data task, not a code change.
+
+```text
+  source register        authored research           compiled output
+  data/references/  ──►  data/aircraft/<id>/   ──►   data/dist/<id>.json      (git-ignored)
+  sources.yaml           aircraft.yaml               data/dist/index.json
+                         nodes/*.yaml                data/schema/*.schema.json (committed)
+                         relationships.yaml
+        ▲
+        │  fetch / extract / search
+  research-cache/<source-id>/   (local document copies, git-ignored, never committed)
+```
+
+Code: `scripts/data-processing/aircraft_research/`. The Pydantic models in
+`models.py` are the data contract; the JSON Schema is generated from them.
+
+## Setup
+
+```sh
+cd scripts/data-processing
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e '.[dev]'          # '.[pdf]' is enough if you don't run tests
+aircraft-research --help
+```
+
+Commands discover the repository root from the current directory; pass `--root` otherwise.
+
+## Workflow for one aircraft
+
+This follows CLAUDE.md §4.2.
+
+| Step | Command / file | Result |
+|---|---|---|
+| 1. Scaffold | `aircraft-research new-aircraft 747-8f --name "Boeing 747-8F" --manufacturer Boeing --family 747 --variant 747-8F` | `data/aircraft/747-8f/` with the standard top-level systems as `planned` nodes, plus `docs/research/747-8f.md` for notes |
+| 2. Register sources | `data/references/sources.yaml` | One entry per document, with tier and licence terms |
+| 3. Obtain documents | `aircraft-research fetch <source-id>` | Local copy in `research-cache/` and its sha256; record `retrieved` and `sha256` |
+| 4. Make PDFs searchable | `aircraft-research extract <source-id>` (`--file x.pdf` for a manual download) | One text file per page |
+| 5. Find locators | `aircraft-research search <source-id> "wing ?span"` | Page numbers to cite |
+| 6. Author | `nodes/*.yaml`, `relationships.yaml`, `aircraft.yaml` | Nodes move `planned` → `draft` → `reviewed` |
+| 7. Check | `aircraft-research validate [<id>] [--strict]` | Errors block; warnings flag weak traceability |
+| 8. Track | `aircraft-research report [<id>] [--gate]` | Coverage, Phase 0 gate, work list |
+| 9. Compile | `aircraft-research build` | `data/dist/*.json` for the viewer |
+
+When a re-fetched document's hash changes, the source was revised. Re-check every
+fact that cites it, then update `revision`, `retrieved` and `sha256`.
+
+## Records
+
+YAML keys are camelCase, matching the JSON the viewer receives.
+
+### Source (`data/references/sources.yaml`)
+
+| Field | Required | Notes |
+|---|---|---|
+| `id` | yes | kebab-case, e.g. `airbus-a330-ac` |
+| `title`, `publisher` | yes | |
+| `tier` | yes | `manufacturer`, `regulatory`, `educational`, `general-engineering`, `classification`, `asset` |
+| `documentType` | yes | e.g. `aircraft-characteristics`, `type-certificate-data-sheet`, `handbook` |
+| `license` | yes | Terms as they apply to this project (cite only? redistribute?) |
+| `documentNumber`, `revision`, `revisionDate` | | Revision is expected for manufacturer and regulatory sources |
+| `url`, `retrieved`, `sha256` | | Filled when the document is fetched |
+| `appliesTo` | | Aircraft IDs. Empty means generic (e.g. the FAA handbook) |
+
+### Node (`data/aircraft/<id>/nodes/*.yaml`)
+
+Split nodes across files however is convenient (one per system works well).
+Files load in name order.
+
+| Field | Required | Notes |
+|---|---|---|
+| `id` | yes | `<aircraft-id>.<slug>`. Flat, never a path, so re-parenting never changes it. Equals the 3D node name. |
+| `parentId` | | `null` for top-level systems |
+| `kind` | yes | `system` > `subsystem` > `assembly` > `component` > `part`. A child may not outrank its parent; the same kind may nest (sub-assemblies). |
+| `name` | yes | |
+| `ata` | yes | `32`, `32-10` or `32-11-00` |
+| `status` | | `planned` (default), `draft`, `reviewed` |
+| `zone` | | Manufacturer zone number |
+| `description`, `function` | from `draft` | |
+| `confidence`, `citations` / `basis` | from `draft` | See evidence rules |
+| `specifications` | | List of specifications |
+| `aliases` | | Extra search terms |
+| `modelObjects` | | glTF node names, only when they differ from `id` |
+
+### Specification
+
+`key`, `label`, `value` (number, string or boolean), `unit`, `condition`
+(e.g. `at MTOW`), `notes`, plus evidence. Record values in the units the source
+uses; the viewer converts.
+
+### Relationship (`data/aircraft/<id>/relationships.yaml`)
+
+`from`, `to`, `type`, `description`, plus evidence. Read as "*from* *type* *to*":
+`attaches-to`, `houses`, `powers`, `feeds`, `drives`, `actuates`, `controls`,
+`monitors`, `protects`, `connects-to`.
+
+### Evidence rules (enforced)
+
+| Confidence | Needs |
+|---|---|
+| `manufacturer` | A citation of a `manufacturer`-tier source |
+| `regulatory` | A citation of a `regulatory`-tier source |
+| `educational`, `general-engineering` | At least one citation |
+| `estimated` | A `basis` explaining the derivation. The UI shows it as estimated. |
+
+A citation is `{source, locator, note}`. A missing `locator` on a manufacturer
+or regulatory citation is a warning: give a section, page, table or figure.
+
+## Checks
+
+**Errors** (block `build`): schema violations; unknown or duplicate IDs; node ID
+not prefixed by its aircraft; missing parent; parent cycle; kind above its
+parent; unknown source; source scoped to a different aircraft; confidence not
+backed by a source of that tier; `estimated` without a basis; `draft` or
+`reviewed` node without description, function or evidence; duplicate or
+self-referencing relationships; a source titled as a proprietary manual
+(AMM, IPC, SRM, CMM, FCOM).
+
+**Warnings** (block only with `--strict`): source without URL, revision or
+retrieval date; manufacturer or regulatory citation without a locator; numeric
+specification without a unit; ATA chapter not in the chapter table.
+
+**Phase 0 gate** (`report --gate`): every node has a confidence level and a
+source (a citation, or a basis if estimated).
+
+CI (`.github/workflows/research-data.yml`) runs the tests, `validate`,
+`schema --check` and `build`, and posts the coverage report to the run summary.
+The gate is a milestone, so CI does not enforce it.
+
+## Changing the schema
+
+1. Edit `aircraft_research/models.py`.
+2. Bump `SCHEMA_VERSION` for breaking changes.
+3. Run `aircraft-research schema` and commit `data/schema/aircraft-bundle.schema.json`.
+4. Regenerate the frontend's Zod types from that file (Phase 1).
+
+## Not covered yet
+
+- OCR for scanned PDFs (CLAUDE.md §8). `extract` gives empty pages for them.
+- Glossary records (Phase 2).
+- Checking meshes against data, i.e. that every GLB node has a record and every
+  geometry-bearing record has a mesh (Phase 1 gate). It belongs in this package
+  once the first GLB exists.

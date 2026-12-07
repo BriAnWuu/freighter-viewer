@@ -232,25 +232,33 @@ Goal: a technically impressive, maintainable, realistic interactive 3D aircraft 
 ## 10. File structure
 
 ```text
-aircraft-explorer/
-├── CLAUDE.md              # this file (project context)
+freighter-viewer/
+├── CLAUDE.md              # imports this file (project context)
 ├── README.md
+├── .github/workflows/     # CI: research-data.yml (tests, validate, schema check, build)
 ├── docs/
 │   ├── architecture.md
 │   ├── data-model.md
 │   ├── research/
-│   │   ├── airbus-a330-200f.md
-│   │   └── boeing-747-8f.md
-│   └── decisions/         # ADRs
+│   │   ├── pipeline.md    # how to use the research pipeline
+│   │   ├── a330-200f.md   # research notes, one per aircraft ID
+│   │   └── 747-8f.md
+│   └── decisions/         # ADRs (0001: research data pipeline)
 ├── data/
-│   ├── schema/
+│   ├── schema/            # generated JSON Schema (committed; source for frontend Zod)
+│   ├── references/
+│   │   └── sources.yaml   # source register, shared by all aircraft
 │   ├── aircraft/
-│   ├── components/
-│   └── references/
+│   │   └── <aircraft-id>/ # authored research (YAML)
+│   │       ├── aircraft.yaml
+│   │       ├── nodes/*.yaml   # all node kinds: system → part
+│   │       └── relationships.yaml
+│   └── dist/              # compiled JSON bundles (git-ignored, built by CI)
+├── research-cache/        # local copies of source documents (git-ignored, never committed)
 ├── assets/
 │   └── 3d-models/         # .blend sources and exported .glb
 ├── scripts/
-│   └── data-processing/
+│   └── data-processing/   # aircraft_research package: `aircraft-research` CLI, tests
 └── src/
     ├── frontend/
     └── backend/           # deferred

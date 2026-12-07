@@ -1,0 +1,249 @@
+"""Cross-record checks that a single-record schema cannot express."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from pathlib import Path
+
+from .ata import ATA_CHAPTERS, chapter_of
+from .issues import Issue, Severity
+from .loader import Dataset, Located, LoadResult
+from .models import (
+    KIND_RANK,
+    NODE_ID_RE,
+    Citation,
+    Confidence,
+    Evidence,
+    NodeKind,
+    Source,
+    SourceTier,
+)
+
+# Proprietary manuals the project must never use (CLAUDE.md §4.1), including
+# copies found on document-sharing sites.
+PROHIBITED_SOURCE_RE = re.compile(
+    r"\b(aircraft maintenance manual|illustrated parts catalog(ue)?|structural repair manual"
+    r"|component maintenance manual|flight crew operating manual|AMM|IPC|SRM|CMM|FCOM)\b",
+    re.IGNORECASE,
+)
+
+# A confidence level may only be claimed when backed by a source of that tier.
+CONFIDENCE_REQUIRES_TIER: dict[str, set[str]] = {
+    Confidence.MANUFACTURER: {SourceTier.MANUFACTURER},
+    Confidence.REGULATORY: {SourceTier.REGULATORY},
+}
+
+LOCATOR_EXPECTED_TIERS = {SourceTier.MANUFACTURER, SourceTier.REGULATORY}
+
+
+def validate_sources(sources: list[Located[Source]]) -> list[Issue]:
+    issues: list[Issue] = []
+    seen: dict[str, Path] = {}
+    for loc in sources:
+        s, f = loc.item, loc.file
+        if s.id in seen:
+            issues.append(Issue(Severity.ERROR, "duplicate source id", f, s.id))
+        seen[s.id] = f
+        if PROHIBITED_SOURCE_RE.search(f"{s.title} {s.document_number or ''}"):
+            issues.append(
+                Issue(
+                    Severity.ERROR,
+                    "proprietary manual (AMM/IPC/SRM/CMM/FCOM) cannot be used as a source",
+                    f,
+                    s.id,
+                )
+            )
+        if s.url is None:
+            issues.append(Issue(Severity.WARNING, "no url", f, s.id))
+        if s.retrieved is None:
+            issues.append(Issue(Severity.WARNING, "not yet retrieved and checked", f, s.id))
+        if s.tier in LOCATOR_EXPECTED_TIERS and s.revision is None:
+            issues.append(Issue(Severity.WARNING, "no revision recorded", f, s.id))
+    return issues
+
+
+def _evidence_items(ds: Dataset) -> Iterator[tuple[str, Evidence, Path]]:
+    """Every record that carries evidence, with a human-readable subject."""
+    if ds.aircraft:
+        a = ds.aircraft
+        yield a.item.id, a.item, a.file
+        for spec in a.item.specifications:
+            yield f"{a.item.id}#{spec.key}", spec, a.file
+    for n in ds.nodes:
+        yield n.item.id, n.item, n.file
+        for spec in n.item.specifications:
+            yield f"{n.item.id}#{spec.key}", spec, n.file
+    for r in ds.relationships:
+        yield r.item.key, r.item, r.file
+
+
+def _check_citation(
+    c: Citation,
+    subject: str,
+    file: Path,
+    aircraft_id: str,
+    sources: dict[str, Source],
+) -> list[Issue]:
+    src = sources.get(c.source)
+    if src is None:
+        return [Issue(Severity.ERROR, f"cites unknown source '{c.source}'", file, subject)]
+    issues: list[Issue] = []
+    if src.applies_to and aircraft_id not in src.applies_to:
+        issues.append(
+            Issue(
+                Severity.ERROR,
+                f"cites '{c.source}', which does not apply to {aircraft_id}",
+                file,
+                subject,
+            )
+        )
+    if src.tier in LOCATOR_EXPECTED_TIERS and not c.locator:
+        issues.append(
+            Issue(Severity.WARNING, f"citation of '{c.source}' has no locator", file, subject)
+        )
+    return issues
+
+
+def validate_dataset(ds: Dataset, sources: dict[str, Source]) -> list[Issue]:
+    issues: list[Issue] = []
+    aid = ds.aircraft_id
+
+    if ds.aircraft and ds.aircraft.item.id != aid:
+        issues.append(
+            Issue(
+                Severity.ERROR,
+                f"aircraft id '{ds.aircraft.item.id}' does not match folder name '{aid}'",
+                ds.aircraft.file,
+            )
+        )
+
+    # --- nodes: identity -------------------------------------------------- #
+    nodes: dict[str, Located] = {}
+    for loc in ds.nodes:
+        n = loc.item
+        m = NODE_ID_RE.match(n.id)
+        if m and m.group(1) != aid:
+            issues.append(
+                Issue(Severity.ERROR, f"node id must start with '{aid}.'", loc.file, n.id)
+            )
+        if n.id in nodes:
+            issues.append(
+                Issue(
+                    Severity.ERROR,
+                    f"duplicate node id (also in {nodes[n.id].file.name})",
+                    loc.file,
+                    n.id,
+                )
+            )
+            continue
+        nodes[n.id] = loc
+        keys = [s.key for s in n.specifications]
+        for dup in {k for k in keys if keys.count(k) > 1}:
+            issues.append(Issue(Severity.ERROR, f"duplicate specification '{dup}'", loc.file, n.id))
+        if chapter_of(n.ata) not in ATA_CHAPTERS:
+            issues.append(
+                Issue(Severity.WARNING, f"ATA chapter '{n.ata}' not in the chapter table", loc.file, n.id)
+            )
+
+    # --- nodes: tree ------------------------------------------------------ #
+    for nid, loc in nodes.items():
+        n = loc.item
+        if n.parent_id is None:
+            if n.kind != NodeKind.SYSTEM:
+                issues.append(
+                    Issue(Severity.WARNING, f"top-level node is a {n.kind}, not a system", loc.file, nid)
+                )
+            continue
+        parent = nodes.get(n.parent_id)
+        if parent is None:
+            issues.append(
+                Issue(Severity.ERROR, f"parent '{n.parent_id}' does not exist", loc.file, nid)
+            )
+        elif KIND_RANK[n.kind] < KIND_RANK[parent.item.kind]:
+            issues.append(
+                Issue(
+                    Severity.ERROR,
+                    f"a {n.kind} cannot sit under a {parent.item.kind} ('{n.parent_id}')",
+                    loc.file,
+                    nid,
+                )
+            )
+
+    reported_cycle: set[str] = set()
+    for nid in nodes:
+        path: list[str] = []
+        cur: str | None = nid
+        while cur is not None and cur in nodes and cur not in path:
+            path.append(cur)
+            cur = nodes[cur].item.parent_id
+        if cur is not None and cur in path:
+            cycle = path[path.index(cur):]
+            if not reported_cycle.intersection(cycle):
+                reported_cycle.update(cycle)
+                issues.append(
+                    Issue(
+                        Severity.ERROR,
+                        "parent cycle: " + " -> ".join([*cycle, cur]),
+                        nodes[nid].file,
+                        nid,
+                    )
+                )
+
+    # --- relationships ---------------------------------------------------- #
+    seen_rel: set[str] = set()
+    for loc in ds.relationships:
+        r = loc.item
+        for end in (r.from_, r.to):
+            if end not in nodes:
+                issues.append(Issue(Severity.ERROR, f"unknown node '{end}'", loc.file, r.key))
+        if r.from_ == r.to:
+            issues.append(Issue(Severity.ERROR, "relationship to itself", loc.file, r.key))
+        if r.key in seen_rel:
+            issues.append(Issue(Severity.ERROR, "duplicate relationship", loc.file, r.key))
+        seen_rel.add(r.key)
+
+    # --- evidence --------------------------------------------------------- #
+    for subject, ev, file in _evidence_items(ds):
+        for c in ev.citations:
+            issues.extend(_check_citation(c, subject, file, aid, sources))
+        needed = CONFIDENCE_REQUIRES_TIER.get(ev.confidence) if ev.confidence else None
+        if needed:
+            tiers = {sources[c.source].tier for c in ev.citations if c.source in sources}
+            if not tiers & needed:
+                issues.append(
+                    Issue(
+                        Severity.ERROR,
+                        f"confidence '{ev.confidence}' needs a citation of a "
+                        f"{'/'.join(sorted(needed))} source",
+                        file,
+                        subject,
+                    )
+                )
+
+    for subject, spec_owner, file in _evidence_items(ds):
+        for spec in getattr(spec_owner, "specifications", []):
+            if isinstance(spec.value, (int, float)) and not isinstance(spec.value, bool):
+                if not spec.unit:
+                    issues.append(
+                        Issue(
+                            Severity.WARNING,
+                            f"numeric specification '{spec.key}' has no unit",
+                            file,
+                            subject,
+                        )
+                    )
+    return issues
+
+
+def validate(result: LoadResult) -> list[Issue]:
+    issues = list(result.issues)
+    issues.extend(validate_sources(result.sources))
+    sources = {s.item.id: s.item for s in result.sources}
+    for ds in result.datasets.values():
+        issues.extend(validate_dataset(ds, sources))
+    return issues
+
+
+def has_blocking(issues: list[Issue], strict: bool = False) -> bool:
+    return any(i.severity == Severity.ERROR or (strict and i.severity == Severity.WARNING) for i in issues)

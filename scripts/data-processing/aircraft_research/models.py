@@ -1,0 +1,287 @@
+"""Data model for aircraft research records.
+
+These Pydantic models are the single source of truth for the data contract.
+The JSON Schema in ``data/schema/`` is generated from them (``aircraft-research
+schema``) and is what the TypeScript/Zod side validates against.
+
+Field names are snake_case in Python and camelCase in YAML and JSON.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic.alias_generators import to_camel
+
+SCHEMA_VERSION = "1.0.0"
+
+_KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+KEBAB_RE = re.compile(rf"^{_KEBAB}$")
+NODE_ID_RE = re.compile(rf"^({_KEBAB})\.({_KEBAB})$")
+
+Slug = Annotated[str, StringConstraints(pattern=rf"^{_KEBAB}$")]
+"""Kebab-case identifier, e.g. ``overall-length``."""
+
+AircraftId = Slug
+"""Aircraft ID, e.g. ``a330-200f``."""
+
+SourceId = Slug
+"""Source register ID, e.g. ``airbus-a330-ac``."""
+
+NodeId = Annotated[str, StringConstraints(pattern=rf"^{_KEBAB}\.{_KEBAB}$")]
+"""Aircraft-scoped, flat node ID: ``<aircraft-id>.<slug>``.
+
+Flat (not path-like) on purpose: re-parenting a node never changes its ID,
+so 3D node names and links stay valid.
+"""
+
+AtaRef = Annotated[str, StringConstraints(pattern=r"^\d{2}(-\d{2}){0,2}$")]
+"""ATA iSpec 2200 reference: chapter (``32``), section (``32-10``) or subject (``32-11-00``)."""
+
+NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        alias_generator=to_camel,
+        populate_by_name=True,
+        use_enum_values=True,
+    )
+
+
+class Confidence(StrEnum):
+    MANUFACTURER = "manufacturer"
+    REGULATORY = "regulatory"
+    EDUCATIONAL = "educational"
+    GENERAL_ENGINEERING = "general-engineering"
+    ESTIMATED = "estimated"
+
+
+class SourceTier(StrEnum):
+    MANUFACTURER = "manufacturer"
+    REGULATORY = "regulatory"
+    EDUCATIONAL = "educational"
+    GENERAL_ENGINEERING = "general-engineering"
+    CLASSIFICATION = "classification"
+    ASSET = "asset"
+
+
+class DocumentType(StrEnum):
+    AIRCRAFT_CHARACTERISTICS = "aircraft-characteristics"
+    TYPE_CERTIFICATE_DATA_SHEET = "type-certificate-data-sheet"
+    REGULATION = "regulation"
+    HANDBOOK = "handbook"
+    CLASSIFICATION_INDEX = "classification-index"
+    MANUFACTURER_WEBSITE = "manufacturer-website"
+    PRESS_RELEASE = "press-release"
+    PAPER = "paper"
+    BOOK = "book"
+    WEBSITE = "website"
+    MODEL_ASSET = "model-asset"
+    OTHER = "other"
+
+
+class NodeKind(StrEnum):
+    SYSTEM = "system"
+    SUBSYSTEM = "subsystem"
+    ASSEMBLY = "assembly"
+    COMPONENT = "component"
+    PART = "part"
+
+
+KIND_RANK: dict[str, int] = {k.value: i for i, k in enumerate(NodeKind)}
+
+
+class ResearchStatus(StrEnum):
+    PLANNED = "planned"
+    """Placeholder in the hierarchy: name, kind and ATA chapter only."""
+    DRAFT = "draft"
+    """Researched and sourced, not yet reviewed."""
+    REVIEWED = "reviewed"
+    """Checked against its sources by a second pass."""
+
+
+class RelationshipType(StrEnum):
+    ATTACHES_TO = "attaches-to"
+    HOUSES = "houses"
+    POWERS = "powers"
+    FEEDS = "feeds"
+    DRIVES = "drives"
+    ACTUATES = "actuates"
+    CONTROLS = "controls"
+    MONITORS = "monitors"
+    PROTECTS = "protects"
+    CONNECTS_TO = "connects-to"
+
+
+# --------------------------------------------------------------------------- #
+# Sources and evidence
+# --------------------------------------------------------------------------- #
+
+
+class Source(Model):
+    """One entry in the source register (``data/references/sources.yaml``)."""
+
+    id: SourceId
+    title: NonEmpty
+    publisher: NonEmpty
+    tier: SourceTier
+    document_type: DocumentType
+    document_number: str | None = None
+    revision: str | None = None
+    revision_date: date | None = None
+    url: Annotated[str, StringConstraints(pattern=r"^https?://")] | None = None
+    retrieved: date | None = Field(
+        default=None, description="Date the document was last obtained and checked."
+    )
+    sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = Field(
+        default=None, description="Hash of the local copy, to detect silent revisions."
+    )
+    license: NonEmpty = Field(description="Terms of use, as they apply to this project.")
+    usage_notes: str | None = None
+    applies_to: list[AircraftId] = Field(
+        default_factory=list, description="Aircraft this source covers; empty means generic."
+    )
+
+
+class Citation(Model):
+    source: SourceId
+    locator: str | None = Field(
+        default=None, description="Where in the source: section, page, table or figure."
+    )
+    note: str | None = None
+
+
+class Evidence(Model):
+    """Confidence and its backing. Shared by every fact-bearing record."""
+
+    confidence: Confidence | None = None
+    citations: list[Citation] = Field(default_factory=list)
+    basis: str | None = Field(
+        default=None, description="How an estimated value was derived. Required for `estimated`."
+    )
+
+    def evidence_problems(self, required: bool) -> list[str]:
+        problems: list[str] = []
+        if self.confidence is None:
+            if required:
+                problems.append("confidence is required")
+            elif self.citations or self.basis:
+                problems.append("citations or basis given without a confidence level")
+            return problems
+        if self.confidence == Confidence.ESTIMATED:
+            if not self.basis:
+                problems.append("confidence 'estimated' requires a basis")
+        elif not self.citations:
+            problems.append(f"confidence '{self.confidence}' requires at least one citation")
+        return problems
+
+
+class Specification(Evidence):
+    key: Slug
+    label: NonEmpty
+    value: bool | int | float | str
+    unit: str | None = None
+    condition: str | None = Field(
+        default=None, description="Qualifier, e.g. 'at MTOW' or 'Rolls-Royce Trent 700 option'."
+    )
+    notes: str | None = None
+
+    @model_validator(mode="after")
+    def _evidence(self) -> Specification:
+        problems = self.evidence_problems(required=True)
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
+# --------------------------------------------------------------------------- #
+# Aircraft, nodes, relationships
+# --------------------------------------------------------------------------- #
+
+
+class Aircraft(Evidence):
+    id: AircraftId
+    name: NonEmpty
+    manufacturer: NonEmpty
+    family: NonEmpty
+    variant: NonEmpty
+    summary: str | None = None
+    specifications: list[Specification] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _evidence(self) -> Aircraft:
+        problems = self.evidence_problems(required=bool(self.summary))
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
+class Node(Evidence):
+    id: NodeId
+    parent_id: NodeId | None = None
+    kind: NodeKind
+    name: NonEmpty
+    status: ResearchStatus = ResearchStatus.PLANNED
+    ata: AtaRef
+    zone: str | None = Field(default=None, description="Manufacturer zone number, e.g. '711'.")
+    description: str | None = None
+    function: str | None = None
+    aliases: list[str] = Field(default_factory=list)
+    specifications: list[Specification] = Field(default_factory=list)
+    model_objects: list[str] = Field(
+        default_factory=list,
+        description="glTF node names when they differ from the ID (e.g. instanced parts).",
+    )
+
+    @model_validator(mode="after")
+    def _evidence(self) -> Node:
+        researched = self.status != ResearchStatus.PLANNED
+        problems = self.evidence_problems(required=researched)
+        if researched:
+            if not self.description:
+                problems.append(f"status '{self.status}' requires a description")
+            if not self.function:
+                problems.append(f"status '{self.status}' requires a function")
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
+class Relationship(Evidence):
+    from_: NodeId = Field(alias="from")
+    to: NodeId
+    type: RelationshipType
+    description: str | None = None
+
+    @property
+    def key(self) -> str:
+        return f"{self.from_}--{self.type}--{self.to}"
+
+    @model_validator(mode="after")
+    def _evidence(self) -> Relationship:
+        problems = self.evidence_problems(required=True)
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
+# --------------------------------------------------------------------------- #
+# Build output
+# --------------------------------------------------------------------------- #
+
+
+class Bundle(Model):
+    """Compiled, validated data for one aircraft: what the viewer loads."""
+
+    schema_version: str = SCHEMA_VERSION
+    content_hash: str = ""
+    aircraft: Aircraft
+    nodes: list[Node]
+    relationships: list[Relationship]
+    sources: list[Source]

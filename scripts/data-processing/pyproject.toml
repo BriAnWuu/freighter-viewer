@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aircraft-research"
+version = "0.1.0"
+description = "Research pipeline for the freighter viewer: authored YAML to validated, sourced JSON"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7,<3",
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+pdf = ["pypdf>=4"]
+dev = ["pytest>=8", "pypdf>=4"]
+
+[project.scripts]
+aircraft-research = "aircraft_research.cli:main"
+
+[tool.setuptools]
+packages = ["aircraft_research"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
