@@ -109,6 +109,31 @@ def test_proprietary_manual_rejected(repo: Paths) -> None:
     assert any("proprietary manual" in e for e in errors(repo))
 
 
+
+UNFETCHED = """
+  - id: later-doc
+    title: Not Yet Fetched
+    publisher: Maker
+    tier: manufacturer
+    documentType: aircraft-characteristics
+    license: Cite only.
+"""
+
+
+def test_uncited_incomplete_source_is_not_a_warning(repo: Paths) -> None:
+    write(repo.sources_file, SOURCES + UNFETCHED)
+    assert not any(i.subject == "later-doc" for i in validate(load_all(repo)))
+
+
+def test_cited_incomplete_source_is_a_warning(repo: Paths) -> None:
+    write(repo.sources_file, SOURCES + UNFETCHED)
+    p = repo.aircraft_dir / "t1" / "aircraft.yaml"
+    p.write_text(p.read_text().replace("source: maker-doc", "source: later-doc"))
+    warns = warnings(repo)
+    assert "no url" in warns
+    assert "not yet retrieved and checked" in warns
+    assert "no revision recorded" in warns
+
 def test_relationship_to_unknown_node(repo: Paths) -> None:
     write(
         repo.aircraft_dir / "t1" / "relationships.yaml",
@@ -171,6 +196,7 @@ def test_repository_data_is_valid() -> None:
     """The real data/ folder must always pass validation."""
     paths = Paths.discover(Path(__file__).parent)
     assert errors(paths) == []
+    assert warnings(paths) == []
 
 
 def test_search_extracted_text(tmp_path: Path) -> None:

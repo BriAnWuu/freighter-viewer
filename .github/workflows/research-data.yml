@@ -25,7 +25,7 @@ jobs:
       - run: pip install -e '.[dev]'
       - run: pytest -q
       - name: Validate research data
-        run: aircraft-research validate
+        run: aircraft-research validate --strict
       - name: Committed JSON Schema matches the models
         run: aircraft-research schema --check
       - name: Build bundles
