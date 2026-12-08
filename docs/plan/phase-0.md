@@ -21,7 +21,7 @@ Check with `aircraft-research report --gate` and `aircraft-research validate --s
 ## Plan
 
 ### 1. Housekeeping
-- [ ] Decide on untracked `CLAUDE_v0.md` (delete or keep out of git) — *owner decision*
+- [x] `CLAUDE_v0.md` deleted; `CLAUDE_v1.md` merged into `CLAUDE.md` (2026-12-08)
 - [ ] Open a PR to merge `research-pipeline` into `main`, so CI runs on main — *needs approval*
 - [x] Local venv: macOS keeps re-setting the `hidden` flag on `.venv` files and Python 3.13+ skips hidden `.pth` files. Workaround: run with `PYTHONPATH=scripts/data-processing .venv/bin/python -m aircraft_research …` (see Pivots)
 
