@@ -1,11 +1,89 @@
 # Typed links between nodes: attaches-to, houses, powers, feeds, drives,
 # actuates, controls, monitors, protects, connects-to.
 # Read as "<from> <type> <to>", e.g. hydraulic pump `feeds` green circuit.
-relationships: []
-#  - from: a330-200f.example-pump
-#    to: a330-200f.example-circuit
-#    type: feeds
-#    confidence: educational
-#    citations:
-#      - source: <source-id>
-#        locator: "ch. 12"
+# Only links stated in a source; locators as in the node files.
+relationships:
+  - from: a330-200f.hydraulic-power
+    to: a330-200f.landing-gear
+    type: actuates
+    description: Gear and gear doors are retracted and extended hydraulically and mechanically.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+  - from: a330-200f.hydraulic-power
+    to: a330-200f.nose-landing-gear
+    type: powers
+    description: Nose wheel steering uses the Green main hydraulic system.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 7 (PDF p. 153)"
+  - from: a330-200f.apu
+    to: a330-200f.electrical-power
+    type: drives
+    description: APU shaft power drives a generator.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-1 p. 1 (PDF p. 219)"
+  - from: a330-200f.apu
+    to: a330-200f.air-conditioning
+    type: feeds
+    description: APU bleed air supplies the environmental control system.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-1 p. 1 (PDF p. 219)"
+  - from: a330-200f.apu
+    to: a330-200f.powerplant
+    type: feeds
+    description: APU bleed air is used for main engine starting.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-1 p. 1 (PDF p. 219)"
+  - from: a330-200f.engine-left
+    to: a330-200f.pylon-left
+    type: attaches-to
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 3 (PDF p. 201)"
+  - from: a330-200f.engine-right
+    to: a330-200f.pylon-right
+    type: attaches-to
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 3 (PDF p. 201)"
+  - from: a330-200f.pylon-left
+    to: a330-200f.wings
+    type: attaches-to
+    description: Pylon is attached to the wing lower surface.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 3–4 (PDF pp. 201–202)"
+  - from: a330-200f.pylon-right
+    to: a330-200f.wings
+    type: attaches-to
+    description: Pylon is attached to the wing lower surface.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 3–4 (PDF pp. 201–202)"
+  - from: a330-200f.nose-gear-fairing
+    to: a330-200f.nose-landing-gear
+    type: houses
+    description: The blister fairing covers the enlarged bay of the lowered nose-gear installation.
+    confidence: educational
+    citations:
+      - source: flightglobal-a330-200f-technical-description
+  - from: a330-200f.main-deck-cargo-door
+    to: a330-200f.main-deck-cargo-compartment
+    type: connects-to
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121)"

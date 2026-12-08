@@ -1,0 +1,89 @@
+# Phase 0 tracker: Foundations
+
+> Working plan for Phase 0 (CLAUDE.md §7). Update the checkboxes, the log and
+> the pivots as work happens. Delete or archive this file when the gate passes.
+
+**Gate:** every planned node has an ID, ATA chapter, source and confidence level.
+Check with `aircraft-research report --gate` and `aircraft-research validate --strict`.
+
+## Status at plan start (2026-12-07)
+
+| Deliverable | Status |
+|---|---|
+| Research pipeline, tests, CI | Done: 20 tests pass, 0 validation errors, schema up to date |
+| Source register | 4 sources listed, none fetched (11 warnings) |
+| ADRs | 0001 only (pipeline, IDs, hierarchy, static JSON); no stack/hosting ADR |
+| Hierarchy of about 30 nodes | 18 top-level `planned` nodes |
+| Dimensions from Airbus AC | Not started |
+| Gate | Fails: 0 of 18 nodes sourced |
+| `docs/architecture.md`, `docs/data-model.md` | Missing |
+
+## Plan
+
+### 1. Housekeeping
+- [ ] Decide on untracked `CLAUDE_v0.md` (delete or keep out of git) — *owner decision*
+- [ ] Open a PR to merge `research-pipeline` into `main`, so CI runs on main — *needs approval*
+- [x] Local venv: macOS keeps re-setting the `hidden` flag on `.venv` files and Python 3.13+ skips hidden `.pth` files. Workaround: run with `PYTHONPATH=scripts/data-processing .venv/bin/python -m aircraft_research …` (see Pivots)
+
+### 2. Obtain sources (blocks everything below)
+- [x] Airbus A330 AC: Rev Dec 01/26, fetched, sha256 recorded, 654 pages extracted
+- [x] EASA TCDS A.004: Issue 70 (30/10/2026), fetched, sha256 recorded, 116 pages extracted
+- [ ] FAA-H-8083-31B: **manual browser download needed** (faa.gov refuses automated fetch), then `extract faa-h-8083-31b --file <pdf>` and fill url/revision/retrieved/sha256
+- [ ] 747-8 ACAP: deferred to Phase 5
+- [x] No warnings for AC and TCDS
+- [x] Added `flightglobal-a330-200f-technical-description` (educational) for the nose-gear fairing; AC does not cover it
+
+### 3. Engine choice — *owner decision*
+- [ ] Choose the engine option for the model: PW4000 (A330-223F) or Trent 772B-60 (A330-243F), TCDS p. 19. Data is engine-neutral, so this blocks only modelling and ADR 0003
+
+### 4. Grow the hierarchy to about 30 nodes
+Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
+- [x] Nose landing gear; main landing gear left/right
+- [x] Nose-gear fairing (A330-200F showcase detail), educational source
+- [x] Main-deck cargo door; also fwd, aft and bulk lower deck cargo doors
+- [x] Engines left/right; pylons left/right
+- [x] Vertical and horizontal stabilizers
+- [ ] Rudder and elevators: not in the AC; add with FAA handbook
+- [x] Ailerons, spoilers, slats, flaps (grouped)
+- [x] Also: APU system (ATA 49), main deck and lower deck cargo compartments. Total 39 nodes
+
+### 5. Source every node and add dimensions
+- [x] 13 of 15 systems sourced from AC/TCDS
+- [ ] Auto flight (22) and indicating/recording (31): not in the AC; need FAA handbook
+- [x] Exterior components: all sourced, with section, page and PDF-page locators
+- [x] `aircraft.yaml`: length, span, height (with CG/weight condition), MTOW/MLW/MZFW per weight variant, payload per engine
+- [ ] Wheelbase and track: not stated as text in AC; check §7-2-0 before recording
+- [x] Source conflicts recorded (payload 64 vs 65 t resolved: depends on engine and weight variant)
+- [x] 11 relationships, all source-stated
+
+### 6. Docs and ADRs
+- [ ] ADR 0002: frontend stack and static hosting
+- [ ] ADR 0003: engine choice; production A330-200F, not P2F
+- [ ] `docs/architecture.md`
+- [ ] `docs/data-model.md` (mostly pointers to `pipeline.md` and the schema)
+
+### 7. Exit
+- [ ] `report --gate` passes
+- [ ] `validate --strict` passes for A330 data. Currently fails only on 747 ACAP and FAA source warnings: `validate <id>` does not scope register warnings to that aircraft. Small pipeline fix, or fetch both sources
+- [ ] Add `--strict` to CI
+
+## Out of scope (Phase 1)
+Frontend scaffold, Blender model, GLB ↔ data cross-check.
+
+## Pivots: if things don't go as planned
+
+| Risk | Signal | Fallback |
+|---|---|---|
+| Airbus AC can't be downloaded by script (login, JS, bot blocking) | `fetch` fails or returns HTML | Download in a browser; `extract --file <pdf>`; set `url` to the landing page and record `sha256` by hand |
+| AC is scanned / has no text layer | `extract` gives empty pages | Read pages manually and cite by page; note OCR as a pipeline task (§8) |
+| AC has no A330-200F-specific data for a node | `search` finds nothing | Cite EASA TCDS (`regulatory`) or FAA handbook (`general-engineering`); else `estimated` with a `basis` |
+| Fewer than ~30 nodes can be sourced | Work list stalls | Gate requires sourced nodes, not 30; ship fewer nodes rather than unsourced ones |
+| Sources disagree | Two values for one spec | Manufacturer planning document wins; record the conflict in research notes |
+| Engine option unclear | TCDS lists several | Model one, keep powerplant node generic, note the other as a variant |
+| Venv `.pth` re-hidden by macOS | `ModuleNotFoundError: aircraft_research` | Use `PYTHONPATH=scripts/data-processing`; or move the venv outside `~/Documents` |
+| Phase 0 drags past ~2 weeks | Calendar | Start Phase 1 scaffold in parallel with placeholder meshes; data can follow |
+
+## Log
+
+- 2026-12-07: Plan written. Venv fixed. Starting step 2 (sources).
+- 2026-12-07: AC and TCDS fetched and extracted. Hierarchy grown 18 → 39 nodes; 37/39 sourced (59 manufacturer, 3 regulatory, 4 educational facts). Gate blocked on ATA 22 and 31, which need the FAA handbook (manual download). Waiting on owner: engine choice, CLAUDE_v0.md, PR.
