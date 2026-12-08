@@ -22,7 +22,7 @@ Check with `aircraft-research report --gate` and `aircraft-research validate --s
 
 ### 1. Housekeeping
 - [x] `CLAUDE_v0.md` deleted; `CLAUDE_v1.md` merged into `CLAUDE.md` (2026-12-08)
-- [ ] Open a PR to merge `research-pipeline` into `main`, so CI runs on main — *needs approval*
+- [x] PR #1 merged `research-pipeline` into `main` (2026-12-08)
 - [x] Local venv: macOS keeps re-setting the `hidden` flag on `.venv` files and Python 3.13+ skips hidden `.pth` files. Workaround: run with `PYTHONPATH=scripts/data-processing .venv/bin/python -m aircraft_research …` (see Pivots)
 
 ### 2. Obtain sources (blocks everything below)
@@ -65,8 +65,8 @@ Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
 
 ### 7. Exit
 - [ ] `report --gate` passes
-- [ ] `validate --strict` passes for A330 data. Currently fails only on 747 ACAP and FAA source warnings: `validate <id>` does not scope register warnings to that aircraft. Small pipeline fix, or fetch both sources
-- [ ] Add `--strict` to CI
+- [x] `validate --strict` passes: source completeness warnings now apply only to cited sources (uncited 747 ACAP and FAA entries are placeholders)
+- [x] `--strict` added to CI; a test also asserts the repository data has no warnings
 
 ## Out of scope (Phase 1)
 Frontend scaffold, Blender model, GLB ↔ data cross-check (must allow a non-default option without a mesh yet; viewer needs an options control and `when` filtering).
@@ -89,3 +89,4 @@ Frontend scaffold, Blender model, GLB ↔ data cross-check (must allow a non-def
 - 2026-12-07: Plan written. Venv fixed. Starting step 2 (sources).
 - 2026-12-07: AC and TCDS fetched and extracted. Hierarchy grown 18 → 39 nodes; 37/39 sourced (59 manufacturer, 3 regulatory, 4 educational facts). Gate blocked on ATA 22 and 31, which need the FAA handbook (manual download). Waiting on owner: engine choice, CLAUDE_v0.md, PR.
 - 2026-12-08: Committed Phase 0 data (870e5d1); no git remote or `gh`, so PR not opened yet. Engine kept as a selectable option, default PW4000 (ADR 0002); 43 nodes, 41 sourced.
+- 2026-12-08: PR #1 merged. Validator scopes source warnings to cited sources; `validate --strict` passes (0 warnings) and runs in CI. Note: citing the FAA handbook will need its url, revision and retrieval date filled in, or strict CI fails.

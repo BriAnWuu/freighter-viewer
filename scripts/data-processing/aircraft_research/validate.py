@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from .ata import ATA_CHAPTERS, chapter_of
@@ -37,7 +37,12 @@ CONFIDENCE_REQUIRES_TIER: dict[str, set[str]] = {
 LOCATOR_EXPECTED_TIERS = {SourceTier.MANUFACTURER, SourceTier.REGULATORY}
 
 
-def validate_sources(sources: list[Located[Source]]) -> list[Issue]:
+def validate_sources(
+    sources: list[Located[Source]], cited: set[str] | None = None
+) -> list[Issue]:
+    """Check the register. Completeness warnings (url, retrieval, revision) only
+    apply to sources in ``cited``, or to every source when ``cited`` is None: an
+    uncited entry is a placeholder for later work, not weak traceability."""
     issues: list[Issue] = []
     seen: dict[str, Path] = {}
     for loc in sources:
@@ -54,6 +59,8 @@ def validate_sources(sources: list[Located[Source]]) -> list[Issue]:
                     s.id,
                 )
             )
+        if cited is not None and s.id not in cited:
+            continue
         if s.url is None:
             issues.append(Issue(Severity.WARNING, "no url", f, s.id))
         if s.retrieved is None:
@@ -313,9 +320,19 @@ def _check_options(ds: Dataset, nodes: dict[str, Located]) -> list[Issue]:
     return issues
 
 
+def cited_sources(datasets: Iterable[Dataset]) -> set[str]:
+    """IDs of every source cited by the given datasets."""
+    return {
+        c.source
+        for ds in datasets
+        for _, ev, _ in _evidence_items(ds)
+        for c in ev.citations
+    }
+
+
 def validate(result: LoadResult) -> list[Issue]:
     issues = list(result.issues)
-    issues.extend(validate_sources(result.sources))
+    issues.extend(validate_sources(result.sources, cited_sources(result.datasets.values())))
     sources = {s.item.id: s.item for s in result.sources}
     for ds in result.datasets.values():
         issues.extend(validate_dataset(ds, sources))

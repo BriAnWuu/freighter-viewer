@@ -144,14 +144,15 @@ self-referencing relationships; a source titled as a proprietary manual
 naming an unknown option group or choice; a node whose `when` contradicts an
 ancestor's; a relationship whose `when` contradicts an endpoint's.
 
-**Warnings** (block only with `--strict`): source without URL, revision or
-retrieval date; manufacturer or regulatory citation without a locator; numeric
+**Warnings** (block only with `--strict`): a cited source without URL, revision
+or retrieval date (uncited register entries are placeholders and are not
+checked until data cites them); manufacturer or regulatory citation without a locator; numeric
 specification without a unit; ATA chapter not in the chapter table.
 
 **Phase 0 gate** (`report --gate`): every node has a confidence level and a
 source (a citation, or a basis if estimated).
 
-CI (`.github/workflows/research-data.yml`) runs the tests, `validate`,
+CI (`.github/workflows/research-data.yml`) runs the tests, `validate --strict`,
 `schema --check` and `build`, and posts the coverage report to the run summary.
 The gate is a milestone, so CI does not enforce it.
 
