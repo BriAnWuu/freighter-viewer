@@ -20,6 +20,39 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-9-0 pp. 6–7 (PDF pp. 152–153)"
+    specifications:
+      - key: nose-to-gear
+        label: Distance from aircraft nose to nose gear
+        value: 6.67
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+      - key: wheel-spacing
+        label: Nose wheel spacing (wheel centers)
+        value: 0.71
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - key: tire-size
+        label: Nose gear tire size
+        value: 1050x395R16
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - key: tire-pressure
+        label: Nose gear tire pressure
+        value: 12.7
+        unit: bar
+        condition: at maximum ramp weight, weight variants WV000–WV002
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
   - id: a330-200f.main-landing-gear-left
     parentId: a330-200f.landing-gear
     kind: assembly
@@ -36,6 +69,47 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-9-0 p. 6 (PDF p. 152)"
+    specifications: &mlg-specs
+      - key: nose-to-gear
+        label: Distance from aircraft nose to main gear
+        value: 28.85
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+      - key: bogie-wheelbase
+        label: Bogie wheelbase (fore-aft axle spacing)
+        value: 1.981
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - key: axle-wheel-spacing
+        label: Wheel spacing on each axle (wheel centers)
+        value: 1.397
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - key: tire-size
+        label: Main gear tire size
+        value: 1400x530R23
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - key: tire-pressure
+        label: Main gear tire pressure
+        value: 14.2
+        unit: bar
+        condition: at maximum ramp weight, weight variants WV000–WV002
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
   - id: a330-200f.main-landing-gear-right
     parentId: a330-200f.landing-gear
     kind: assembly
@@ -48,6 +122,7 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-9-0 p. 6 (PDF p. 152)"
+    specifications: *mlg-specs
 
   # --- Fuselage (ATA 53) ----------------------------------------------------
   - id: a330-200f.nose-gear-fairing

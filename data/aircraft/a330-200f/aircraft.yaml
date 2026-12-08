@@ -138,3 +138,34 @@ specifications:
     citations:
       - source: airbus-a330-ac
         locator: "§2-1-1 p. 13 (PDF p. 58), table 1"
+  - key: wheelbase
+    label: Wheelbase (nose gear axle to main gear bogie center)
+    value: 22.18
+    unit: m
+    notes: The general dimensions figure gives nose-to-nose-gear 6.67 m and nose-to-main-gear 28.85 m, which agree.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  - key: main-gear-track
+    label: Main gear track (leg centerlines)
+    value: 10.684
+    unit: m
+    notes: Rounded to 10.68 m in the general dimensions figure.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  - key: main-gear-outer-width
+    label: Width over main gear outer tires
+    value: 12.61
+    unit: m
+    notes: Read from the front view; consistent with track + axle wheel spacing + one tire width (10.684 + 1.397 + 0.53 m).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"

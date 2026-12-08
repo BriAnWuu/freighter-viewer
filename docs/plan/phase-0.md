@@ -52,7 +52,7 @@ Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
 - [ ] Auto flight (22) and indicating/recording (31): not in the AC; need FAA handbook
 - [x] Exterior components: all sourced, with section, page and PDF-page locators
 - [x] `aircraft.yaml`: length, span, height (with CG/weight condition), MTOW/MLW/MZFW per weight variant, payload per engine
-- [ ] Wheelbase and track: not stated as text in AC; check §7-2-0 before recording
+- [x] Wheelbase 22.18 m and track 10.684 m from §7-2-0 footprint figure; gear specs added (nose-to-gear, wheel spacing, bogie wheelbase, tire size and pressure)
 - [x] Source conflicts recorded (payload 64 vs 65 t resolved: depends on engine and weight variant)
 - [x] 11 relationships, all source-stated
 
@@ -90,3 +90,4 @@ Frontend scaffold, Blender model, GLB ↔ data cross-check (must allow a non-def
 - 2026-12-07: AC and TCDS fetched and extracted. Hierarchy grown 18 → 39 nodes; 37/39 sourced (59 manufacturer, 3 regulatory, 4 educational facts). Gate blocked on ATA 22 and 31, which need the FAA handbook (manual download). Waiting on owner: engine choice, CLAUDE_v0.md, PR.
 - 2026-12-08: Committed Phase 0 data (870e5d1); no git remote or `gh`, so PR not opened yet. Engine kept as a selectable option, default PW4000 (ADR 0002); 43 nodes, 41 sourced.
 - 2026-12-08: PR #1 merged. Validator scopes source warnings to cited sources; `validate --strict` passes (0 warnings) and runs in CI. Note: citing the FAA handbook will need its url, revision and retrieval date filled in, or strict CI fails.
+- 2026-12-08: Wheelbase and track resolved from AC §7-2-0 (PDF p. 551); 12.61 m in the front view is width over the outer main-gear tires. Remaining: FAA handbook (gate), ADR 0003, architecture and data-model docs.
