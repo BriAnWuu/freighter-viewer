@@ -1,0 +1,480 @@
+# Exterior assemblies and components chosen to match the Phase 1 low-poly meshes.
+# Each ID here becomes a glTF node name (CLAUDE.md §5.2).
+# Locators: AC section, AC page, then PDF page of the Dec 01/26 revision.
+nodes:
+  # --- Landing gear (ATA 32) ------------------------------------------------
+  - id: a330-200f.nose-landing-gear
+    parentId: a330-200f.landing-gear
+    kind: assembly
+    name: Nose landing gear
+    ata: "32"
+    status: draft
+    description: >-
+      Twin-wheel axle assembly with an oleo-pneumatic shock absorber, supported
+      longitudinally by a two-piece dragstay. Its bay has two hydraulically
+      operated forward doors, two mechanically operated aft doors and a fixed
+      fairing door on the leg. Steering is electro-hydraulic, powered by the
+      Green hydraulic system and controlled by the BSCU.
+    function: Supports the nose on the ground and steers the aircraft; retracts forward into a bay below the cockpit.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 pp. 6–7 (PDF pp. 152–153)"
+  - id: a330-200f.main-landing-gear-left
+    parentId: a330-200f.landing-gear
+    kind: assembly
+    name: Main landing gear, left
+    ata: "32"
+    status: draft
+    description: &mlg-description >-
+      Leg assembly with a four-wheel bogie beam, a shortening mechanism, a
+      bogie pitch trimmer and an oleo-pneumatic shock absorber. Its bay has a
+      hydraulically operated main door, a mechanically operated hinged door
+      and a fairing door on the leg.
+    function: &mlg-function Supports the aircraft on the ground; retracts sideways towards the fuselage centerline.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+  - id: a330-200f.main-landing-gear-right
+    parentId: a330-200f.landing-gear
+    kind: assembly
+    name: Main landing gear, right
+    ata: "32"
+    status: draft
+    description: *mlg-description
+    function: *mlg-function
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+
+  # --- Fuselage (ATA 53) ----------------------------------------------------
+  - id: a330-200f.nose-gear-fairing
+    parentId: a330-200f.fuselage
+    kind: component
+    name: Nose-gear blister fairing
+    ata: "53"
+    status: draft
+    aliases: [nose blister, chin fairing, "La boufiolle"]
+    description: >-
+      Blister fairing under the forward fuselage, unique to the production
+      A330-200F. The nose-gear leg's attachment was lowered, enlarging the gear
+      bay, and the fairing covers it. Airbus reported almost zero drag impact
+      from CFD analysis.
+    function: >-
+      Covers the lowered nose-gear installation that brings the ground attitude
+      close to level, so pallets move more easily on the main deck.
+    confidence: educational
+    citations:
+      - source: flightglobal-a330-200f-technical-description
+        note: Quotes Airbus engineers; secondary source, not an Airbus document.
+    specifications:
+      - key: attachment-lowered-by
+        label: Nose-gear articulation-link attachment lowered by
+        value: 370
+        unit: mm
+        confidence: educational
+        citations:
+          - source: flightglobal-a330-200f-technical-description
+      - key: ground-attitude-a330-a340
+        label: Ground attitude, A330/A340 family (nose-down)
+        value: 1.5
+        unit: deg
+        condition: approximate, passenger models
+        confidence: educational
+        citations:
+          - source: flightglobal-a330-200f-technical-description
+      - key: ground-attitude-a330-200f
+        label: Ground attitude, A330-200F (nose-down)
+        value: 0.5 to 0.6
+        unit: deg
+        condition: approximate
+        confidence: educational
+        citations:
+          - source: flightglobal-a330-200f-technical-description
+
+  # --- Doors (ATA 52) -------------------------------------------------------
+  - id: a330-200f.main-deck-cargo-door
+    parentId: a330-200f.doors
+    kind: assembly
+    name: Main deck cargo door
+    ata: "52"
+    status: draft
+    description: Large cargo door in the forward fuselage giving access to the main deck cargo compartment.
+    function: Lets pallets and containers be loaded onto and unloaded from the main deck.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01"
+    specifications:
+      - key: sill-height
+        label: Sill height above ground
+        value: 4.88
+        unit: m
+        condition: at maximum ramp weight, forward CG
+        notes: 4.88–5.06 m depending on weight and CG (row C4).
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C4"
+  - id: a330-200f.fwd-cargo-door
+    parentId: a330-200f.doors
+    kind: assembly
+    name: Forward lower deck cargo door
+    ata: "52"
+    status: draft
+    description: Door to the forward lower deck cargo compartment.
+    function: Gives access for loading containers and pallets into the forward lower deck.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01"
+  - id: a330-200f.aft-cargo-door
+    parentId: a330-200f.doors
+    kind: assembly
+    name: Aft lower deck cargo door
+    ata: "52"
+    status: draft
+    description: Door to the aft lower deck cargo compartment.
+    function: Gives access for loading containers and pallets into the aft lower deck.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01"
+  - id: a330-200f.bulk-cargo-door
+    parentId: a330-200f.doors
+    kind: assembly
+    name: Bulk cargo compartment door
+    ata: "52"
+    status: draft
+    description: Door to the bulk cargo compartment at the rear of the lower deck.
+    function: Gives access for loose (bulk) cargo.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01"
+
+  # --- Powerplant (ATA 71/72) and pylons (ATA 54) ----------------------------
+  - id: a330-200f.engine-left
+    parentId: a330-200f.powerplant
+    kind: assembly
+    name: Engine, left
+    ata: "72"
+    status: draft
+    description: >-
+      Left engine position: a high-bypass turbofan in a nacelle suspended
+      from the wing pylon. Which engine is installed depends on the engine
+      option (child nodes).
+    function: Produces thrust; the thrust reverser gives aerodynamic braking on the ground.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 1–3 (PDF pp. 199–201)"
+  - id: a330-200f.engine-left-pw4000
+    parentId: a330-200f.engine-left
+    kind: assembly
+    name: PW4000 engine and nacelle, left
+    ata: "72"
+    status: draft
+    when: {engine: pw4000}
+    description: &pw-description >-
+      Two-spool, axial-flow, high-bypass turbofan (A330-223F) with a six-stage
+      low-pressure compressor, eleven-stage high-pressure compressor, two-stage
+      HP turbine and five-stage LP turbine. The nacelle has an air intake cowl,
+      fan cowls, a hydraulically actuated thrust reverser, and an exhaust
+      nozzle with an exhaust plug.
+    function: Produces thrust.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 1–2 (PDF pp. 199–200)"
+    specifications: &pw-specs
+      - key: nose-to-intake
+        label: Distance from nose to engine intake
+        value: 18.25
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+      - key: nacelle-ground-clearance
+        label: Nacelle ground clearance
+        value: 0.89
+        unit: m
+        condition: at maximum ramp weight, forward CG
+        notes: 0.89–1.13 m depending on weight and CG (row N1 PW).
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row N1 (PW)"
+  - id: a330-200f.engine-left-trent-700
+    parentId: a330-200f.engine-left
+    kind: assembly
+    name: Trent 700 engine and nacelle, left
+    ata: "72"
+    status: draft
+    when: {engine: trent-700}
+    description: &rr-description >-
+      Three-spool, high-bypass turbofan (A330-243F): single-stage LP compressor
+      driven by a four-stage LP turbine, eight-stage IP compressor and
+      six-stage HP compressor. The nacelle has an air intake cowl, fan cowl
+      doors, a thrust reverser with four hydraulically actuated pivoting doors,
+      and a common nozzle assembly that mixes core and fan exhaust.
+    function: Produces thrust.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 2–3 (PDF pp. 200–201)"
+    specifications: &rr-specs
+      - key: nose-to-intake
+        label: Distance from nose to engine intake
+        value: 18.08
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+      - key: nacelle-ground-clearance
+        label: Nacelle ground clearance
+        value: 0.82
+        unit: m
+        condition: at maximum ramp weight, forward CG
+        notes: 0.82–1.06 m depending on weight and CG (row N1 RR).
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row N1 (RR)"
+  - id: a330-200f.engine-right
+    parentId: a330-200f.powerplant
+    kind: assembly
+    name: Engine, right
+    ata: "72"
+    status: draft
+    description: >-
+      Right engine position: a high-bypass turbofan in a nacelle suspended
+      from the wing pylon. Which engine is installed depends on the engine
+      option (child nodes).
+    function: Produces thrust; the thrust reverser gives aerodynamic braking on the ground.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 1–3 (PDF pp. 199–201)"
+  - id: a330-200f.engine-right-pw4000
+    parentId: a330-200f.engine-right
+    kind: assembly
+    name: PW4000 engine and nacelle, right
+    ata: "72"
+    status: draft
+    when: {engine: pw4000}
+    description: *pw-description
+    function: Produces thrust.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 1–2 (PDF pp. 199–200)"
+    specifications: *pw-specs
+  - id: a330-200f.engine-right-trent-700
+    parentId: a330-200f.engine-right
+    kind: assembly
+    name: Trent 700 engine and nacelle, right
+    ata: "72"
+    status: draft
+    when: {engine: trent-700}
+    description: *rr-description
+    function: Produces thrust.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 2–3 (PDF pp. 200–201)"
+    specifications: *rr-specs
+  - id: a330-200f.pylon-left
+    parentId: a330-200f.nacelles-pylons
+    kind: assembly
+    name: Engine pylon, left
+    ata: "54"
+    status: draft
+    description: &pylon-description Pylon attached to the wing lower surface, from which the engine nacelle is suspended; the fan cowl doors hang on it.
+    function: &pylon-function Transfers engine loads into the wing.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 3 (PDF p. 201)"
+  - id: a330-200f.pylon-right
+    parentId: a330-200f.nacelles-pylons
+    kind: assembly
+    name: Engine pylon, right
+    ata: "54"
+    status: draft
+    description: *pylon-description
+    function: *pylon-function
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 3 (PDF p. 201)"
+
+  # --- Stabilizers (ATA 55) -------------------------------------------------
+  - id: a330-200f.horizontal-stabilizer
+    parentId: a330-200f.stabilizers
+    kind: assembly
+    name: Horizontal stabilizer
+    ata: "55"
+    status: draft
+    description: Horizontal tailplane at the rear fuselage.
+    function: Gives pitch stability and carries the elevators.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+    specifications:
+      - key: span
+        label: Horizontal tail span
+        value: 19.4
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  - id: a330-200f.vertical-stabilizer
+    parentId: a330-200f.stabilizers
+    kind: assembly
+    name: Vertical stabilizer
+    ata: "55"
+    status: draft
+    description: Fin on top of the rear fuselage.
+    function: Gives yaw stability and carries the rudder.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+    specifications:
+      - key: height-above-fuselage
+        label: Fin height above the fuselage upper line
+        value: 8.8
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+
+  # --- Flight control surfaces (ATA 27), grouped for both wings --------------
+  - id: a330-200f.ailerons
+    parentId: a330-200f.flight-controls
+    kind: assembly
+    name: Ailerons
+    ata: "27"
+    status: draft
+    description: Trailing-edge surfaces on the wings, shown deflected up and down in the AC ground clearance figures.
+    function: Roll control.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 pp. 9, 11 (PDF pp. 81, 83)"
+  - id: a330-200f.spoilers
+    parentId: a330-200f.flight-controls
+    kind: assembly
+    name: Spoilers
+    ata: "27"
+    status: draft
+    description: Panels on the wing upper surface, shown extended in the AC ground clearance figures.
+    function: Reduce lift and add drag; assist roll control.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 13 (PDF p. 85)"
+  - id: a330-200f.slats
+    parentId: a330-200f.flight-controls
+    kind: assembly
+    name: Leading edge slats
+    ata: "27"
+    status: draft
+    description: Movable leading-edge surfaces, shown extended in the AC ground clearance figures.
+    function: Increase lift at low speed for take-off and landing.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 16 (PDF p. 88)"
+  - id: a330-200f.flaps
+    parentId: a330-200f.flight-controls
+    kind: assembly
+    name: Trailing edge flaps
+    ata: "27"
+    status: draft
+    description: Trailing-edge flaps running on flap tracks, shown extended and retracted in the AC ground clearance figures.
+    function: Increase lift at low speed for take-off and landing.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 pp. 19–23 (PDF pp. 91–95)"
+
+  # --- Cargo compartments (ATA 25) ------------------------------------------
+  - id: a330-200f.main-deck-cargo-compartment
+    parentId: a330-200f.cargo-handling
+    kind: subsystem
+    name: Main deck cargo compartment
+    ata: "25"
+    status: draft
+    aliases: [MDCC]
+    description: Main deck cargo compartment of the A330-200F, loaded through the main deck cargo door.
+    function: Carries palletized and containerized cargo on the main deck.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-6-2 (PDF p. 108 onward)"
+    specifications:
+      - key: usable-volume
+        label: Usable volume
+        value: 336.8
+        unit: m³
+        condition: based on 96 in × 125 in pallets
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-1-1 p. 14 (PDF p. 59)"
+      - key: water-volume
+        label: Water volume
+        value: 466.5
+        unit: m³
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-1-1 p. 14 (PDF p. 59)"
+  - id: a330-200f.lower-deck-cargo-compartments
+    parentId: a330-200f.cargo-handling
+    kind: subsystem
+    name: Lower deck cargo compartments
+    ata: "25"
+    status: draft
+    description: Forward, aft and bulk cargo compartments below the main deck.
+    function: Carry containers (LD3), pallets and bulk cargo.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-6-1 (PDF p. 104 onward)"
+    specifications:
+      - key: usable-volume-fwd
+        label: Usable volume, forward compartment
+        value: 60.7
+        unit: m³
+        condition: based on LD3
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-1-1 p. 14 (PDF p. 59)"
+      - key: usable-volume-aft
+        label: Usable volume, aft compartment
+        value: 52
+        unit: m³
+        condition: based on LD3
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-1-1 p. 14 (PDF p. 59)"
+      - key: usable-volume-bulk
+        label: Usable volume, bulk compartment
+        value: 19.7
+        unit: m³
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-1-1 p. 14 (PDF p. 59)"

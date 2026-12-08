@@ -1,0 +1,79 @@
+# Source register: every document a fact may cite.
+# Field reference and rules: docs/research/pipeline.md
+#
+# Never add AMM, IPC, SRM, CMM or FCOM content, including copies found on
+# document-sharing sites. The validator rejects them by title.
+#
+# url, revision, revisionDate, retrieved and sha256 are filled in when the
+# document is actually obtained (`aircraft-research fetch <id>`). Until then
+# the validator warns.
+
+sources:
+  - id: airbus-a330-ac
+    title: "A330 Aircraft Characteristics – Airport and Maintenance Planning"
+    publisher: Airbus
+    tier: manufacturer
+    documentType: aircraft-characteristics
+    url: "https://mediaassets.airbus.com/pm_38_947_947445-4pkcw1ooov.pdf?fileName=ac-a330-dec-2026.pdf"
+    revision: "Issue Jan 01/93, Rev Dec 01/26"
+    revisionDate: 2026-12-01
+    retrieved: 2026-12-07
+    sha256: 69c7960ccd6d59e03e9fe447bf9f4565b980afb31033ca3a4fc03dbf8c89561b
+    license: >-
+      Free download; marked Airbus property. Cite and link only: do not
+      redistribute the document or reproduce its figures.
+    appliesTo: [a330-200f]
+
+  - id: easa-tcds-a004
+    title: "EASA Type-Certificate Data Sheet A.004 (Airbus A330)"
+    publisher: European Union Aviation Safety Agency
+    tier: regulatory
+    documentType: type-certificate-data-sheet
+    documentNumber: EASA.A.004
+    url: "https://www.easa.europa.eu/en/downloads/7518/en"
+    revision: "Issue 70"
+    revisionDate: 2026-10-30
+    retrieved: 2026-12-07
+    sha256: 7bd7aa3964031ea32b3a02ac644186ce641b37d27bba0bc25b0f1e2b1db2c324
+    license: Public regulatory document.
+    appliesTo: [a330-200f]
+
+  - id: boeing-747-8-acap
+    title: "747-8 Airplane Characteristics for Airport Planning"
+    publisher: Boeing
+    tier: manufacturer
+    documentType: aircraft-characteristics
+    documentNumber: D6-58326-3
+    url: null
+    revision: null
+    retrieved: null
+    license: >-
+      Free download. Cite and link only: do not redistribute the document or
+      reproduce its figures.
+    appliesTo: [747-8f]
+
+  - id: faa-h-8083-31b
+    title: "Aviation Maintenance Technician Handbook – Airframe"
+    publisher: Federal Aviation Administration
+    tier: general-engineering
+    documentType: handbook
+    documentNumber: FAA-H-8083-31B
+    url: null
+    retrieved: null
+    license: U.S. government work, public domain.
+    usageNotes: Generic system explanations, not aircraft-specific facts.
+
+  - id: flightglobal-a330-200f-technical-description
+    title: "Airbus's general freight hauler: A330-200F technical description"
+    publisher: FlightGlobal
+    tier: educational
+    documentType: website
+    url: "https://www.flightglobal.com/airbuss-general-freight-hauler-a330-200f-technical-description/93631.article"
+    revisionDate: 2010-05-20
+    retrieved: 2026-12-07
+    license: >-
+      Copyrighted trade-press article. Cite and link; quote only briefly.
+    usageNotes: >-
+      By Max Kingsley-Jones, published 2010-05-20. Used for the nose-gear
+      blister fairing, which the Airbus AC does not describe.
+    appliesTo: [a330-200f]

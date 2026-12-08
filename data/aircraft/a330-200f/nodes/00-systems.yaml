@@ -1,0 +1,329 @@
+# Top-level systems and structural subsystems, from the standard template (scaffold.py).
+# status: planned -> draft (sourced) -> reviewed (checked by a second pass).
+# Locators: AC section, AC page, then PDF page of the Dec 01/26 revision.
+nodes:
+  - id: a330-200f.structures
+    parentId: null
+    kind: system
+    name: Airframe structure
+    ata: "51"
+    status: draft
+    description: >-
+      The primary airframe: fuselage, wings, stabilizers, and engine nacelles
+      and pylons.
+    function: Carries the aircraft's loads and gives it its external shape.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 pp. 12–13 (PDF pp. 71–72), FIGURE-2-2-0-991-003-A01"
+  - id: a330-200f.fuselage
+    parentId: a330-200f.structures
+    kind: subsystem
+    name: Fuselage
+    ata: "53"
+    status: draft
+    description: >-
+      Pressurized body housing the cockpit, a supernumerary area, the main
+      deck cargo compartment and the lower deck cargo compartments.
+    function: Contains the crew and payload, and carries the wings, tail and nose gear.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-1-1 pp. 13–14 (PDF pp. 58–59)"
+    specifications:
+      - key: fuselage-height
+        label: Fuselage external height
+        value: 5.64
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+      - key: pressurized-volume
+        label: Pressurized fuselage volume
+        value: 900
+        unit: m³
+        condition: aircraft not equipped
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-1-1 p. 13 (PDF p. 58), table 2"
+      - key: cockpit-volume
+        label: Cockpit volume
+        value: 12
+        unit: m³
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-1-1 p. 14 (PDF p. 59)"
+  - id: a330-200f.wings
+    parentId: a330-200f.structures
+    kind: subsystem
+    name: Wings
+    ata: "57"
+    status: draft
+    description: >-
+      Swept wings carrying the engines on underwing pylons, the main landing
+      gear, slats, flaps, ailerons and spoilers.
+    function: Produce lift and carry the engines, main gear and flight control surfaces.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 pp. 12–13 (PDF pp. 71–72), FIGURE-2-2-0-991-003-A01"
+  - id: a330-200f.stabilizers
+    parentId: a330-200f.structures
+    kind: subsystem
+    name: Stabilizers
+    ata: "55"
+    status: draft
+    description: Horizontal and vertical tail surfaces at the rear fuselage.
+    function: Give the aircraft pitch and yaw stability.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 pp. 12–13 (PDF pp. 71–72), FIGURE-2-2-0-991-003-A01"
+  - id: a330-200f.nacelles-pylons
+    parentId: a330-200f.structures
+    kind: subsystem
+    name: Nacelles and pylons
+    ata: "54"
+    status: draft
+    description: >-
+      Each engine sits in a nacelle (air intake cowl, fan cowls, thrust
+      reverser, exhaust system) suspended from a pylon below the wing.
+    function: Attach the engines to the wings and provide smooth airflow into and around them.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 2–3 (PDF pp. 200–201)"
+  - id: a330-200f.doors
+    parentId: null
+    kind: system
+    name: Doors
+    ata: "52"
+    status: draft
+    description: >-
+      On the A330-200F: crew doors 1L and 1R, the main deck cargo door, and the
+      forward, aft and bulk lower deck cargo compartment doors.
+    function: Give access to the cockpit area and the cargo compartments.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01"
+  - id: a330-200f.landing-gear
+    parentId: null
+    kind: system
+    name: Landing gear
+    ata: "32"
+    status: draft
+    description: >-
+      Two main landing gears with four-wheel bogies under the wings and a
+      twin-wheel nose landing gear, each with bay doors. Retraction and
+      extension are hydraulic and mechanical; control, sequence and indication
+      are electrical. The gear can be extended by gravity in abnormal operation.
+    function: Supports the aircraft on the ground and retracts in flight.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+  - id: a330-200f.powerplant
+    parentId: null
+    kind: system
+    name: Powerplant
+    ata: "71"
+    status: draft
+    description: >-
+      Two underwing high-bypass turbofans. The A330-223F uses Pratt & Whitney
+      PW4000-series engines and the A330-243F uses Rolls-Royce Trent 772B-60.
+    function: Provides thrust; ground-only thrust reversers give aerodynamic braking.
+    confidence: regulatory
+    citations:
+      - source: easa-tcds-a004
+        locator: "Section 1, III.5.1 Engine model (p. 19)"
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 1–2 (PDF pp. 199–200)"
+    specifications:
+      - key: engine-a330-223f
+        label: Engine model
+        value: Pratt & Whitney PW4170 or PW4168A-1D
+        condition: A330-223F
+        when: {engine: pw4000}
+        notes: The TCDS also allows one PW4168A on aircraft basically fitted with PW4168A-1D.
+        confidence: regulatory
+        citations:
+          - source: easa-tcds-a004
+            locator: "Section 1, III.5.1 Engine model (pp. 19–20)"
+      - key: engine-a330-243f
+        label: Engine model
+        value: Rolls-Royce RB211 Trent 772B-60
+        condition: A330-243F
+        when: {engine: trent-700}
+        confidence: regulatory
+        citations:
+          - source: easa-tcds-a004
+            locator: "Section 1, III.5.1 Engine model (p. 19)"
+  - id: a330-200f.flight-controls
+    parentId: null
+    kind: system
+    name: Flight controls
+    ata: "27"
+    status: draft
+    description: >-
+      Movable surfaces on the wings and tail. The AC shows ailerons, spoilers,
+      leading edge slats and trailing edge flaps with their ground clearances.
+    function: Control the aircraft in roll, pitch and yaw and change wing lift and drag.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 pp. 9–23 (PDF pp. 81–95)"
+  - id: a330-200f.hydraulic-power
+    parentId: null
+    kind: system
+    name: Hydraulic power
+    ata: "29"
+    status: draft
+    description: Three hydraulic systems, named Green, Yellow and Blue, each with its own ground service access door.
+    function: Supplies hydraulic power to the landing gear, nose wheel steering and other actuated systems.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-3 (PDF p. 401 onward)"
+      - source: airbus-a330-ac
+        locator: "§2-9-0 pp. 6–7 (PDF pp. 152–153)"
+  - id: a330-200f.electrical-power
+    parentId: null
+    kind: system
+    name: Electrical power
+    ata: "24"
+    status: draft
+    description: >-
+      Aircraft electrical network, which on the ground can be supplied through
+      external power receptacles (three-phase, 115 V, 400 Hz).
+    function: Generates and distributes electrical power to aircraft systems.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-4 (PDF p. 411 onward)"
+    specifications:
+      - key: external-power-supply
+        label: External power supply
+        value: three-phase, 115 V, 400 Hz
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-4, item 2.B (PDF p. 411)"
+  - id: a330-200f.fuel
+    parentId: null
+    kind: system
+    name: Fuel
+    ata: "28"
+    status: draft
+    description: Fuel storage, serviced through a refuel/defuel control panel and left and right refuel/defuel couplings.
+    function: Stores fuel and delivers it to the engines.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-6 (PDF p. 420 onward)"
+    specifications:
+      - key: usable-fuel-capacity
+        label: Usable fuel capacity
+        value: 97530
+        unit: l
+        condition: density 0.785 kg/l
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-1-1 p. 13 (PDF p. 58), table 2"
+  - id: a330-200f.air-conditioning
+    parentId: null
+    kind: system
+    name: Environmental control (air conditioning)
+    ata: "21"
+    status: draft
+    description: >-
+      Air conditioning system. On the ground it can take APU bleed air or
+      preconditioned air from a ground unit; on the A330-200F, ground
+      preconditioned air must be supplied above +2 °C (no subfreezing air).
+    function: Heats and cools the aircraft's occupied areas.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-7-0 pp. 1–2 (PDF pp. 484–485)"
+      - source: airbus-a330-ac
+        locator: "§2-12-1 p. 1 (PDF p. 219)"
+  - id: a330-200f.auto-flight
+    parentId: null
+    kind: system
+    name: Auto flight
+    ata: "22"
+    status: planned
+    # Not covered by the AC. Source: FAA-H-8083-31B (manual download pending).
+  - id: a330-200f.communications
+    parentId: null
+    kind: system
+    name: Communications
+    ata: "23"
+    status: draft
+    description: >-
+      Radio communication equipment, shown in the AC by its antennas: VHF (1–4),
+      HF, SATCOM and the emergency locator transmitter (ELT).
+    function: Voice and data communication with ground stations and other aircraft.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+  - id: a330-200f.indicating-recording
+    parentId: null
+    kind: system
+    name: Indicating and recording
+    ata: "31"
+    status: planned
+    # Not covered by the AC. Source: FAA-H-8083-31B (manual download pending).
+  - id: a330-200f.navigation
+    parentId: null
+    kind: system
+    name: Navigation
+    ata: "34"
+    status: draft
+    description: >-
+      Navigation sensors and radios, shown in the AC by their antennas and
+      probes: GPS, DME, VOR, ADF, localizer, glide slope, marker, radio
+      altimeters, ATC transponders, TCAS, weather radar, and pitot, static,
+      angle-of-attack and total air temperature probes.
+    function: Determine the aircraft's position, attitude, air data and surroundings.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+  - id: a330-200f.cargo-handling
+    parentId: null
+    kind: system
+    name: Cargo loading and handling
+    ata: "25"
+    status: draft
+    description: >-
+      Main deck and lower deck cargo compartments with their cargo loading
+      system (CLS) and cargo door control panels.
+    function: Holds pallets and containers and moves them during loading and unloading.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-6-1, §2-6-2 (PDF pp. 104, 108)"
+      - source: airbus-a330-ac
+        locator: "§5-4-11 (PDF p. 472 onward)"
+  - id: a330-200f.apu
+    parentId: null
+    kind: system
+    name: Auxiliary power unit
+    ata: "49"
+    status: draft
+    description: >-
+      Gas-turbine APU in a fireproof compartment in the tailcone, with a
+      flap-type air intake door.
+    function: >-
+      Supplies shaft power to a generator, and bleed air for main engine
+      starting and the environmental control system, on the ground and in flight.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-1 p. 1 (PDF p. 219)"
