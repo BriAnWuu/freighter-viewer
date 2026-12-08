@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import textwrap
 from pathlib import Path
 
 from conftest import NODES, SOURCES, write
@@ -179,3 +180,82 @@ def test_search_extracted_text(tmp_path: Path) -> None:
     (tmp_path / "page-0010.txt").write_text("SPAN again\n")
     hits = search_text(tmp_path, r"span")
     assert [(h.page, h.line) for h in hits] == [(3, "Wing span 60.3 m"), (10, "SPAN again")]
+
+
+ENGINE_OPTIONS = """
+options:
+  - id: engine
+    label: Engine
+    default: alpha
+    confidence: manufacturer
+    citations: [{source: maker-doc, locator: "p. 3"}]
+    choices:
+      - {id: alpha, label: Alpha engine}
+      - {id: beta, label: Beta engine}
+"""
+
+
+def add_options(paths: Paths, options: str = ENGINE_OPTIONS) -> None:
+    f = paths.aircraft_dir / "t1" / "aircraft.yaml"
+    f.write_text(f.read_text(encoding="utf-8") + textwrap.dedent(options).lstrip(), encoding="utf-8")
+
+
+def test_option_conditions_valid(repo: Paths) -> None:
+    add_options(repo)
+    add_node(
+        repo,
+        "  - {id: t1.engine, kind: system, name: Engine, ata: '72'}\n"
+        "  - {id: t1.engine-alpha, parentId: t1.engine, kind: assembly, name: A, ata: '72', when: {engine: alpha}}\n"
+        "  - {id: t1.engine-beta, parentId: t1.engine, kind: assembly, name: B, ata: '72', when: {engine: beta}}\n",
+    )
+    assert errors(repo) == []
+
+
+def test_option_default_must_be_a_choice(repo: Paths) -> None:
+    add_options(repo, ENGINE_OPTIONS.replace("default: alpha", "default: gamma"))
+    assert any("default 'gamma' is not one of the choices" in e for e in errors(repo))
+
+
+def test_option_group_needs_evidence(repo: Paths) -> None:
+    add_options(repo, "\n".join(l for l in ENGINE_OPTIONS.splitlines() if "confidence" not in l and "citations" not in l))
+    assert any("confidence is required" in e for e in errors(repo))
+
+
+def test_unknown_option_group_and_choice(repo: Paths) -> None:
+    add_options(repo)
+    add_node(
+        repo,
+        "  - {id: t1.x, kind: system, name: X, ata: '72', when: {wing: long}}\n"
+        "  - {id: t1.y, kind: system, name: Y, ata: '72', when: {engine: gamma}}\n",
+    )
+    errs = errors(repo)
+    assert any("unknown option group 'wing'" in e for e in errs)
+    assert any("'gamma' is not a choice of option 'engine'" in e for e in errs)
+
+
+def test_child_cannot_contradict_parent_option(repo: Paths) -> None:
+    add_options(repo)
+    add_node(
+        repo,
+        "  - {id: t1.p, kind: system, name: P, ata: '72', when: {engine: alpha}}\n"
+        "  - {id: t1.c, parentId: t1.p, kind: assembly, name: C, ata: '72', when: {engine: beta}}\n",
+    )
+    assert any("contradicts an ancestor" in e for e in errors(repo))
+
+
+def test_relationship_cannot_contradict_endpoint_option(repo: Paths) -> None:
+    add_options(repo)
+    add_node(repo, "  - {id: t1.ea, kind: system, name: EA, ata: '72', when: {engine: alpha}}\n")
+    write(
+        repo.aircraft_dir / "t1" / "relationships.yaml",
+        """
+        relationships:
+          - from: t1.ea
+            to: t1.main-gear
+            type: connects-to
+            when: {engine: beta}
+            confidence: estimated
+            basis: Test.
+        """,
+    )
+    assert any("contradicts that of 't1.ea'" in e for e in errors(repo))

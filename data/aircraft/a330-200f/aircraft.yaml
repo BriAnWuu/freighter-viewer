@@ -16,6 +16,23 @@ citations:
     locator: "§1-1-0 p. 1 (PDF p. 41)"
   - source: easa-tcds-a004
     locator: "p. 1, models list; Section 1, III.5.1 Engine model (p. 19)"
+options:
+  - id: engine
+    label: Engine
+    default: pw4000
+    confidence: regulatory
+    citations:
+      - source: easa-tcds-a004
+        locator: "Section 1, III.5.1 Engine model (p. 19)"
+    choices:
+      - id: pw4000
+        label: Pratt & Whitney PW4000
+        description: PW4170 or PW4168A-1D turbofans.
+        models: [A330-223F]
+      - id: trent-700
+        label: Rolls-Royce Trent 700
+        description: RB211 Trent 772B-60 turbofans.
+        models: [A330-243F]
 specifications:
   - key: overall-length
     label: Overall length
@@ -103,7 +120,8 @@ specifications:
     label: Estimated maximum payload
     value: 64742
     unit: kg
-    condition: PW4000 engines, weight variant WV000
+    condition: weight variant WV000
+    when: {engine: pw4000}
     notes: Airbus labels this an estimate. WV001 gives 69 742 kg.
     confidence: manufacturer
     citations:
@@ -113,7 +131,8 @@ specifications:
     label: Estimated maximum payload
     value: 65000
     unit: kg
-    condition: Trent 700 engines, weight variant WV000
+    condition: weight variant WV000
+    when: {engine: trent-700}
     notes: Airbus labels this an estimate. WV001 gives 70 000 kg.
     confidence: manufacturer
     citations:

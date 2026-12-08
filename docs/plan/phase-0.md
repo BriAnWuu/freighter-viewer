@@ -34,7 +34,7 @@ Check with `aircraft-research report --gate` and `aircraft-research validate --s
 - [x] Added `flightglobal-a330-200f-technical-description` (educational) for the nose-gear fairing; AC does not cover it
 
 ### 3. Engine choice — *owner decision*
-- [ ] Choose the engine option for the model: PW4000 (A330-223F) or Trent 772B-60 (A330-243F), TCDS p. 19. Data is engine-neutral, so this blocks only modelling and ADR 0003
+- [x] Decided 2026-12-08: keep both as a user-selectable option, default PW4000 (ADR 0002). Schema 1.1.0 adds `options` and `when`; engine nodes have one child per option
 
 ### 4. Grow the hierarchy to about 30 nodes
 Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
@@ -57,8 +57,9 @@ Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
 - [x] 11 relationships, all source-stated
 
 ### 6. Docs and ADRs
-- [ ] ADR 0002: frontend stack and static hosting
-- [ ] ADR 0003: engine choice; production A330-200F, not P2F
+- [x] ADR 0002: configuration options; engine default PW4000
+- [ ] ADR 0003: frontend stack and static hosting
+- [ ] ADR 0004: production A330-200F, not P2F (optional)
 - [ ] `docs/architecture.md`
 - [ ] `docs/data-model.md` (mostly pointers to `pipeline.md` and the schema)
 
@@ -68,7 +69,7 @@ Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
 - [ ] Add `--strict` to CI
 
 ## Out of scope (Phase 1)
-Frontend scaffold, Blender model, GLB ↔ data cross-check.
+Frontend scaffold, Blender model, GLB ↔ data cross-check (must allow a non-default option without a mesh yet; viewer needs an options control and `when` filtering).
 
 ## Pivots: if things don't go as planned
 
@@ -87,3 +88,4 @@ Frontend scaffold, Blender model, GLB ↔ data cross-check.
 
 - 2026-12-07: Plan written. Venv fixed. Starting step 2 (sources).
 - 2026-12-07: AC and TCDS fetched and extracted. Hierarchy grown 18 → 39 nodes; 37/39 sourced (59 manufacturer, 3 regulatory, 4 educational facts). Gate blocked on ATA 22 and 31, which need the FAA handbook (manual download). Waiting on owner: engine choice, CLAUDE_v0.md, PR.
+- 2026-12-08: Committed Phase 0 data (870e5d1); no git remote or `gh`, so PR not opened yet. Engine kept as a selectable option, default PW4000 (ADR 0002); 43 nodes, 41 sourced.

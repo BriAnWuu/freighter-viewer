@@ -144,16 +144,20 @@ nodes:
         locator: "§2-12-0 pp. 1–2 (PDF pp. 199–200)"
     specifications:
       - key: engine-a330-223f
-        label: Engine (A330-223F)
+        label: Engine model
         value: Pratt & Whitney PW4170 or PW4168A-1D
+        condition: A330-223F
+        when: {engine: pw4000}
         notes: The TCDS also allows one PW4168A on aircraft basically fitted with PW4168A-1D.
         confidence: regulatory
         citations:
           - source: easa-tcds-a004
             locator: "Section 1, III.5.1 Engine model (pp. 19–20)"
       - key: engine-a330-243f
-        label: Engine (A330-243F)
+        label: Engine model
         value: Rolls-Royce RB211 Trent 772B-60
+        condition: A330-243F
+        when: {engine: trent-700}
         confidence: regulatory
         citations:
           - source: easa-tcds-a004

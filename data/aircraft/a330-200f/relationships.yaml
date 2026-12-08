@@ -64,7 +64,7 @@ relationships:
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
-        locator: "§2-12-0 pp. 3–4 (PDF pp. 201–202)"
+        locator: "§2-12-0 p. 3 (PDF p. 201)"
   - from: a330-200f.pylon-right
     to: a330-200f.wings
     type: attaches-to
@@ -72,7 +72,7 @@ relationships:
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
-        locator: "§2-12-0 pp. 3–4 (PDF pp. 201–202)"
+        locator: "§2-12-0 p. 3 (PDF p. 201)"
   - from: a330-200f.nose-gear-fairing
     to: a330-200f.nose-landing-gear
     type: houses

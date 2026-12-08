@@ -17,7 +17,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 _KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 KEBAB_RE = re.compile(rf"^{_KEBAB}$")
@@ -43,6 +43,15 @@ AtaRef = Annotated[str, StringConstraints(pattern=r"^\d{2}(-\d{2}){0,2}$")]
 """ATA iSpec 2200 reference: chapter (``32``), section (``32-10``) or subject (``32-11-00``)."""
 
 NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+When = dict[Slug, Slug]
+"""Option conditions, e.g. ``{engine: pw4000}``: the record applies only when every
+named option group is set to that choice. Empty means it applies to every configuration."""
+
+WHEN_DESCRIPTION = (
+    "Option conditions: applies only when each named option group (aircraft `options`) "
+    "is set to the given choice. Empty: applies to every configuration."
+)
 
 
 class Model(BaseModel):
@@ -184,6 +193,7 @@ class Evidence(Model):
 
 class Specification(Evidence):
     key: Slug
+    when: When = Field(default_factory=dict, description=WHEN_DESCRIPTION)
     label: NonEmpty
     value: bool | int | float | str
     unit: str | None = None
@@ -205,6 +215,37 @@ class Specification(Evidence):
 # --------------------------------------------------------------------------- #
 
 
+class OptionChoice(Model):
+    id: Slug
+    label: NonEmpty
+    description: str | None = None
+    models: list[str] = Field(
+        default_factory=list,
+        description="Certified model designations this choice corresponds to, e.g. A330-223F.",
+    )
+
+
+class OptionGroup(Evidence):
+    """A configuration the viewer lets the user choose, e.g. the engine type."""
+
+    id: Slug
+    label: NonEmpty
+    default: Slug = Field(description="Choice shown when the user has not picked one.")
+    choices: list[OptionChoice] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def _check(self) -> OptionGroup:
+        problems = self.evidence_problems(required=True)
+        ids = [c.id for c in self.choices]
+        if len(set(ids)) != len(ids):
+            problems.append("duplicate choice id")
+        if self.default not in ids:
+            problems.append(f"default '{self.default}' is not one of the choices")
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
 class Aircraft(Evidence):
     id: AircraftId
     name: NonEmpty
@@ -212,6 +253,10 @@ class Aircraft(Evidence):
     family: NonEmpty
     variant: NonEmpty
     summary: str | None = None
+    options: list[OptionGroup] = Field(
+        default_factory=list,
+        description="User-selectable configurations; records opt in with `when`.",
+    )
     specifications: list[Specification] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -230,6 +275,10 @@ class Node(Evidence):
     status: ResearchStatus = ResearchStatus.PLANNED
     ata: AtaRef
     zone: str | None = Field(default=None, description="Manufacturer zone number, e.g. '711'.")
+    when: When = Field(
+        default_factory=dict,
+        description=WHEN_DESCRIPTION + " Children inherit their parent's conditions.",
+    )
     description: str | None = None
     function: str | None = None
     aliases: list[str] = Field(default_factory=list)
@@ -257,6 +306,7 @@ class Relationship(Evidence):
     from_: NodeId = Field(alias="from")
     to: NodeId
     type: RelationshipType
+    when: When = Field(default_factory=dict, description=WHEN_DESCRIPTION)
     description: str | None = None
 
     @property

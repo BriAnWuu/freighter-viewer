@@ -82,14 +82,37 @@ Files load in name order.
 | `description`, `function` | from `draft` | |
 | `confidence`, `citations` / `basis` | from `draft` | See evidence rules |
 | `specifications` | | List of specifications |
+| `when` | | Option conditions, e.g. `{engine: trent-700}`; inherited by children. See Options. |
 | `aliases` | | Extra search terms |
 | `modelObjects` | | glTF node names, only when they differ from `id` |
 
 ### Specification
 
 `key`, `label`, `value` (number, string or boolean), `unit`, `condition`
-(e.g. `at MTOW`), `notes`, plus evidence. Record values in the units the source
+(e.g. `at MTOW`), `when`, `notes`, plus evidence. Record values in the units the source
 uses; the viewer converts.
+
+### Options (`aircraft.yaml`)
+
+User-selectable configurations, such as the engine type (ADR 0002). Each group
+has an `id`, `label`, `default`, at least two `choices` (`id`, `label`,
+`description`, `models`) and evidence. Records opt in with `when`; records
+without `when` apply to every configuration.
+
+```yaml
+options:
+  - id: engine
+    label: Engine
+    default: pw4000
+    confidence: regulatory
+    citations: [{source: easa-tcds-a004, locator: "p. 19"}]
+    choices:
+      - {id: pw4000, label: Pratt & Whitney PW4000, models: [A330-223F]}
+      - {id: trent-700, label: Rolls-Royce Trent 700, models: [A330-243F]}
+```
+
+Model a choice-dependent part as a neutral parent (`engine-left`) with one child
+per choice (`engine-left-pw4000`, `engine-left-trent-700`), each with its own mesh.
 
 ### Relationship (`data/aircraft/<id>/relationships.yaml`)
 
@@ -117,7 +140,9 @@ parent; unknown source; source scoped to a different aircraft; confidence not
 backed by a source of that tier; `estimated` without a basis; `draft` or
 `reviewed` node without description, function or evidence; duplicate or
 self-referencing relationships; a source titled as a proprietary manual
-(AMM, IPC, SRM, CMM, FCOM).
+(AMM, IPC, SRM, CMM, FCOM); an option default that is not a choice; a `when`
+naming an unknown option group or choice; a node whose `when` contradicts an
+ancestor's; a relationship whose `when` contradicts an endpoint's.
 
 **Warnings** (block only with `--strict`): source without URL, revision or
 retrieval date; manufacturer or regulatory citation without a locator; numeric

@@ -71,6 +71,14 @@
           "default": null,
           "title": "Summary"
         },
+        "options": {
+          "description": "User-selectable configurations; records opt in with `when`.",
+          "items": {
+            "$ref": "#/$defs/OptionGroup"
+          },
+          "title": "Options",
+          "type": "array"
+        },
         "specifications": {
           "items": {
             "$ref": "#/$defs/Specification"
@@ -240,6 +248,17 @@
           "description": "Manufacturer zone number, e.g. '711'.",
           "title": "Zone"
         },
+        "when": {
+          "description": "Option conditions: applies only when each named option group (aircraft `options`) is set to the given choice. Empty: applies to every configuration. Children inherit their parent's conditions.",
+          "patternProperties": {
+            "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          },
+          "title": "When",
+          "type": "object"
+        },
         "description": {
           "anyOf": [
             {
@@ -307,6 +326,116 @@
       "title": "NodeKind",
       "type": "string"
     },
+    "OptionChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "models": {
+          "description": "Certified model designations this choice corresponds to, e.g. A330-223F.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Models",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "OptionChoice",
+      "type": "object"
+    },
+    "OptionGroup": {
+      "additionalProperties": false,
+      "description": "A configuration the viewer lets the user choose, e.g. the engine type.",
+      "properties": {
+        "confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Confidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How an estimated value was derived. Required for `estimated`.",
+          "title": "Basis"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "default": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "Choice shown when the user has not picked one.",
+          "title": "Default"
+        },
+        "choices": {
+          "items": {
+            "$ref": "#/$defs/OptionChoice"
+          },
+          "minItems": 2,
+          "title": "Choices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "default",
+        "choices"
+      ],
+      "title": "OptionGroup",
+      "type": "object"
+    },
     "Relationship": {
       "additionalProperties": false,
       "properties": {
@@ -353,6 +482,17 @@
         },
         "type": {
           "$ref": "#/$defs/RelationshipType"
+        },
+        "when": {
+          "description": "Option conditions: applies only when each named option group (aircraft `options`) is set to the given choice. Empty: applies to every configuration.",
+          "patternProperties": {
+            "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          },
+          "title": "When",
+          "type": "object"
         },
         "description": {
           "anyOf": [
@@ -593,6 +733,17 @@
           "title": "Key",
           "type": "string"
         },
+        "when": {
+          "description": "Option conditions: applies only when each named option group (aircraft `options`) is set to the given choice. Empty: applies to every configuration.",
+          "patternProperties": {
+            "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          },
+          "title": "When",
+          "type": "object"
+        },
         "label": {
           "minLength": 1,
           "title": "Label",
@@ -666,7 +817,7 @@
   "description": "Compiled, validated data for one aircraft: what the viewer loads.",
   "properties": {
     "schemaVersion": {
-      "default": "1.0.0",
+      "default": "1.1.0",
       "title": "Schemaversion",
       "type": "string"
     },

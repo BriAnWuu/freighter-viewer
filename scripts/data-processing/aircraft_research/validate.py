@@ -68,6 +68,8 @@ def _evidence_items(ds: Dataset) -> Iterator[tuple[str, Evidence, Path]]:
     if ds.aircraft:
         a = ds.aircraft
         yield a.item.id, a.item, a.file
+        for opt in a.item.options:
+            yield f"{a.item.id}#options.{opt.id}", opt, a.file
         for spec in a.item.specifications:
             yield f"{a.item.id}#{spec.key}", spec, a.file
     for n in ds.nodes:
@@ -203,6 +205,8 @@ def validate_dataset(ds: Dataset, sources: dict[str, Source]) -> list[Issue]:
             issues.append(Issue(Severity.ERROR, "duplicate relationship", loc.file, r.key))
         seen_rel.add(r.key)
 
+    issues.extend(_check_options(ds, nodes))
+
     # --- evidence --------------------------------------------------------- #
     for subject, ev, file in _evidence_items(ds):
         for c in ev.citations:
@@ -231,6 +235,79 @@ def validate_dataset(ds: Dataset, sources: dict[str, Source]) -> list[Issue]:
                             f"numeric specification '{spec.key}' has no unit",
                             file,
                             subject,
+                        )
+                    )
+    return issues
+
+
+def effective_when(node_id: str, nodes: dict[str, Located]) -> tuple[dict[str, str], str | None]:
+    """A node's own conditions merged with its ancestors'. Returns the merged
+    conditions and, if an ancestor contradicts the node, the conflicting group."""
+    merged: dict[str, str] = {}
+    conflict: str | None = None
+    seen: set[str] = set()
+    cur: str | None = node_id
+    while cur is not None and cur in nodes and cur not in seen:
+        seen.add(cur)
+        for group, choice in nodes[cur].item.when.items():
+            if merged.setdefault(group, choice) != choice and conflict is None:
+                conflict = group
+        cur = nodes[cur].item.parent_id
+    return merged, conflict
+
+
+def _check_options(ds: Dataset, nodes: dict[str, Located]) -> list[Issue]:
+    issues: list[Issue] = []
+    groups: dict[str, set[str]] = {}
+    if ds.aircraft:
+        for opt in ds.aircraft.item.options:
+            if opt.id in groups:
+                issues.append(
+                    Issue(Severity.ERROR, f"duplicate option group '{opt.id}'", ds.aircraft.file)
+                )
+            groups[opt.id] = {c.id for c in opt.choices}
+
+    def check_when(when: dict[str, str], file: Path, subject: str) -> None:
+        for group, choice in when.items():
+            if group not in groups:
+                issues.append(Issue(Severity.ERROR, f"unknown option group '{group}'", file, subject))
+            elif choice not in groups[group]:
+                issues.append(
+                    Issue(Severity.ERROR, f"'{choice}' is not a choice of option '{group}'", file, subject)
+                )
+
+    if ds.aircraft:
+        for spec in ds.aircraft.item.specifications:
+            check_when(spec.when, ds.aircraft.file, f"{ds.aircraft.item.id}#{spec.key}")
+    for nid, loc in nodes.items():
+        check_when(loc.item.when, loc.file, nid)
+        for spec in loc.item.specifications:
+            check_when(spec.when, loc.file, f"{nid}#{spec.key}")
+        _, conflict = effective_when(nid, nodes)
+        if conflict:
+            issues.append(
+                Issue(
+                    Severity.ERROR,
+                    f"option '{conflict}' contradicts an ancestor's, so the node can never be shown",
+                    loc.file,
+                    nid,
+                )
+            )
+    for loc in ds.relationships:
+        r = loc.item
+        check_when(r.when, loc.file, r.key)
+        for end in (r.from_, r.to):
+            if end not in nodes:
+                continue
+            end_when, _ = effective_when(end, nodes)
+            for group, choice in r.when.items():
+                if end_when.get(group, choice) != choice:
+                    issues.append(
+                        Issue(
+                            Severity.ERROR,
+                            f"option '{group}' contradicts that of '{end}'",
+                            loc.file,
+                            r.key,
                         )
                     )
     return issues
