@@ -51,9 +51,12 @@ touching the data, and the data can grow without re-exporting the mesh.
 3. **Build lookups:** nodes by ID, children by `parentId`, relationships by
    endpoint, and sources by ID.
 4. **Load the GLB:** walk the scene graph. Each object named after a node ID,
-   or listed in that node's `modelObjects`, is linked to that node. Objects of
-   nodes hidden by the current options are hidden too.
-5. **Interact:** clicking or hovering a mesh resolves it to its node ID, and
+   or listed in that node's `modelObjects`, is linked to that node. The name
+   is read from `userData.name`, because Three.js strips the `.` from
+   `object.name` (ADR 0005). Objects of nodes hidden by the current options
+   are hidden too.
+5. **Interact:** clicking or hovering a mesh resolves it to the nearest
+   ancestor named with a node ID (ADR 0005), and
    that ID becomes the selection in the store. The tree, info panel and
    highlight all read the selection from the store. Selecting a node in the
    tree selects its mesh, or the meshes of its descendants for a system or
@@ -67,7 +70,7 @@ touching the data, and the data can grow without re-exporting the mesh.
 | `data/schema/` | JSON Schema for the bundle (committed) | `aircraft-research schema` |
 | `data/dist/` | Compiled bundles (git-ignored) | `aircraft-research build` |
 | `research-cache/` | Local copies of source documents (git-ignored, never committed) | `fetch`, `extract` |
-| `assets/3d-models/` | `.blend` sources and exported `.glb` | Blender, gltf-transform |
+| `assets/3d-models/` | `.blend` sources, exported `.glb`, and `<aircraft-id>/geometry.yaml` (construction dimensions, ADR 0005) | Blender, gltf-transform |
 | `src/frontend/` | Viewer app (Phase 1) | `pnpm build` |
 | `.github/workflows/` | CI | GitHub Actions |
 
@@ -77,9 +80,9 @@ touching the data, and the data can grow without re-exporting the mesh.
 **Planned for Phase 1:**
 - frontend lint, typecheck and tests
 - a check that the generated Zod is current
-- a mesh ↔ data check: every interactive mesh has a node, and every node meant
-  to have geometry has a mesh. A non-default option without a mesh is allowed
-  (ADR 0002).
+- a mesh ↔ data check: every mesh has a node-ID ancestor, and every node with
+  `geometry: mesh` has an object under the default options. A non-default
+  option without a mesh is allowed (ADR 0002). See ADR 0005.
 - a deploy to GitHub Pages on `main` (ADR 0003)
 
 ## Development environment

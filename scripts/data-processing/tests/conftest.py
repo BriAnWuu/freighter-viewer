@@ -51,6 +51,7 @@ nodes:
     name: Landing gear
     ata: "32"
     status: draft
+    geometry: none
     description: Supports the aircraft on the ground.
     function: Ground support, taxi, takeoff and landing.
     confidence: general-engineering

@@ -8,6 +8,7 @@ nodes:
     kind: assembly
     name: Nose landing gear
     ata: "32"
+    geometry: mesh
     status: draft
     description: >-
       Twin-wheel axle assembly with an oleo-pneumatic shock absorber, supported
@@ -58,6 +59,7 @@ nodes:
     kind: assembly
     name: Main landing gear, left
     ata: "32"
+    geometry: mesh
     status: draft
     description: &mlg-description >-
       Leg assembly with a four-wheel bogie beam, a shortening mechanism, a
@@ -115,6 +117,7 @@ nodes:
     kind: assembly
     name: Main landing gear, right
     ata: "32"
+    geometry: mesh
     status: draft
     description: *mlg-description
     function: *mlg-function
@@ -130,6 +133,7 @@ nodes:
     kind: component
     name: Nose-gear blister fairing
     ata: "53"
+    geometry: mesh
     status: draft
     aliases: [nose blister, chin fairing, "La boufiolle"]
     description: >-
@@ -175,6 +179,7 @@ nodes:
     kind: assembly
     name: Main deck cargo door
     ata: "52"
+    geometry: mesh
     status: draft
     description: Large cargo door in the forward fuselage giving access to the main deck cargo compartment.
     function: Lets pallets and containers be loaded onto and unloaded from the main deck.
@@ -198,6 +203,7 @@ nodes:
     kind: assembly
     name: Forward lower deck cargo door
     ata: "52"
+    geometry: mesh
     status: draft
     description: Door to the forward lower deck cargo compartment.
     function: Gives access for loading containers and pallets into the forward lower deck.
@@ -210,6 +216,7 @@ nodes:
     kind: assembly
     name: Aft lower deck cargo door
     ata: "52"
+    geometry: mesh
     status: draft
     description: Door to the aft lower deck cargo compartment.
     function: Gives access for loading containers and pallets into the aft lower deck.
@@ -222,6 +229,7 @@ nodes:
     kind: assembly
     name: Bulk cargo compartment door
     ata: "52"
+    geometry: mesh
     status: draft
     description: Door to the bulk cargo compartment at the rear of the lower deck.
     function: Gives access for loose (bulk) cargo.
@@ -236,6 +244,7 @@ nodes:
     kind: assembly
     name: Engine, left
     ata: "72"
+    geometry: none
     status: draft
     description: >-
       Left engine position: a high-bypass turbofan in a nacelle suspended
@@ -251,6 +260,7 @@ nodes:
     kind: assembly
     name: PW4000 engine and nacelle, left
     ata: "72"
+    geometry: mesh
     status: draft
     when: {engine: pw4000}
     description: &pw-description >-
@@ -288,6 +298,7 @@ nodes:
     kind: assembly
     name: Trent 700 engine and nacelle, left
     ata: "72"
+    geometry: mesh
     status: draft
     when: {engine: trent-700}
     description: &rr-description >-
@@ -325,6 +336,7 @@ nodes:
     kind: assembly
     name: Engine, right
     ata: "72"
+    geometry: none
     status: draft
     description: >-
       Right engine position: a high-bypass turbofan in a nacelle suspended
@@ -340,6 +352,7 @@ nodes:
     kind: assembly
     name: PW4000 engine and nacelle, right
     ata: "72"
+    geometry: mesh
     status: draft
     when: {engine: pw4000}
     description: *pw-description
@@ -354,6 +367,7 @@ nodes:
     kind: assembly
     name: Trent 700 engine and nacelle, right
     ata: "72"
+    geometry: mesh
     status: draft
     when: {engine: trent-700}
     description: *rr-description
@@ -368,6 +382,7 @@ nodes:
     kind: assembly
     name: Engine pylon, left
     ata: "54"
+    geometry: mesh
     status: draft
     description: &pylon-description Pylon attached to the wing lower surface, from which the engine nacelle is suspended; the fan cowl doors hang on it.
     function: &pylon-function Transfers engine loads into the wing.
@@ -380,6 +395,7 @@ nodes:
     kind: assembly
     name: Engine pylon, right
     ata: "54"
+    geometry: mesh
     status: draft
     description: *pylon-description
     function: *pylon-function
@@ -394,6 +410,7 @@ nodes:
     kind: assembly
     name: Horizontal stabilizer
     ata: "55"
+    geometry: mesh
     status: draft
     description: Horizontal tailplane at the rear fuselage.
     function: Gives pitch stability and carries the elevators.
@@ -418,6 +435,7 @@ nodes:
     kind: assembly
     name: Vertical stabilizer
     ata: "55"
+    geometry: mesh
     status: draft
     description: Fin on top of the rear fuselage.
     function: Gives yaw stability and carries the rudder.
@@ -444,6 +462,7 @@ nodes:
     kind: assembly
     name: Ailerons
     ata: "27"
+    geometry: mesh
     status: draft
     description: Trailing-edge surfaces on the wings, shown deflected up and down in the AC ground clearance figures.
     function: Roll control.
@@ -459,6 +478,7 @@ nodes:
     kind: assembly
     name: Spoilers
     ata: "27"
+    geometry: mesh
     status: draft
     description: Panels on the wing upper surface, shown extended in the AC ground clearance figures.
     function: Reduce lift and add drag; assist roll control.
@@ -474,6 +494,7 @@ nodes:
     kind: assembly
     name: Leading edge slats
     ata: "27"
+    geometry: mesh
     status: draft
     description: Movable leading-edge surfaces, shown extended in the AC ground clearance figures.
     function: Increase lift at low speed for take-off and landing.
@@ -489,6 +510,7 @@ nodes:
     kind: assembly
     name: Trailing edge flaps
     ata: "27"
+    geometry: mesh
     status: draft
     description: Trailing-edge flaps running on flap tracks, shown extended and retracted in the AC ground clearance figures.
     function: Increase lift at low speed for take-off and landing.
@@ -504,6 +526,7 @@ nodes:
     kind: assembly
     name: Elevators
     ata: "27"
+    geometry: mesh
     status: draft
     description: >-
       Movable surfaces hinged to the trailing edge of the horizontal stabilizer,
@@ -520,6 +543,7 @@ nodes:
     kind: assembly
     name: Rudder
     ata: "27"
+    geometry: mesh
     status: draft
     description: >-
       Movable surface hinged to the trailing edge of the vertical stabilizer,
@@ -537,6 +561,7 @@ nodes:
     kind: subsystem
     name: Main deck cargo compartment
     ata: "25"
+    geometry: none
     status: draft
     aliases: [MDCC]
     description: Main deck cargo compartment of the A330-200F, loaded through the main deck cargo door.
@@ -568,6 +593,7 @@ nodes:
     kind: subsystem
     name: Lower deck cargo compartments
     ata: "25"
+    geometry: none
     status: draft
     description: Forward, aft and bulk cargo compartments below the main deck.
     function: Carry containers (LD3), pallets and bulk cargo.

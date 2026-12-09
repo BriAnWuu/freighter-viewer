@@ -16,6 +16,7 @@ from .models import (
     Confidence,
     Evidence,
     NodeKind,
+    ResearchStatus,
     Source,
     SourceTier,
 )
@@ -153,6 +154,10 @@ def validate_dataset(ds: Dataset, sources: dict[str, Source]) -> list[Issue]:
         if chapter_of(n.ata) not in ATA_CHAPTERS:
             issues.append(
                 Issue(Severity.WARNING, f"ATA chapter '{n.ata}' not in the chapter table", loc.file, n.id)
+            )
+        if n.geometry is None and n.status != ResearchStatus.PLANNED:
+            issues.append(
+                Issue(Severity.WARNING, "geometry not declared ('mesh' or 'none')", loc.file, n.id)
             )
 
     # --- nodes: tree ------------------------------------------------------ #

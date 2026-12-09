@@ -17,7 +17,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 _KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 KEBAB_RE = re.compile(rf"^{_KEBAB}$")
@@ -113,6 +113,15 @@ class ResearchStatus(StrEnum):
     """Researched and sourced, not yet reviewed."""
     REVIEWED = "reviewed"
     """Checked against its sources by a second pass."""
+
+
+class Geometry(StrEnum):
+    """Whether a node has its own object in the aircraft's 3D model (ADR 0005)."""
+
+    MESH = "mesh"
+    """Has its own object: one named with the node ID, or listed in ``modelObjects``."""
+    NONE = "none"
+    """Has no object of its own: shown through its descendants, or not modelled yet."""
 
 
 class RelationshipType(StrEnum):
@@ -283,6 +292,14 @@ class Node(Evidence):
     function: str | None = None
     aliases: list[str] = Field(default_factory=list)
     specifications: list[Specification] = Field(default_factory=list)
+    geometry: Geometry | None = Field(
+        default=None,
+        description=(
+            "'mesh': the 3D model must contain an object for this node (under the default "
+            "options). 'none': it has no object of its own. Unset is allowed only while "
+            "the node is `planned`."
+        ),
+    )
     model_objects: list[str] = Field(
         default_factory=list,
         description="glTF node names when they differ from the ID (e.g. instanced parts).",

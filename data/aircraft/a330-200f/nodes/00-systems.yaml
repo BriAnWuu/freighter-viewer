@@ -7,6 +7,7 @@ nodes:
     kind: system
     name: Airframe structure
     ata: "51"
+    geometry: none
     status: draft
     description: >-
       The primary airframe: fuselage, wings, stabilizers, and engine nacelles
@@ -21,6 +22,7 @@ nodes:
     kind: subsystem
     name: Fuselage
     ata: "53"
+    geometry: mesh
     status: draft
     description: >-
       Pressurized body housing the cockpit, a supernumerary area, the main
@@ -61,6 +63,7 @@ nodes:
     kind: subsystem
     name: Wings
     ata: "57"
+    geometry: mesh
     status: draft
     description: >-
       Swept wings carrying the engines on underwing pylons, the main landing
@@ -75,6 +78,7 @@ nodes:
     kind: subsystem
     name: Stabilizers
     ata: "55"
+    geometry: none
     status: draft
     description: Horizontal and vertical tail surfaces at the rear fuselage.
     function: Give the aircraft pitch and yaw stability.
@@ -87,6 +91,7 @@ nodes:
     kind: subsystem
     name: Nacelles and pylons
     ata: "54"
+    geometry: none
     status: draft
     description: >-
       Each engine sits in a nacelle (air intake cowl, fan cowls, thrust
@@ -101,6 +106,7 @@ nodes:
     kind: system
     name: Doors
     ata: "52"
+    geometry: none
     status: draft
     description: >-
       On the A330-200F: crew doors 1L and 1R, the main deck cargo door, and the
@@ -115,6 +121,7 @@ nodes:
     kind: system
     name: Landing gear
     ata: "32"
+    geometry: none
     status: draft
     description: >-
       Two main landing gears with four-wheel bogies under the wings and a
@@ -131,6 +138,7 @@ nodes:
     kind: system
     name: Powerplant
     ata: "71"
+    geometry: none
     status: draft
     description: >-
       Two underwing high-bypass turbofans. The A330-223F uses Pratt & Whitney
@@ -167,6 +175,7 @@ nodes:
     kind: system
     name: Flight controls
     ata: "27"
+    geometry: none
     status: draft
     description: >-
       Movable surfaces on the wings and tail. The AC shows ailerons, spoilers,
@@ -185,6 +194,7 @@ nodes:
     kind: system
     name: Hydraulic power
     ata: "29"
+    geometry: none
     status: draft
     description: Three hydraulic systems, named Green, Yellow and Blue, each with its own ground service access door.
     function: Supplies hydraulic power to the landing gear, nose wheel steering and other actuated systems.
@@ -199,6 +209,7 @@ nodes:
     kind: system
     name: Electrical power
     ata: "24"
+    geometry: none
     status: draft
     description: >-
       Aircraft electrical network, which on the ground can be supplied through
@@ -221,6 +232,7 @@ nodes:
     kind: system
     name: Fuel
     ata: "28"
+    geometry: none
     status: draft
     description: Fuel storage, serviced through a refuel/defuel control panel and left and right refuel/defuel couplings.
     function: Stores fuel and delivers it to the engines.
@@ -243,6 +255,7 @@ nodes:
     kind: system
     name: Environmental control (air conditioning)
     ata: "21"
+    geometry: none
     status: draft
     description: >-
       Air conditioning system. On the ground it can take APU bleed air or
@@ -260,6 +273,7 @@ nodes:
     kind: system
     name: Auto flight
     ata: "22"
+    geometry: none
     status: draft
     description: >-
       On transport category aircraft, the autopilot and related functions are
@@ -280,6 +294,7 @@ nodes:
     kind: system
     name: Communications
     ata: "23"
+    geometry: none
     status: draft
     description: >-
       Radio communication equipment, shown in the AC by its antennas: VHF (1–4),
@@ -294,6 +309,7 @@ nodes:
     kind: system
     name: Indicating and recording
     ata: "31"
+    geometry: none
     status: draft
     description: >-
       Flight deck displays and monitoring. On transport category aircraft,
@@ -313,6 +329,7 @@ nodes:
     kind: system
     name: Navigation
     ata: "34"
+    geometry: none
     status: draft
     description: >-
       Navigation sensors and radios, shown in the AC by their antennas and
@@ -329,6 +346,7 @@ nodes:
     kind: system
     name: Cargo loading and handling
     ata: "25"
+    geometry: none
     status: draft
     description: >-
       Main deck and lower deck cargo compartments with their cargo loading
@@ -345,6 +363,7 @@ nodes:
     kind: system
     name: Auxiliary power unit
     ata: "49"
+    geometry: none
     status: draft
     description: >-
       Gas-turbine APU in a fireproof compartment in the tailcone, with a
