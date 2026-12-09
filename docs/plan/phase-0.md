@@ -28,7 +28,7 @@ Check with `aircraft-research report --gate` and `aircraft-research validate --s
 ### 2. Obtain sources (blocks everything below)
 - [x] Airbus A330 AC: Rev Dec 01/26, fetched, sha256 recorded, 654 pages extracted
 - [x] EASA TCDS A.004: Issue 70 (30/10/2026), fetched, sha256 recorded, 116 pages extracted
-- [ ] FAA-H-8083-31B: **manual browser download needed** (faa.gov refuses automated fetch), then `extract faa-h-8083-31b --file <pdf>` and fill url/revision/retrieved/sha256
+- [x] FAA-H-8083-31B: downloaded by hand (2023 edition), extracted (1052 pages; 3 without text), url/revision/retrieved/sha256 recorded. Extractor now tolerates pages pypdf cannot parse
 - [ ] 747-8 ACAP: deferred to Phase 5
 - [x] No warnings for AC and TCDS
 - [x] Added `flightglobal-a330-200f-technical-description` (educational) for the nose-gear fairing; AC does not cover it
@@ -43,13 +43,13 @@ Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
 - [x] Main-deck cargo door; also fwd, aft and bulk lower deck cargo doors
 - [x] Engines left/right; pylons left/right
 - [x] Vertical and horizontal stabilizers
-- [ ] Rudder and elevators: not in the AC; add with FAA handbook
+- [x] Rudder and elevators added (general-engineering, FAA handbook), with attaches-to relationships to the stabilizers. Total 45 nodes
 - [x] Ailerons, spoilers, slats, flaps (grouped)
 - [x] Also: APU system (ATA 49), main deck and lower deck cargo compartments. Total 39 nodes
 
 ### 5. Source every node and add dimensions
 - [x] 13 of 15 systems sourced from AC/TCDS
-- [ ] Auto flight (22) and indicating/recording (31): not in the AC; need FAA handbook
+- [x] Auto flight (22) and indicating/recording (31): drafted from the FAA handbook (generic; A330 specifics open)
 - [x] Exterior components: all sourced, with section, page and PDF-page locators
 - [x] `aircraft.yaml`: length, span, height (with CG/weight condition), MTOW/MLW/MZFW per weight variant, payload per engine
 - [x] Wheelbase 22.18 m and track 10.684 m from §7-2-0 footprint figure; gear specs added (nose-to-gear, wheel spacing, bogie wheelbase, tire size and pressure)
@@ -64,7 +64,7 @@ Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
 - [x] `docs/data-model.md` (overview; field reference stays in `pipeline.md`)
 
 ### 7. Exit
-- [ ] `report --gate` passes
+- [x] `report --gate` passes: 45/45 nodes have a source and confidence level (2026-12-09)
 - [x] `validate --strict` passes: source completeness warnings now apply only to cited sources (uncited 747 ACAP and FAA entries are placeholders)
 - [x] `--strict` added to CI; a test also asserts the repository data has no warnings
 
@@ -92,3 +92,4 @@ Frontend scaffold, Blender model, GLB ↔ data cross-check (must allow a non-def
 - 2026-12-08: PR #1 merged. Validator scopes source warnings to cited sources; `validate --strict` passes (0 warnings) and runs in CI. Note: citing the FAA handbook will need its url, revision and retrieval date filled in, or strict CI fails.
 - 2026-12-08: Wheelbase and track resolved from AC §7-2-0 (PDF p. 551); 12.61 m in the front view is width over the outer main-gear tires. Remaining: FAA handbook (gate), ADR 0003, architecture and data-model docs.
 - 2026-12-08: ADR 0003, architecture.md and data-model.md written. Hosting decided (GitHub Pages) but not set up; needs a public repo or paid plan, and Pages source set to "GitHub Actions". Remaining: FAA handbook (gate); optional ADR 0004.
+- 2026-12-09: FAA handbook obtained and extracted. ATA 22 and 31 drafted, elevators and rudder added, control-surface functions cited. **Phase 0 gate passes (45/45).** Only optional ADR 0004 remains; Phase 1 can start.

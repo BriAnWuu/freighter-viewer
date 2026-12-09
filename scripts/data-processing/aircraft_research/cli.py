@@ -117,8 +117,11 @@ def cmd_extract(args: argparse.Namespace) -> int:
     if doc is None:
         sys.exit(f"no local copy of '{args.source}': run `fetch` first or pass --file")
     out = documents.source_dir(paths.cache_dir, args.source) / "text"
-    n = documents.extract_pdf_text(doc, out)
+    n, failed = documents.extract_pdf_text(doc, out)
     print(f"extracted {n} pages to {out.relative_to(paths.root)}")
+    if failed:
+        pages = ", ".join(str(p) for p in failed)
+        print(f"could not extract text from {len(failed)} page(s), written empty: {pages}")
     return 0
 
 

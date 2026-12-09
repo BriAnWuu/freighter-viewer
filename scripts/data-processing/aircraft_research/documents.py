@@ -65,11 +65,14 @@ def fetch(source: Source, cache: Path, timeout: float = 60) -> FetchResult:
     return FetchResult(dest, digest, changed)
 
 
-def extract_pdf_text(pdf: Path, out_dir: Path) -> int:
-    """Write one text file per page (``page-0001.txt``). Returns the page count.
+def extract_pdf_text(pdf: Path, out_dir: Path) -> tuple[int, list[int]]:
+    """Write one text file per page (``page-0001.txt``).
 
-    Scanned PDFs without a text layer come out empty; those need OCR, which
-    is not part of this pipeline yet (CLAUDE.md §8).
+    Returns the page count and the pages whose text could not be extracted.
+    Those are written empty, as are scanned pages without a text layer; both
+    need reading by eye or OCR, which is not part of this pipeline yet
+    (CLAUDE.md §8). One bad page (e.g. a dense vector figure that trips
+    pypdf's safety limits) no longer aborts the whole document.
     """
     try:
         from pypdf import PdfReader
@@ -78,10 +81,15 @@ def extract_pdf_text(pdf: Path, out_dir: Path) -> int:
 
     out_dir.mkdir(parents=True, exist_ok=True)
     reader = PdfReader(str(pdf))
+    failed: list[int] = []
     for i, page in enumerate(reader.pages, start=1):
-        text = page.extract_text() or ""
+        try:
+            text = page.extract_text() or ""
+        except Exception:  # noqa: BLE001 - pypdf raises many types on malformed content
+            text = ""
+            failed.append(i)
         (out_dir / f"page-{i:04d}.txt").write_text(text, encoding="utf-8")
-    return len(reader.pages)
+    return len(reader.pages), failed
 
 
 @dataclass

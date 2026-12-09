@@ -170,12 +170,16 @@ nodes:
     status: draft
     description: >-
       Movable surfaces on the wings and tail. The AC shows ailerons, spoilers,
-      leading edge slats and trailing edge flaps with their ground clearances.
+      leading edge slats and trailing edge flaps with their ground clearances;
+      elevators and rudder complete the primary surfaces.
     function: Control the aircraft in roll, pitch and yaw and change wing lift and drag.
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
         locator: "§2-3-0 pp. 9–23 (PDF pp. 81–95)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-23–1-30 (PDF pp. 49–56)"
+        note: Primary and secondary control surfaces and their functions.
   - id: a330-200f.hydraulic-power
     parentId: null
     kind: system
@@ -256,8 +260,21 @@ nodes:
     kind: system
     name: Auto flight
     ata: "22"
-    status: planned
-    # Not covered by the AC. Source: FAA-H-8083-31B (manual download pending).
+    status: draft
+    description: >-
+      On transport category aircraft, the autopilot and related functions are
+      integrated into an automatic flight control system (AFCS): autopilot,
+      flight director and autothrottle, coordinated by a flight management
+      system (FMS). Generic description; A330-specific architecture is not yet
+      sourced (not covered by the AC).
+    function: >-
+      Flies the aircraft automatically through climb, cruise, descent and
+      approach; with autothrottle, also controls engine thrust, making automatic
+      landings possible.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, pp. 10-58–10-59, 10-63 (PDF pp. 577–578, 582)"
   - id: a330-200f.communications
     parentId: null
     kind: system
@@ -277,8 +294,20 @@ nodes:
     kind: system
     name: Indicating and recording
     ata: "31"
-    status: planned
-    # Not covered by the AC. Source: FAA-H-8083-31B (manual download pending).
+    status: draft
+    description: >-
+      Flight deck displays and monitoring. On transport category aircraft,
+      electronic flight instrument displays (EFIS) present flight data, and a
+      centralized monitoring system (such as ECAM) shows system status,
+      warnings and corrective actions. Generic description; A330-specific
+      equipment, including flight recorders, is not yet sourced.
+    function: >-
+      Presents flight and system information to the crew and alerts them to
+      failures, with the corrective action to take.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, p. 10-1, pp. 10-68–10-69 (PDF pp. 520, 587–588)"
   - id: a330-200f.navigation
     parentId: null
     kind: system

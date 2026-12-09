@@ -87,3 +87,19 @@ relationships:
     citations:
       - source: airbus-a330-ac
         locator: "§2-7-0 p. 6 (PDF p. 121)"
+  - from: a330-200f.elevators
+    to: a330-200f.horizontal-stabilizer
+    type: attaches-to
+    description: Hinged to the trailing edge of the horizontal stabilizer.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-25 (PDF p. 51)"
+  - from: a330-200f.rudder
+    to: a330-200f.vertical-stabilizer
+    type: attaches-to
+    description: Hinged to the trailing edge of the vertical stabilizer.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-25 (PDF p. 51)"
