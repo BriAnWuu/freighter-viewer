@@ -58,10 +58,10 @@ Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
 
 ### 6. Docs and ADRs
 - [x] ADR 0002: configuration options; engine default PW4000
-- [ ] ADR 0003: frontend stack and static hosting
+- [x] ADR 0003: frontend layout, dev tooling (Node 24, pnpm, Vitest, Zustand, generated Zod), GitHub Pages via Actions (deploy job added in Phase 1)
 - [ ] ADR 0004: production A330-200F, not P2F (optional)
-- [ ] `docs/architecture.md`
-- [ ] `docs/data-model.md` (mostly pointers to `pipeline.md` and the schema)
+- [x] `docs/architecture.md`
+- [x] `docs/data-model.md` (overview; field reference stays in `pipeline.md`)
 
 ### 7. Exit
 - [ ] `report --gate` passes
@@ -91,3 +91,4 @@ Frontend scaffold, Blender model, GLB ↔ data cross-check (must allow a non-def
 - 2026-12-08: Committed Phase 0 data (870e5d1); no git remote or `gh`, so PR not opened yet. Engine kept as a selectable option, default PW4000 (ADR 0002); 43 nodes, 41 sourced.
 - 2026-12-08: PR #1 merged. Validator scopes source warnings to cited sources; `validate --strict` passes (0 warnings) and runs in CI. Note: citing the FAA handbook will need its url, revision and retrieval date filled in, or strict CI fails.
 - 2026-12-08: Wheelbase and track resolved from AC §7-2-0 (PDF p. 551); 12.61 m in the front view is width over the outer main-gear tires. Remaining: FAA handbook (gate), ADR 0003, architecture and data-model docs.
+- 2026-12-08: ADR 0003, architecture.md and data-model.md written. Hosting decided (GitHub Pages) but not set up; needs a public repo or paid plan, and Pages source set to "GitHub Actions". Remaining: FAA handbook (gate); optional ADR 0004.

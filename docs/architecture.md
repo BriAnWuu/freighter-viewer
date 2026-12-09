@@ -1,0 +1,109 @@
+# Architecture
+
+How the parts of Freighter Viewer fit together. The decisions behind this design
+are recorded in [docs/decisions/](decisions/). The product context is in
+[CLAUDE.md](../CLAUDE.md).
+
+> Status, 2026-12-08: the research layer is built and running in CI. The
+> visualization layer is designed here but not yet scaffolded (Phase 1).
+
+## Layers
+
+```text
+ ┌──────────────────────────── browser (static site) ────────────────────────────┐
+ │  Visualization (React, R3F, drei)          UI (React)                          │
+ │  canvas · camera · select · highlight  ◄─► info panel · tree · options control  │
+ │                 ▲                 shared store (Zustand)        ▲              │
+ │                 │                                               │              │
+ │      models/<id>.glb  (node name = node ID)        data/<id>.json (Zod-checked) │
+ └─────────────────┼───────────────────────────────────────────────┼──────────────┘
+                   │                                               │
+     assets/3d-models/  (Blender → glTF,              data/dist/  (aircraft-research build)
+     gltf-transform compression)                                    ▲
+                                                                    │
+                                           data/aircraft/<id>/*.yaml + data/references/sources.yaml
+                                                     (authored research, validated in CI)
+```
+
+1. **Research (Python, `scripts/data-processing/`):** collects and checks the
+   sourced facts, then compiles one JSON bundle per aircraft. See
+   [research/pipeline.md](research/pipeline.md) and ADR 0001.
+2. **Data (static JSON):** `index.json` lists the aircraft, and `<id>.json`
+   holds an aircraft, its nodes, relationships and the sources they cite. The
+   format is described in [data-model.md](data-model.md).
+3. **Visualization (TypeScript, `src/frontend/`):** loads a bundle and a GLB,
+   then links each mesh to its data by ID. ADR 0003 covers the stack, tooling
+   and hosting.
+
+**Geometry and knowledge are loosely coupled.** Each layer depends only on
+the IDs, never on the other layer's internals. A mesh can be remodelled without
+touching the data, and the data can grow without re-exporting the mesh.
+
+## Runtime flow (Phase 1 target)
+
+1. **Load the data:** fetch `data/index.json`, pick the aircraft from
+   `?aircraft=` or take the first one, fetch its bundle, and validate it with
+   the generated Zod schema. If the schema major version doesn't match, show
+   an error and stop.
+2. **Apply options:** set each option group to its `default`, overridden by
+   the query string (e.g. `?engine=trent-700`). Filter nodes, specifications
+   and relationships by `when` (see [data-model.md](data-model.md#options)).
+3. **Build lookups:** nodes by ID, children by `parentId`, relationships by
+   endpoint, and sources by ID.
+4. **Load the GLB:** walk the scene graph. Each object named after a node ID,
+   or listed in that node's `modelObjects`, is linked to that node. Objects of
+   nodes hidden by the current options are hidden too.
+5. **Interact:** clicking or hovering a mesh resolves it to its node ID, and
+   that ID becomes the selection in the store. The tree, info panel and
+   highlight all read the selection from the store. Selecting a node in the
+   tree selects its mesh, or the meshes of its descendants for a system or
+   assembly.
+
+## Repository and build
+
+| Path | Role | Built by |
+|---|---|---|
+| `data/aircraft/`, `data/references/` | Authored research (YAML) | Written by hand |
+| `data/schema/` | JSON Schema for the bundle (committed) | `aircraft-research schema` |
+| `data/dist/` | Compiled bundles (git-ignored) | `aircraft-research build` |
+| `research-cache/` | Local copies of source documents (git-ignored, never committed) | `fetch`, `extract` |
+| `assets/3d-models/` | `.blend` sources and exported `.glb` | Blender, gltf-transform |
+| `src/frontend/` | Viewer app (Phase 1) | `pnpm build` |
+| `.github/workflows/` | CI | GitHub Actions |
+
+**CI today** (`research-data.yml`): pytest, `validate --strict`,
+`schema --check`, `build`, and a coverage report.
+
+**Planned for Phase 1:**
+- frontend lint, typecheck and tests
+- a check that the generated Zod is current
+- a mesh ↔ data check: every interactive mesh has a node, and every node meant
+  to have geometry has a mesh. A non-default option without a mesh is allowed
+  (ADR 0002).
+- a deploy to GitHub Pages on `main` (ADR 0003)
+
+## Development environment
+
+| Tool | Version | Notes |
+|---|---|---|
+| Python | 3.12 in CI; 3.12 or later locally | Venv in `scripts/data-processing/.venv`. On macOS with Python 3.13 or later, if `import aircraft_research` fails, see the venv workaround in `docs/plan/phase-0.md` (Pivots). |
+| Node | 24 LTS (`.nvmrc`) | Installed with nvm |
+| pnpm | pinned in `package.json` | Activated through Corepack |
+| Blender | current LTS | Exports glTF with node names equal to IDs |
+
+Typical loop once the frontend exists:
+
+```sh
+cd scripts/data-processing && aircraft-research validate --strict && aircraft-research build
+cd ../../src/frontend && pnpm dev        # predev copies data/dist and models into public/
+```
+
+## Extending
+
+- **A new aircraft** is a data task: run `aircraft-research new-aircraft`, add
+  its sources and research, then export a GLB whose node names are its IDs. No
+  code fork is needed (Phase 5 gate).
+- **A backend** (FastAPI with PostgreSQL) is deferred. If static JSON is ever
+  outgrown, the same Pydantic models can feed a database load step instead of
+  `build`, and the viewer's data layer can switch from files to an API without
+  changing the scene.

@@ -245,7 +245,7 @@ freighter-viewer/
 │   │   ├── a330-200f.md   # research notes, one per aircraft ID
 │   │   └── 747-8f.md
 │   ├── plan/              # phase trackers (phase-0.md: plan, pivots, log)
-│   └── decisions/         # ADRs (0001: research data pipeline; 0002: configuration options)
+│   └── decisions/         # ADRs (0001: research data pipeline; 0002: configuration options; 0003: frontend stack and hosting)
 ├── data/
 │   ├── schema/            # generated JSON Schema (committed; source for frontend Zod)
 │   ├── references/
