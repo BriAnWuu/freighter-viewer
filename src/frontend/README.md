@@ -1,0 +1,60 @@
+# Freighter Viewer: frontend
+
+The 3D viewer: Vite, React, TypeScript, Three.js with React Three Fiber and
+drei. The stack and tooling are set in
+[ADR 0003](../../docs/decisions/0003-frontend-stack-and-hosting.md), and the
+3D model conventions in
+[ADR 0005](../../docs/decisions/0005-3d-model-conventions.md).
+
+## Setup
+
+Requires Node 24 (`.nvmrc`) and pnpm (version pinned in `package.json`
+`packageManager`; `corepack enable` provides it).
+
+```sh
+nvm use
+pnpm install
+```
+
+The app reads the compiled research data, so build it first (see
+[docs/research/pipeline.md](../../docs/research/pipeline.md)):
+
+```sh
+cd ../../scripts/data-processing && aircraft-research build
+```
+
+## Scripts
+
+| Script                          | What it does                                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                      | Copies the data and models into `public/`, then starts the dev server                                                                                  |
+| `pnpm build`                    | Copies the data and models, typechecks, and builds into `dist/`                                                                                        |
+| `pnpm preview`                  | Serves `dist/`                                                                                                                                         |
+| `pnpm assets`                   | Only the copy step: `data/dist/*.json` to `public/data/`, `assets/3d-models/**/*.glb` to `public/models/`. Both are git-ignored and rebuilt each time. |
+| `pnpm lint`                     | ESLint, then Prettier's format check                                                                                                                   |
+| `pnpm format`                   | Formats every file with Prettier                                                                                                                       |
+| `pnpm typecheck`                | `tsc -b` over the app, the config and `scripts/`                                                                                                       |
+| `pnpm test` / `pnpm test:watch` | Vitest, with Testing Library and jsdom                                                                                                                 |
+
+CI runs `lint`, `typecheck`, `test` and `build` in `.github/workflows/frontend.yml`.
+
+## Layout
+
+| Folder       | Holds                                                                |
+| ------------ | -------------------------------------------------------------------- |
+| `src/scene/` | The R3F canvas, camera, selection and highlighting                   |
+| `src/data/`  | Loading, Zod validation, option filtering, lookups                   |
+| `src/ui/`    | Info panel, tree, options control and other React UI                 |
+| `src/state/` | The shared Zustand store                                             |
+| `scripts/`   | Build helpers run with Node (TypeScript, run without a compile step) |
+
+jsdom has no WebGL, so component tests replace the 3D scene with a stub (see
+`src/App.test.tsx`).
+
+## Version notes
+
+- **TypeScript is pinned to 6.0** (`~6.0`). typescript-eslint 8.75 supports
+  TypeScript below 6.1, and the Vite template's TypeScript 7 is outside that
+  range. Move to 7 once typescript-eslint supports it.
+- **React stays below 19.4**, the upper bound of `@react-three/fiber` 9's peer
+  range.

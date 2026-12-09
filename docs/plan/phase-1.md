@@ -67,11 +67,11 @@ naming conventions are tested on a real GLB and a live link exists from the
 first viewer PR.
 
 ### 1. Scaffold the frontend (ADR 0003)
-- [ ] `src/frontend/`: Vite + React + TypeScript (`strict`), with `.nvmrc` (Node 24) and `packageManager` (pnpm)
-- [ ] ESLint (flat config, typescript-eslint, react-hooks), Prettier, Vitest and Testing Library
-- [ ] Folders: `scene/`, `data/`, `ui/`, `state/`
-- [ ] `predev`/`prebuild` script: copy `data/dist/*.json` and the compressed GLBs into `public/` (git-ignored)
-- [ ] CI workflow `frontend.yml`: install, lint, typecheck, test and build. The build step builds the research data with Python first.
+- [x] `src/frontend/`: Vite + React + TypeScript (`strict`), with `.nvmrc` (Node 24) and `packageManager` (pnpm)
+- [x] ESLint (flat config, typescript-eslint, react-hooks), Prettier, Vitest and Testing Library
+- [x] Folders: `scene/`, `data/`, `ui/`, `state/`
+- [x] Copy script (`pnpm assets`, run by `dev` and `build`): `data/dist/*.json` and the GLBs into `public/` (git-ignored)
+- [x] CI workflow `frontend.yml`: install, lint, typecheck, test and build. The build step builds the research data with Python first.
 
 ### 2. Data layer
 - [ ] Pick the Zod generator: check that it is maintained and targets the Zod major we install. Otherwise use the Ajv fallback below.
@@ -84,7 +84,7 @@ first viewer PR.
 ### 3. Placeholder model (Blender script, D1)
 - [ ] Boxes and cylinders for every `geometry: mesh` node, placed in the ADR 0005 frame from `geometry.yaml` and the bundle. Includes multi-mesh nodes (slats, spoilers and so on) as an ID-named empty with `<id>/<part>` children.
 - [ ] Export the GLB, and check in a Vitest test that IDs resolve through `userData.name` and the nearest-ancestor rule.
-- [ ] gltf-transform with meshopt compression, wired into `prebuild`
+- [ ] gltf-transform with meshopt compression, run as part of the model build so `pnpm assets` copies the compressed GLB
 
 ### 4. Viewer
 - [ ] R3F canvas with lighting, the GLB loaded, and orbit, zoom and pan
@@ -141,7 +141,7 @@ first viewer PR.
 
 | Risk | Signal | Fallback |
 |---|---|---|
-| Library versions clash (React, R3F, drei majors) | Peer dependency errors or runtime hook errors | Pin to the last versions known to work together; note them in the frontend README |
+| Library versions clash (React, R3F, drei majors) | Peer dependency errors or runtime hook errors | Pin to the last versions known to work together; note them in the frontend README. Already pinned: TypeScript ~6.0 (typescript-eslint), React <19.4 (R3F 9). |
 | Zod generation from the JSON Schema is poor or unmaintained | Generated code fails to compile or loses constraints | Validate with Ajv directly against the committed JSON Schema; hand-write TypeScript types, or generate them with `json-schema-to-typescript` |
 | Scripted Blender modelling is too slow or awkward | Script takes more than about two sessions or the shapes look wrong | Build the low-poly GLB from Three.js primitives in a Node script (`GLTFExporter`); refine in Blender later |
 | GLB too large | Over the 5 MB budget | Fewer segments; meshopt quantization; drop interior parts |
@@ -157,3 +157,4 @@ first viewer PR.
 - 2026-12-09: Tracker written. Phase 0 closed (gate passed, PR #5; archived in PR #6). Waiting on D1 (how the model is built) before step 3; steps 1–2 can start now.
 - 2026-12-09: Planning found five problems (P1–P5) and fixed them before step 1: ADR 0005 (model conventions), schema 1.2.0 with `geometry` on all 45 nodes, and `assets/3d-models/a330-200f/geometry.yaml` from AC §2-2-0 and §2-7-0. D2 resolved. Steps reordered so the placeholder model and the deploy come before the mesh check and the refined model.
 - 2026-12-09: D1 decided: Blender + Python script, run headless. D3 deferred to step 5; steps 1–4 are local development only.
+- 2026-12-09: Step 1 done. Vite 8 + React 19.3 + R3F 9 / drei 10 / three r187; ESLint 10 with typescript-eslint, Prettier, Vitest 5. The Vite template now ships oxlint and TypeScript 7; kept ESLint per ADR 0003 and pinned TypeScript to ~6.0, the newest typescript-eslint supports (owner's choice). The copy step is an explicit `pnpm assets` called by `dev` and `build`, rather than `predev`/`prebuild` hooks, so the step is visible in each script and can be run alone. Bundle is about 1.16 MB (316 kB gzipped), mostly three.js; the warning limit is raised to 1.5 MB until Phase 5.
