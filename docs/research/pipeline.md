@@ -29,6 +29,17 @@ aircraft-research --help
 
 Commands discover the repository root from the current directory; pass `--root` otherwise.
 
+**macOS note:** if `aircraft-research` fails with
+`ModuleNotFoundError: aircraft_research`, macOS has set the `hidden` flag on the
+venv's editable-install `.pth` file, which Python 3.13 and later skip. Run the
+package directly instead:
+
+```sh
+cd scripts/data-processing
+PYTHONPATH=. .venv/bin/python -m aircraft_research --help
+PYTHONPATH=. .venv/bin/python -m pytest -q
+```
+
 ## Workflow for one aircraft
 
 This follows CLAUDE.md §4.2.

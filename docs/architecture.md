@@ -86,7 +86,7 @@ touching the data, and the data can grow without re-exporting the mesh.
 
 | Tool | Version | Notes |
 |---|---|---|
-| Python | 3.12 in CI; 3.12 or later locally | Venv in `scripts/data-processing/.venv`. On macOS with Python 3.13 or later, if `import aircraft_research` fails, see the venv workaround in `docs/plan/phase-0.md` (Pivots). |
+| Python | 3.12 in CI; 3.12 or later locally | Venv in `scripts/data-processing/.venv`. On macOS with Python 3.13 or later, if `import aircraft_research` fails, see the macOS note in [research/pipeline.md](research/pipeline.md#setup). |
 | Node | 24 LTS (`.nvmrc`) | Installed with nvm |
 | pnpm | pinned in `package.json` | Activated through Corepack |
 | Blender | current LTS | Exports glTF with node names equal to IDs |
