@@ -56,11 +56,9 @@ All five are recorded in ADR 0005.
 
 ## Decisions needed before or during the work
 
-- [ ] **D1. How the low-poly model is built.** *Owner decision.*
-  - **Recommended:** a Blender Python script (`assets/3d-models/build_a330_200f.py`), run headless (`Blender --background --python …`). It reads `geometry.yaml` and the compiled bundle, places simple low-poly shapes, and exports the GLB. It is reproducible and reviewable in git, I can write and run it, and you can refine the result by hand in Blender later.
-  - **Alternative:** you model it by hand in Blender, following ADR 0005. The viewer starts on placeholder shapes until the GLB is ready.
+- [x] **D1. How the low-poly model is built.** *Decided 2026-12-09:* a Blender Python script (`assets/3d-models/build_a330_200f.py`), run headless (`Blender --background --python …`). It reads `geometry.yaml` and the compiled bundle, places simple low-poly shapes following ADR 0005, and exports the GLB. It is reproducible and reviewable in git, and the result can be refined by hand in Blender later. Not chosen: modelling by hand from the start.
 - [x] **D2. Which nodes must have a mesh.** Resolved by P3: the `geometry` field.
-- [ ] **D3. Repository visibility for GitHub Pages.** *Owner action.* The repo must be public, or you need a paid GitHub plan, and the Pages source must be set to "GitHub Actions". Needed before step 5.
+- [ ] **D3. Repository visibility for GitHub Pages.** *Owner action, deferred to step 5 (2026-12-09).* The repo must be public, or you need a paid GitHub plan, and the Pages source must be set to "GitHub Actions". Until then, work is local only: `pnpm dev` with the data and GLB copied into `public/`.
 
 ## Plan
 
@@ -83,7 +81,7 @@ first viewer PR.
 - [ ] Lookups: nodes by ID, children, and the ancestors of a node; also sources by ID
 - [ ] Zustand store: selected node, hovered node, option selection. Sync the selection and options with the query string.
 
-### 3. Placeholder model (after D1)
+### 3. Placeholder model (Blender script, D1)
 - [ ] Boxes and cylinders for every `geometry: mesh` node, placed in the ADR 0005 frame from `geometry.yaml` and the bundle. Includes multi-mesh nodes (slats, spoilers and so on) as an ID-named empty with `<id>/<part>` children.
 - [ ] Export the GLB, and check in a Vitest test that IDs resolve through `userData.name` and the nearest-ancestor rule.
 - [ ] gltf-transform with meshopt compression, wired into `prebuild`
@@ -102,7 +100,7 @@ first viewer PR.
 - [ ] Options control (engine). Switching it filters the data and toggles the engine meshes.
 - [ ] Dimensions overlay: length, span, height, wheelbase and track, drawn from the aircraft specifications in the ADR 0005 frame
 
-### 5. Deploy (after D3)
+### 5. Deploy (decide D3 first)
 - [ ] `deploy.yml` on pushes to `main`: build the data, build the app, then `upload-pages-artifact` and `deploy-pages`. Vite `base: '/freighter-viewer/'`.
 - [ ] Check the live site: deep link with `?node=…&engine=trent-700`, and the GLB loads
 
@@ -158,3 +156,4 @@ first viewer PR.
 
 - 2026-12-09: Tracker written. Phase 0 closed (gate passed, PR #5; archived in PR #6). Waiting on D1 (how the model is built) before step 3; steps 1–2 can start now.
 - 2026-12-09: Planning found five problems (P1–P5) and fixed them before step 1: ADR 0005 (model conventions), schema 1.2.0 with `geometry` on all 45 nodes, and `assets/3d-models/a330-200f/geometry.yaml` from AC §2-2-0 and §2-7-0. D2 resolved. Steps reordered so the placeholder model and the deploy come before the mesh check and the refined model.
+- 2026-12-09: D1 decided: Blender + Python script, run headless. D3 deferred to step 5; steps 1–4 are local development only.
