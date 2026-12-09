@@ -285,3 +285,30 @@ def test_relationship_cannot_contradict_endpoint_option(repo: Paths) -> None:
         """,
     )
     assert any("contradicts that of 't1.ea'" in e for e in errors(repo))
+
+
+def test_extract_survives_a_bad_page(tmp_path: Path, monkeypatch) -> None:
+    """One page that pypdf cannot parse is written empty and reported, not fatal."""
+    from pypdf import PageObject, PdfWriter
+
+    from aircraft_research.documents import extract_pdf_text
+
+    pdf = tmp_path / "doc.pdf"
+    w = PdfWriter()
+    for _ in range(3):
+        w.add_blank_page(width=100, height=100)
+    w.write(pdf)
+
+    calls = {"n": 0}
+
+    def flaky(self, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise ValueError("Reached maximum number of tokens per stream.")
+        return "text"
+
+    monkeypatch.setattr(PageObject, "extract_text", flaky)
+    n, failed = extract_pdf_text(pdf, tmp_path / "text")
+    assert (n, failed) == (3, [2])
+    assert (tmp_path / "text" / "page-0002.txt").read_text() == ""
+    assert (tmp_path / "text" / "page-0003.txt").read_text() == "text"

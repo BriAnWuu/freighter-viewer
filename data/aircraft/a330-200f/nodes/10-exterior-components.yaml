@@ -401,6 +401,9 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-23, 1-25 (PDF pp. 49, 51)"
+        note: Function; elevator hinged to its trailing edge.
     specifications:
       - key: span
         label: Horizontal tail span
@@ -422,6 +425,9 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-23, 1-25 (PDF pp. 49, 51)"
+        note: Function; rudder hinged to its trailing edge.
     specifications:
       - key: height-above-fuselage
         label: Fin height above the fuselage upper line
@@ -445,6 +451,9 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-3-0 pp. 9, 11 (PDF pp. 81, 83)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-23–1-25 (PDF pp. 49–51)"
+        note: Function.
   - id: a330-200f.spoilers
     parentId: a330-200f.flight-controls
     kind: assembly
@@ -457,6 +466,9 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-3-0 p. 13 (PDF p. 85)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-29–1-30 (PDF pp. 55–56)"
+        note: Function.
   - id: a330-200f.slats
     parentId: a330-200f.flight-controls
     kind: assembly
@@ -469,6 +481,9 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-3-0 p. 16 (PDF p. 88)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-29 (PDF p. 55)"
+        note: Function.
   - id: a330-200f.flaps
     parentId: a330-200f.flight-controls
     kind: assembly
@@ -481,6 +496,40 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-3-0 pp. 19–23 (PDF pp. 91–95)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-26–1-27 (PDF pp. 52–53)"
+        note: Function.
+  - id: a330-200f.elevators
+    parentId: a330-200f.flight-controls
+    kind: assembly
+    name: Elevators
+    ata: "27"
+    status: draft
+    description: >-
+      Movable surfaces hinged to the trailing edge of the horizontal stabilizer,
+      typically spanning most of its width. On large aircraft they are commonly
+      moved hydraulically, or by electrical and hydraulic power with fly-by-wire
+      controls. Generic description; A330-specific data is not yet sourced.
+    function: Pitch control; moves the nose up or down about the lateral axis.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-23, 1-25 (PDF pp. 49, 51)"
+  - id: a330-200f.rudder
+    parentId: a330-200f.flight-controls
+    kind: assembly
+    name: Rudder
+    ata: "27"
+    status: draft
+    description: >-
+      Movable surface hinged to the trailing edge of the vertical stabilizer,
+      controlled from rudder pedals in the flight deck. Generic description;
+      A330-specific data is not yet sourced.
+    function: Yaw control about the vertical axis, giving directional control.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-23, 1-25–1-26 (PDF pp. 49, 51–52)"
 
   # --- Cargo compartments (ATA 25) ------------------------------------------
   - id: a330-200f.main-deck-cargo-compartment

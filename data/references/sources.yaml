@@ -58,8 +58,10 @@ sources:
     tier: general-engineering
     documentType: handbook
     documentNumber: FAA-H-8083-31B
-    url: null
-    retrieved: null
+    revision: "2023"
+    url: https://www.faa.gov/regulations_policies/handbooks_manuals/aviation
+    retrieved: 2026-12-09
+    sha256: e5adb2696b545344b42bf7bf93c113ea94ff1456e8f8f772a6b6b02e243c4f13
     license: U.S. government work, public domain.
     usageNotes: Generic system explanations, not aircraft-specific facts.
 
