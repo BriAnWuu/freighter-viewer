@@ -1,7 +1,8 @@
 # Phase 0 tracker: Foundations
 
-> Working plan for Phase 0 (CLAUDE.md §7). Update the checkboxes, the log and
-> the pivots as work happens. Delete or archive this file when the gate passes.
+> **Archived 2026-12-09.** The gate passed (45/45 nodes sourced, PR #5) and
+> Phase 0 is closed. Kept as a record of the plan, pivots and decisions; it is
+> no longer updated.
 
 **Gate:** every planned node has an ID, ATA chapter, source and confidence level.
 Check with `aircraft-research report --gate` and `aircraft-research validate --strict`.
@@ -59,7 +60,7 @@ Candidates chosen to match Phase 1 low-poly meshes (add only if sourceable):
 ### 6. Docs and ADRs
 - [x] ADR 0002: configuration options; engine default PW4000
 - [x] ADR 0003: frontend layout, dev tooling (Node 24, pnpm, Vitest, Zustand, generated Zod), GitHub Pages via Actions (deploy job added in Phase 1)
-- [ ] ADR 0004: production A330-200F, not P2F (optional)
+- [x] ADR 0004: production A330-200F, not P2F
 - [x] `docs/architecture.md`
 - [x] `docs/data-model.md` (overview; field reference stays in `pipeline.md`)
 
@@ -93,3 +94,4 @@ Frontend scaffold, Blender model, GLB ↔ data cross-check (must allow a non-def
 - 2026-12-08: Wheelbase and track resolved from AC §7-2-0 (PDF p. 551); 12.61 m in the front view is width over the outer main-gear tires. Remaining: FAA handbook (gate), ADR 0003, architecture and data-model docs.
 - 2026-12-08: ADR 0003, architecture.md and data-model.md written. Hosting decided (GitHub Pages) but not set up; needs a public repo or paid plan, and Pages source set to "GitHub Actions". Remaining: FAA handbook (gate); optional ADR 0004.
 - 2026-12-09: FAA handbook obtained and extracted. ATA 22 and 31 drafted, elevators and rudder added, control-surface functions cited. **Phase 0 gate passes (45/45).** Only optional ADR 0004 remains; Phase 1 can start.
+- 2026-12-09: ADR 0004 written. Phase 0 closed; tracker archived. Next: Phase 1 (viewer MVP, ADR 0003).
