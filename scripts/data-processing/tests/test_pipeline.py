@@ -29,6 +29,34 @@ def test_valid_dataset_has_no_issues(repo: Paths) -> None:
     assert validate(load_all(repo)) == []
 
 
+def test_researched_node_must_declare_geometry(repo: Paths) -> None:
+    add_node(repo, """
+  - id: t1.nose-gear
+    parentId: t1.landing-gear
+    kind: assembly
+    name: Nose gear
+    ata: "32-20"
+    status: draft
+    description: Steerable gear.
+    function: Supports the nose.
+    confidence: general-engineering
+    citations: [{source: handbook, locator: "ch. 13"}]
+""")
+    assert warnings(repo) == ["geometry not declared ('mesh' or 'none')"]
+
+
+def test_geometry_must_be_mesh_or_none(repo: Paths) -> None:
+    add_node(repo, """
+  - id: t1.nose-gear
+    parentId: t1.landing-gear
+    kind: assembly
+    name: Nose gear
+    ata: "32-20"
+    geometry: box
+""")
+    assert errors(repo)
+
+
 def test_missing_parent(repo: Paths) -> None:
     add_node(repo, "  - {id: t1.orphan, parentId: t1.nope, kind: part, name: X, ata: '32'}\n")
     assert any("parent 't1.nope' does not exist" in e for e in errors(repo))

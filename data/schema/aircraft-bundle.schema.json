@@ -166,6 +166,15 @@
       "title": "DocumentType",
       "type": "string"
     },
+    "Geometry": {
+      "description": "Whether a node has its own object in the aircraft's 3D model (ADR 0005).",
+      "enum": [
+        "mesh",
+        "none"
+      ],
+      "title": "Geometry",
+      "type": "string"
+    },
     "Node": {
       "additionalProperties": false,
       "properties": {
@@ -296,6 +305,18 @@
           },
           "title": "Specifications",
           "type": "array"
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Geometry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "'mesh': the 3D model must contain an object for this node (under the default options). 'none': it has no object of its own. Unset is allowed only while the node is `planned`."
         },
         "modelObjects": {
           "description": "glTF node names when they differ from the ID (e.g. instanced parts).",
@@ -817,7 +838,7 @@
   "description": "Compiled, validated data for one aircraft: what the viewer loads.",
   "properties": {
     "schemaVersion": {
-      "default": "1.1.0",
+      "default": "1.2.0",
       "title": "Schemaversion",
       "type": "string"
     },

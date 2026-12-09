@@ -1,0 +1,251 @@
+# Construction dimensions for the A330-200F low-poly model (ADR 0005).
+#
+# Model input only. These values place and size shapes; the viewer never shows
+# them as specifications. Values that are already specifications in the
+# research data (data/aircraft/a330-200f/) are referenced by key under
+# `fromData`, not copied, so there is one place to correct them.
+#
+# Frame (ADR 0005): metres; glTF +Y up, +Z toward the nose, +X to the left
+# (port). Origin on the ground, on the centreline, below the nose tip.
+# "From nose" values become z = -value.
+#
+# Evidence follows the data rules (docs/research/pipeline.md): `manufacturer`
+# needs a citation with a locator; `estimated` needs a `basis`. `measures`
+# says what the dimension is understood to span. `confirm: true` marks a
+# reading of a drawing whose end points are not labelled in the figure; check
+# it before relying on it.
+#
+# Locators: AC section, AC page, then PDF page of the Dec 01/26 revision.
+
+aircraft: a330-200f
+
+# Specifications the build script reads from the compiled bundle
+# (data/dist/a330-200f.json), by node ID and key.
+fromData:
+  a330-200f:
+    - overall-length
+    - wingspan
+    - overall-height
+    - wheelbase
+    - main-gear-track
+    - main-gear-outer-width
+  a330-200f.nose-landing-gear: [nose-to-gear, wheel-spacing]
+  a330-200f.main-landing-gear-left: [nose-to-gear, bogie-wheelbase, axle-wheel-spacing]
+  a330-200f.main-deck-cargo-door: [sill-height]
+  a330-200f.engine-left-pw4000: [nose-to-intake, nacelle-ground-clearance]
+  a330-200f.engine-left-trent-700: [nose-to-intake, nacelle-ground-clearance]
+  a330-200f.horizontal-stabilizer: [span]
+  a330-200f.vertical-stabilizer: [height-above-fuselage]
+
+dimensions:
+  # --- Fuselage ---------------------------------------------------------------
+  fuselage-height:
+    value: 5.64
+    unit: m
+    measures: Fuselage height at the constant section, keel to crown.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+
+  # --- Wing ---------------------------------------------------------------------
+  wing-tip-le-from-nose:
+    value: 35.95
+    unit: m
+    measures: Nose to the wing tip leading edge.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+  wing-tip-te-from-nose:
+    value: 38.43
+    unit: m
+    measures: Nose to the wing tip trailing edge (tip chord 2.48 m in the same figure).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+  wing-root-chord:
+    value: 10.55
+    unit: m
+    measures: Wing chord at the fuselage side.
+    confirm: true
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+  wing-root-le-from-nose:
+    value: 19.5
+    unit: m
+    measures: Nose to the wing leading edge at the fuselage side.
+    confidence: estimated
+    basis: >-
+      Scaled from the plan view of FIGURE-2-2-0-991-003-A01 sheet 2 (AC §2-2-0
+      p. 13), using the labelled 35.95 m and 56.34 m dimensions to set the
+      scale. Not a dimension in the figure.
+  wing-dihedral:
+    value: 5
+    unit: deg
+    confidence: estimated
+    basis: Matched by eye to the front view of FIGURE-2-2-0-991-003-A01 sheet 1. Not given in the AC.
+  wing-thickness-root:
+    value: 1.2
+    unit: m
+    confidence: estimated
+    basis: Visual proportion for a low-poly model; not from any source.
+
+  # --- Engines ----------------------------------------------------------------
+  engine-centreline-spacing:
+    value: 18.74
+    unit: m
+    measures: Lateral distance between the two engine centrelines (each at x = ±9.37 m).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  nacelle-length:
+    value: 7.2
+    unit: m
+    confidence: estimated
+    basis: >-
+      Scaled from the side view of FIGURE-2-2-0-991-003-A01 sheet 1 using the
+      58.82 m overall length. The figure does not tell PW4000 and Trent 700
+      apart; both nacelles use it until a sourced value is found.
+  nacelle-diameter:
+    value: 3.3
+    unit: m
+    confidence: estimated
+    basis: Scaled from the same side view as nacelle-length.
+
+  # --- Tail ---------------------------------------------------------------------
+  fin-root-le-from-nose:
+    value: 47.09
+    unit: m
+    measures: Nose to the fin leading edge where it meets the fuselage.
+    confirm: true
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  fin-tip-le-aft-of-root-le:
+    value: 8.63
+    unit: m
+    measures: Fin root leading edge to fin tip leading edge, along the fuselage.
+    confirm: true
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  fin-tip-chord:
+    value: 3.1
+    unit: m
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  tailplane-tip-le-from-nose:
+    value: 56.34
+    unit: m
+    measures: Nose to the horizontal stabilizer tip leading edge.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+  tailplane-tip-te-from-nose:
+    value: 58.36
+    unit: m
+    measures: Nose to the horizontal stabilizer tip trailing edge (tip chord 2.02 m).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+  tailplane-root-le-from-nose:
+    value: 49.91
+    unit: m
+    measures: >-
+      Nose to the horizontal stabilizer leading edge at the centreline:
+      56.34 m less the 6.43 m dimension in the same figure.
+    confirm: true
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+
+  # --- Doors (centrelines from the nose; widths of the clear opening) ----------
+  main-deck-cargo-door-centre-from-nose:
+    value: 9.92
+    unit: m
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 7 (PDF p. 122), FIGURE-2-7-0-991-006-C01 sheet 2"
+  main-deck-cargo-door-width:
+    value: 3.69
+    unit: m
+    measures: Clear opening width at the sill.
+    confirm: true
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 15 (PDF p. 130), FIGURE-2-7-0-991-019-A01"
+  main-deck-cargo-door-height:
+    value: 2.58
+    unit: m
+    measures: Clear opening height (section A-A).
+    confirm: true
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 15 (PDF p. 130), FIGURE-2-7-0-991-019-A01"
+  fwd-cargo-door-centre-from-nose:
+    value: 9.53
+    unit: m
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 7 (PDF p. 122), FIGURE-2-7-0-991-006-C01 sheet 2"
+  fwd-cargo-door-width:
+    value: 2.70
+    unit: m
+    measures: Clear opening width.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 14 (PDF p. 129), FIGURE-2-7-0-991-018-A01"
+  aft-cargo-door-centre-from-nose:
+    value: 39.03
+    unit: m
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 7 (PDF p. 122), FIGURE-2-7-0-991-006-C01 sheet 2"
+  aft-cargo-door-width:
+    value: 2.72
+    unit: m
+    measures: Clear opening width (same layout as the forward door figure).
+    confirm: true
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 17 (PDF p. 132), FIGURE-2-7-0-991-021-A01"
+  bulk-cargo-door-centre-from-nose:
+    value: 42.01
+    unit: m
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 7 (PDF p. 122), FIGURE-2-7-0-991-006-C01 sheet 2"
+
+# Needed for the model but not yet read. The build script uses a visible
+# placeholder until each one is filled in.
+open:
+  - key: fuselage-keel-height
+    where: >-
+      AC §2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01. The text extraction
+      loses which row is which, so read it from the drawing.
+  - key: lower-deck-door-heights
+    where: AC §2-7-0 pp. 14, 17, 19 (PDF pp. 129, 132, 134), section A-A of each door figure.
+  - key: bulk-cargo-door-width
+    where: AC §2-7-0 p. 19 (PDF p. 134), FIGURE-2-7-0-991-023-A01.
+  - key: nacelle-dimensions-per-engine
+    where: AC §2-12-0 (powerplant), for PW4000 and Trent 700 separately.

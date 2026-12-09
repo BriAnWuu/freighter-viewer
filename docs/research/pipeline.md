@@ -95,6 +95,7 @@ Files load in name order.
 | `specifications` | | List of specifications |
 | `when` | | Option conditions, e.g. `{engine: trent-700}`; inherited by children. See Options. |
 | `aliases` | | Extra search terms |
+| `geometry` | from `draft` | `mesh` (has its own object in the 3D model) or `none` (shown through its descendants, or not modelled yet). See ADR 0005. |
 | `modelObjects` | | glTF node names, only when they differ from `id` |
 
 ### Specification

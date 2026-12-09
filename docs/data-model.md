@@ -7,7 +7,7 @@ exact contract is defined in two other places:
 - **The data contract:** the Pydantic models in
   `scripts/data-processing/aircraft_research/models.py`, and the JSON Schema
   generated from them, `data/schema/aircraft-bundle.schema.json` (schema
-  version 1.1.0)
+  version 1.2.0)
 
 Keys are camelCase in both the YAML and the JSON.
 
@@ -20,6 +20,7 @@ Aircraft 1 ── * OptionGroup 1 ── * OptionChoice
     │
     └── * Node ── parentId ──► Node (recursive tree)
            ├── * Specification ──► Evidence
+           ├── geometry        (mesh | none: has its own 3D object or not)
            ├── * modelObjects  (glTF node names; default: the node ID)
            └── ◄── Relationship (from, to, type) ──► Node
 
@@ -29,7 +30,7 @@ Evidence = confidence + citations[] (+ basis)      Citation ──► Source (sh
 | Entity | What it is | Key fields |
 |---|---|---|
 | **Aircraft** | One aircraft type, such as `a330-200f` | `id`, `name`, `manufacturer`, `family`, `variant`, `summary`, `options`, `specifications` |
-| **Node** | Anything in the hierarchy, from a system down to a part | `id`, `parentId`, `kind`, `ata`, `zone`, `status`, `name`, `description`, `function`, `when`, `specifications`, `modelObjects` |
+| **Node** | Anything in the hierarchy, from a system down to a part | `id`, `parentId`, `kind`, `ata`, `zone`, `status`, `name`, `description`, `function`, `when`, `specifications`, `geometry`, `modelObjects` |
 | **Specification** | One published value | `key`, `label`, `value`, `unit`, `condition`, `when`, `notes` |
 | **Relationship** | A typed link between two nodes | `from`, `to`, `type`, `when`, `description` |
 | **Source** | A document in the shared register | `id`, `title`, `tier`, `revision`, `url`, `license`, `appliesTo` |
@@ -60,8 +61,16 @@ for example lazily loaded assemblies.
 - IDs are flat and scoped to the aircraft: `<aircraft-id>.<slug>`, e.g.
   `a330-200f.main-landing-gear-left`. They are never paths, so moving a node to
   a new parent never changes its ID.
-- **The glTF node name equals the node ID.** List `modelObjects` only when the
-  names differ, for example instanced parts.
+- **The glTF node name equals the node ID.** A node with several meshes has
+  one object named with its ID, and the meshes hang under it with free names
+  (`<node-id>/<part>`). A click resolves to the nearest ancestor named with a
+  node ID. List `modelObjects` only when a node's objects cannot share a
+  parent. The full conventions, including the model's frame and units, are in
+  ADR 0005.
+- **`geometry` says whether a node has its own 3D object:** `mesh` (the model
+  must contain one under the default options) or `none` (shown through its
+  descendants, or not modelled yet). It is required once a node is researched;
+  the mesh ↔ data check in CI relies on it.
 - Slugs come from a shared system template, so the same system has the same
   slug on every aircraft (`landing-gear`, `hydraulic-power` and so on). The
   comparison view relies on this.
@@ -112,7 +121,7 @@ owning node or endpoints are visible.
 
 `schemaVersion` follows semantic versioning.
 - **Additive changes**, such as a new optional field, bump the minor version.
-  1.1.0 added `options` and `when`.
+  1.1.0 added `options` and `when`; 1.2.0 added `geometry`.
 - **Breaking changes** bump the major version. The viewer refuses a bundle
   whose major version differs from its own.
 - The committed JSON Schema is checked in CI with `schema --check`. Once the

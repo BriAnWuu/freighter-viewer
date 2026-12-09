@@ -245,7 +245,7 @@ freighter-viewer/
 │   │   ├── a330-200f.md   # research notes, one per aircraft ID
 │   │   └── 747-8f.md
 │   ├── plan/              # phase trackers (plan, pivots, log); archive/ holds closed phases
-│   └── decisions/         # ADRs (0001: research data pipeline; 0002: configuration options; 0003: frontend stack and hosting; 0004: production A330-200F, not P2F)
+│   └── decisions/         # ADRs (0001: research data pipeline; 0002: configuration options; 0003: frontend stack and hosting; 0004: production A330-200F, not P2F; 0005: 3D model conventions)
 ├── data/
 │   ├── schema/            # generated JSON Schema (committed; source for frontend Zod)
 │   ├── references/
@@ -258,7 +258,7 @@ freighter-viewer/
 │   └── dist/              # compiled JSON bundles (git-ignored, built by CI)
 ├── research-cache/        # local copies of source documents (git-ignored, never committed)
 ├── assets/
-│   └── 3d-models/         # .blend sources and exported .glb
+│   └── 3d-models/         # .blend sources, exported .glb, <aircraft-id>/geometry.yaml
 ├── scripts/
 │   └── data-processing/   # aircraft_research package: `aircraft-research` CLI, tests
 └── src/
