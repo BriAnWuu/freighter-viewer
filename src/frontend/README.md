@@ -31,12 +31,15 @@ cd ../../scripts/data-processing && aircraft-research build
 | `pnpm build`                    | Copies the data and models, typechecks, and builds into `dist/`                                                                                        |
 | `pnpm preview`                  | Serves `dist/`                                                                                                                                         |
 | `pnpm assets`                   | Only the copy step: `data/dist/*.json` to `public/data/`, `assets/3d-models/**/*.glb` to `public/models/`. Both are git-ignored and rebuilt each time. |
+| `pnpm gen:schema`               | Regenerates `src/data/schema.gen.ts` from `data/schema/aircraft-bundle.schema.json`. Run it after the Python schema changes, and commit the result.    |
+| `pnpm gen:schema:check`         | Fails if `src/data/schema.gen.ts` is out of date (CI)                                                                                                  |
 | `pnpm lint`                     | ESLint, then Prettier's format check                                                                                                                   |
 | `pnpm format`                   | Formats every file with Prettier                                                                                                                       |
 | `pnpm typecheck`                | `tsc -b` over the app, the config and `scripts/`                                                                                                       |
 | `pnpm test` / `pnpm test:watch` | Vitest, with Testing Library and jsdom                                                                                                                 |
 
-CI runs `lint`, `typecheck`, `test` and `build` in `.github/workflows/frontend.yml`.
+CI runs `gen:schema:check`, `lint`, `typecheck`, `test` and `build` in
+`.github/workflows/frontend.yml`.
 
 ## Layout
 
@@ -58,3 +61,7 @@ jsdom has no WebGL, so component tests replace the 3D scene with a stub (see
   range. Move to 7 once typescript-eslint supports it.
 - **React stays below 19.4**, the upper bound of `@react-three/fiber` 9's peer
   range.
+- **Zod is pinned to 4.6** (`~4.6`). The bundle validator uses
+  `z.fromJSONSchema`, which Zod calls semi-experimental. Before a Zod upgrade,
+  run `src/data/schema.test.ts`: it checks the validator still rejects what
+  the JSON Schema forbids.
