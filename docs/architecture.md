@@ -77,8 +77,10 @@ touching the data, and the data can grow without re-exporting the mesh.
 **CI today** (`research-data.yml`): pytest, `validate --strict`,
 `schema --check`, `build`, and a coverage report.
 
+**Frontend CI** (`frontend.yml`): builds the research data, then lint, typecheck,
+tests and build.
+
 **Planned for Phase 1:**
-- frontend lint, typecheck and tests
 - a check that the generated Zod is current
 - a mesh ↔ data check: every mesh has a node-ID ancestor, and every node with
   `geometry: mesh` has an object under the default options. A non-default
@@ -98,7 +100,7 @@ Typical loop once the frontend exists:
 
 ```sh
 cd scripts/data-processing && aircraft-research validate --strict && aircraft-research build
-cd ../../src/frontend && pnpm dev        # predev copies data/dist and models into public/
+cd ../../src/frontend && pnpm dev        # copies data/dist and models into public/, then starts Vite
 ```
 
 ## Extending
