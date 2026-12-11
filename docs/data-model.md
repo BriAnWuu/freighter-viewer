@@ -128,6 +128,11 @@ owning node or endpoints are visible.
   reject keys that are not kebab-case, as the Python models already did.
 - **Breaking changes** bump the major version. The viewer refuses a bundle
   whose major version differs from its own.
+- Within a major version, the viewer reads bundles of its own or an older
+  minor version: a field added since is filled in from its default. A bundle
+  from a *newer* minor version fails validation, because the schema forbids
+  unknown keys. The app and the data are built from the same commit, so this
+  only shows up if they get out of step.
 - The committed JSON Schema is checked in CI with `schema --check`. The
   frontend's generated copy of it (`src/frontend/src/data/schema.gen.ts`) is
   checked with `pnpm gen:schema:check`.
