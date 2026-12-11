@@ -23,7 +23,7 @@ ADR 0005. The runtime flow is described in `docs/architecture.md`.
 
 | Deliverable | Status |
 |---|---|
-| Research data | 45 nodes, all `draft` and sourced: 15 systems, 6 subsystems, 23 assemblies, 1 component. Schema 1.2.0: every node declares `geometry` (23 `mesh`, 22 `none`). CI runs `validate --strict`. |
+| Research data | 45 nodes, all `draft` and sourced: 15 systems, 6 subsystems, 23 assemblies, 1 component. Schema 1.2.0 (1.2.1 since step 2): every node declares `geometry` (23 `mesh`, 22 `none`). CI runs `validate --strict`. |
 | Frontend | `src/frontend/` is empty |
 | 3D model | No GLB yet. Construction dimensions in `assets/3d-models/a330-200f/geometry.yaml`. Blender is installed (`/Applications/Blender.app`) |
 | Hosting | Decided (ADR 0003: GitHub Pages via Actions); not set up |
@@ -74,8 +74,8 @@ first viewer PR.
 - [x] CI workflow `frontend.yml`: install, lint, typecheck, test and build. The build step builds the research data with Python first.
 
 ### 2. Data layer
-- [ ] Pick the Zod generator: check that it is maintained and targets the Zod major we install. Otherwise use the Ajv fallback below.
-- [ ] Generate Zod from `data/schema/aircraft-bundle.schema.json`, commit it, and add a CI check that it is current
+- [x] Pick the Zod generator: check that it is maintained and targets the Zod major we install. Otherwise use the Ajv fallback below. *No maintained generator targets Zod 4; using Zod's own `z.fromJSONSchema` plus `json-schema-to-typescript` (see pivots).*
+- [x] Generate from `data/schema/aircraft-bundle.schema.json`, commit it, and add a CI check that it is current. *`src/data/schema.gen.ts` (schema, `SCHEMA_VERSION`, types) by `pnpm gen:schema`; CI runs `pnpm gen:schema:check`.*
 - [ ] Loader: `index.json` → bundle → Zod parse. Reject a bundle with a different schema major version, with a clear error.
 - [ ] Option filtering: effective `when`, including conditions inherited from ancestors. Unit tests mirror the Python semantics (`effective_when`).
 - [ ] Lookups: nodes by ID, children, and the ancestors of a node; also sources by ID
@@ -142,7 +142,7 @@ first viewer PR.
 | Risk | Signal | Fallback |
 |---|---|---|
 | Library versions clash (React, R3F, drei majors) | Peer dependency errors or runtime hook errors | Pin to the last versions known to work together; note them in the frontend README. Already pinned: TypeScript ~6.0 (typescript-eslint), React <19.4 (R3F 9). |
-| Zod generation from the JSON Schema is poor or unmaintained | Generated code fails to compile or loses constraints | Validate with Ajv directly against the committed JSON Schema; hand-write TypeScript types, or generate them with `json-schema-to-typescript` |
+| Zod generation from the JSON Schema is poor or unmaintained | Generated code fails to compile or loses constraints | **Hit in step 2:** `json-schema-to-zod` is deprecated, and no maintained generator targets Zod 4. Now: Zod's `z.fromJSONSchema` at load time, with types from `json-schema-to-typescript`. If `fromJSONSchema` (semi-experimental) regresses, as caught by `schema.test.ts`: validate with Ajv against the same schema, keeping the generated types. |
 | Scripted Blender modelling is too slow or awkward | Script takes more than about two sessions or the shapes look wrong | Build the low-poly GLB from Three.js primitives in a Node script (`GLTFExporter`); refine in Blender later |
 | GLB too large | Over the 5 MB budget | Fewer segments; meshopt quantization; drop interior parts |
 | A future three.js stops keeping `userData.name` | The ID-resolution test fails after an upgrade | Have the exporter also write the ID to a custom property (glTF `extras.nodeId`, which lands in `userData`) and read that first |
@@ -158,3 +158,4 @@ first viewer PR.
 - 2026-12-09: Planning found five problems (P1–P5) and fixed them before step 1: ADR 0005 (model conventions), schema 1.2.0 with `geometry` on all 45 nodes, and `assets/3d-models/a330-200f/geometry.yaml` from AC §2-2-0 and §2-7-0. D2 resolved. Steps reordered so the placeholder model and the deploy come before the mesh check and the refined model.
 - 2026-12-09: D1 decided: Blender + Python script, run headless. D3 deferred to step 5; steps 1–4 are local development only.
 - 2026-12-09: Step 1 done. Vite 8 + React 19.3 + R3F 9 / drei 10 / three r187; ESLint 10 with typescript-eslint, Prettier, Vitest 5. The Vite template now ships oxlint and TypeScript 7; kept ESLint per ADR 0003 and pinned TypeScript to ~6.0, the newest typescript-eslint supports (owner's choice). The copy step is an explicit `pnpm assets` called by `dev` and `build`, rather than `predev`/`prebuild` hooks, so the step is visible in each script and can be run alone. Bundle is about 1.16 MB (316 kB gzipped), mostly three.js; the warning limit is raised to 1.5 MB until Phase 5.
+- 2026-12-10: Step 2 items 1–2 done. `json-schema-to-zod` is deprecated (March 2026), and no other maintained generator writes Zod 4 code; the npm alternatives convert at runtime. Took Zod's own `z.fromJSONSchema` (semi-experimental, so zod is pinned to ~4.6 and `schema.test.ts` checks rejections) and `json-schema-to-typescript` 16 for types; the committed artifact is `src/data/schema.gen.ts`. ADR 0003 amended. Testing the validator found two gaps in the JSON Schema itself, fixed in schema 1.2.1 (no data change): defaulted fields were optional although the bundle always writes them, and `when` allowed keys that were not kebab-case (`patternProperties` without `additionalProperties: false`). Zod fills in a JSON Schema `default` for a missing field rather than rejecting it; harmless, since the parsed bundle still matches the types.

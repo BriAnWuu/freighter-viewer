@@ -88,11 +88,17 @@
         }
       },
       "required": [
+        "confidence",
+        "citations",
+        "basis",
         "id",
         "name",
         "manufacturer",
         "family",
-        "variant"
+        "variant",
+        "summary",
+        "options",
+        "specifications"
       ],
       "title": "Aircraft",
       "type": "object"
@@ -132,7 +138,9 @@
         }
       },
       "required": [
-        "source"
+        "source",
+        "locator",
+        "note"
       ],
       "title": "Citation",
       "type": "object"
@@ -258,6 +266,7 @@
           "title": "Zone"
         },
         "when": {
+          "additionalProperties": false,
           "description": "Option conditions: applies only when each named option group (aircraft `options`) is set to the given choice. Empty: applies to every configuration. Children inherit their parent's conditions.",
           "patternProperties": {
             "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
@@ -328,10 +337,23 @@
         }
       },
       "required": [
+        "confidence",
+        "citations",
+        "basis",
         "id",
+        "parentId",
         "kind",
         "name",
-        "ata"
+        "status",
+        "ata",
+        "zone",
+        "when",
+        "description",
+        "function",
+        "aliases",
+        "specifications",
+        "geometry",
+        "modelObjects"
       ],
       "title": "Node",
       "type": "object"
@@ -383,7 +405,9 @@
       },
       "required": [
         "id",
-        "label"
+        "label",
+        "description",
+        "models"
       ],
       "title": "OptionChoice",
       "type": "object"
@@ -449,6 +473,9 @@
         }
       },
       "required": [
+        "confidence",
+        "citations",
+        "basis",
         "id",
         "label",
         "default",
@@ -505,6 +532,7 @@
           "$ref": "#/$defs/RelationshipType"
         },
         "when": {
+          "additionalProperties": false,
           "description": "Option conditions: applies only when each named option group (aircraft `options`) is set to the given choice. Empty: applies to every configuration.",
           "patternProperties": {
             "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
@@ -529,9 +557,14 @@
         }
       },
       "required": [
+        "confidence",
+        "citations",
+        "basis",
         "from",
         "to",
-        "type"
+        "type",
+        "when",
+        "description"
       ],
       "title": "Relationship",
       "type": "object"
@@ -698,7 +731,15 @@
         "publisher",
         "tier",
         "documentType",
-        "license"
+        "documentNumber",
+        "revision",
+        "revisionDate",
+        "url",
+        "retrieved",
+        "sha256",
+        "license",
+        "usageNotes",
+        "appliesTo"
       ],
       "title": "Source",
       "type": "object"
@@ -755,6 +796,7 @@
           "type": "string"
         },
         "when": {
+          "additionalProperties": false,
           "description": "Option conditions: applies only when each named option group (aircraft `options`) is set to the given choice. Empty: applies to every configuration.",
           "patternProperties": {
             "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
@@ -826,9 +868,16 @@
         }
       },
       "required": [
+        "confidence",
+        "citations",
+        "basis",
         "key",
+        "when",
         "label",
-        "value"
+        "value",
+        "unit",
+        "condition",
+        "notes"
       ],
       "title": "Specification",
       "type": "object"
@@ -838,7 +887,7 @@
   "description": "Compiled, validated data for one aircraft: what the viewer loads.",
   "properties": {
     "schemaVersion": {
-      "default": "1.2.0",
+      "default": "1.2.1",
       "title": "Schemaversion",
       "type": "string"
     },
@@ -873,6 +922,8 @@
     }
   },
   "required": [
+    "schemaVersion",
+    "contentHash",
     "aircraft",
     "nodes",
     "relationships",

@@ -40,6 +40,9 @@ jobs:
       - name: Install
         working-directory: src/frontend
         run: pnpm install --frozen-lockfile
+      - name: Generated schema is current
+        working-directory: src/frontend
+        run: pnpm gen:schema:check
       - name: Lint and format check
         working-directory: src/frontend
         run: pnpm lint

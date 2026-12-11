@@ -39,7 +39,7 @@ smallest one that works and should be easy to replace later.
 | Browser tests | Deferred. Add one Playwright smoke test (load the page, click a mesh, see the panel) once the viewer exists. | Only one end-to-end test is needed for the Phase 1 gate. |
 | State | Zustand | Comes from the same maintainers as R3F (pmndrs). It lets the 3D scene and the React UI share selection, visibility and the options selection without passing props between them. |
 | Routing | None in the MVP. State that can be shared goes in the query string, e.g. `?aircraft=a330-200f&node=a330-200f.nose-landing-gear&engine=trent-700`. | Deep links work on a static host without a 404 fallback. |
-| Data validation | Zod, generated from `data/schema/aircraft-bundle.schema.json` and committed. CI checks it is current, like `schema --check`. | One contract shared with Python (ADR 0001). The generator is chosen when the app is scaffolded. |
+| Data validation | Zod, derived from `data/schema/aircraft-bundle.schema.json`. CI checks the frontend's copy is current, like `schema --check`. | One contract shared with Python (ADR 0001). **Amended in Phase 1 step 2:** no maintained code generator targets Zod 4 (`json-schema-to-zod` was deprecated in March 2026), so the validator is built at load time with Zod's own `z.fromJSONSchema`. The committed, CI-checked artifact is `src/frontend/src/data/schema.gen.ts`: the schema plus TypeScript types from `json-schema-to-typescript`. |
 
 Library versions are not fixed here. The current major versions at scaffold
 time are locked by `pnpm-lock.yaml`.
@@ -95,5 +95,5 @@ build output is the same static folder, so only the deploy job changes.
 - With no router, there is no client-side page navigation. If guided tours
   (Phase 4) need separate pages, add a hash router then; it also works on
   GitHub Pages.
-- Generated Zod plus a check in CI means a schema change breaks the frontend
-  build instead of failing at runtime.
+- The generated schema file plus a check in CI means a schema change breaks
+  the frontend build instead of failing at runtime.

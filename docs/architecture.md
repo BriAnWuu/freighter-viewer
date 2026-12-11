@@ -43,7 +43,7 @@ touching the data, and the data can grow without re-exporting the mesh.
 
 1. **Load the data:** fetch `data/index.json`, pick the aircraft from
    `?aircraft=` or take the first one, fetch its bundle, and validate it with
-   the generated Zod schema. If the schema major version doesn't match, show
+   the Zod validator built from the JSON Schema. If the schema major version doesn't match, show
    an error and stop.
 2. **Apply options:** set each option group to its `default`, overridden by
    the query string (e.g. `?engine=trent-700`). Filter nodes, specifications
@@ -77,11 +77,10 @@ touching the data, and the data can grow without re-exporting the mesh.
 **CI today** (`research-data.yml`): pytest, `validate --strict`,
 `schema --check`, `build`, and a coverage report.
 
-**Frontend CI** (`frontend.yml`): builds the research data, then lint, typecheck,
-tests and build.
+**Frontend CI** (`frontend.yml`): builds the research data, checks that
+`src/data/schema.gen.ts` is current, then lint, typecheck, tests and build.
 
 **Planned for Phase 1:**
-- a check that the generated Zod is current
 - a mesh ↔ data check: every mesh has a node-ID ancestor, and every node with
   `geometry: mesh` has an object under the default options. A non-default
   option without a mesh is allowed (ADR 0002). See ADR 0005.

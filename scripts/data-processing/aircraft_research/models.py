@@ -17,7 +17,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.2.1"
 
 _KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 KEBAB_RE = re.compile(rf"^{_KEBAB}$")
@@ -44,7 +44,11 @@ AtaRef = Annotated[str, StringConstraints(pattern=r"^\d{2}(-\d{2}){0,2}$")]
 
 NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
-When = dict[Slug, Slug]
+# additionalProperties: false makes the JSON Schema reject keys that miss the
+# Slug pattern, as Pydantic does; patternProperties alone would allow them.
+When = Annotated[
+    dict[Slug, Slug], Field(json_schema_extra={"additionalProperties": False})
+]
 """Option conditions, e.g. ``{engine: pw4000}``: the record applies only when every
 named option group is set to that choice. Empty means it applies to every configuration."""
 
@@ -60,6 +64,10 @@ class Model(BaseModel):
         alias_generator=to_camel,
         populate_by_name=True,
         use_enum_values=True,
+        # The bundle always carries every field (model_dump writes defaults), so the
+        # serialization schema marks defaulted fields required. The frontend's types
+        # and Zod validator come from this schema (ADR 0003).
+        json_schema_serialization_defaults_required=True,
     )
 
 

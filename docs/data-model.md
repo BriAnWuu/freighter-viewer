@@ -7,7 +7,7 @@ exact contract is defined in two other places:
 - **The data contract:** the Pydantic models in
   `scripts/data-processing/aircraft_research/models.py`, and the JSON Schema
   generated from them, `data/schema/aircraft-bundle.schema.json` (schema
-  version 1.2.0)
+  version 1.2.1)
 
 Keys are camelCase in both the YAML and the JSON.
 
@@ -122,7 +122,12 @@ owning node or endpoints are visible.
 `schemaVersion` follows semantic versioning.
 - **Additive changes**, such as a new optional field, bump the minor version.
   1.1.0 added `options` and `when`; 1.2.0 added `geometry`.
+- **Corrections** to how the schema describes bundles, with no change to the
+  data, bump the patch version. 1.2.1 marks fields that have a default as
+  required, because the built bundle always writes them, and makes `when`
+  reject keys that are not kebab-case, as the Python models already did.
 - **Breaking changes** bump the major version. The viewer refuses a bundle
   whose major version differs from its own.
-- The committed JSON Schema is checked in CI with `schema --check`. Once the
-  frontend exists, the Zod generated from it will be checked the same way.
+- The committed JSON Schema is checked in CI with `schema --check`. The
+  frontend's generated copy of it (`src/frontend/src/data/schema.gen.ts`) is
+  checked with `pnpm gen:schema:check`.
