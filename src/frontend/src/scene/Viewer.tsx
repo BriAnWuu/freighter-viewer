@@ -5,8 +5,37 @@ import { useViewer } from '../state/store.ts'
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx'
 import { AircraftModel } from './AircraftModel.tsx'
 
-/** 3D view. Units are metres in the ADR 0005 frame (+Y up, +Z toward the nose). */
+/**
+ * 3D view. Units are metres in the ADR 0005 frame (+Y up, +Z toward the nose).
+ *
+ * The canvas throws when the browser cannot start WebGL (no GPU, WebGL turned
+ * off, context limit reached). The boundary keeps that to this panel: the
+ * header, options and data stay usable.
+ */
 export function Viewer() {
+  return (
+    <div className="viewer">
+      <ErrorBoundary fallback={<ViewerUnavailable />}>
+        <Scene />
+      </ErrorBoundary>
+    </div>
+  )
+}
+
+function ViewerUnavailable() {
+  return (
+    <div className="viewer-unavailable" role="alert">
+      <p>
+        <strong>The 3D view could not start.</strong> This browser could not
+        create a WebGL context. It may be turned off, or no graphics
+        acceleration may be available.
+      </p>
+      <p>The aircraft data above is still available.</p>
+    </div>
+  )
+}
+
+function Scene() {
   const aircraftId = useViewer((s) =>
     s.status === 'ready' ? (s.bundle?.aircraft.id ?? null) : null,
   )
@@ -17,7 +46,7 @@ export function Viewer() {
   const failed = modelError !== null && modelError.aircraftId === aircraftId
 
   return (
-    <div className="viewer">
+    <>
       <Canvas
         camera={{ position: [60, 30, 30], fov: 40, near: 0.5, far: 2000 }}
       >
@@ -63,7 +92,7 @@ export function Viewer() {
       ) : (
         <ModelProgress />
       )}
-    </div>
+    </>
   )
 }
 
