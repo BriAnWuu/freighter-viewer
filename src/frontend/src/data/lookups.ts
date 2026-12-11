@@ -13,6 +13,8 @@ export interface AircraftLookups {
   children(id: string): readonly Node[]
   /** A node's ancestors, nearest first: parent, grandparent, ... root. */
   ancestors(id: string): readonly Node[]
+  /** The node and all its descendants, depth-first in bundle order; empty if unknown. */
+  subtree(id: string): readonly Node[]
   /** The source-register entry with this ID. */
   source(id: string): Source | undefined
 }
@@ -55,6 +57,21 @@ export function buildLookups(bundle: AircraftBundle): AircraftLookups {
         seen.add(parentId)
         parentId = parent.parentId
       }
+      return out
+    },
+    subtree(id) {
+      const root = nodesById.get(id)
+      if (!root) return none
+      const out: Node[] = []
+      const seen = new Set<string>()
+      const visit = (node: Node) => {
+        // `seen` guards against a parent cycle, which the validator rejects.
+        if (seen.has(node.id)) return
+        seen.add(node.id)
+        out.push(node)
+        for (const child of childrenById.get(node.id) ?? none) visit(child)
+      }
+      visit(root)
       return out
     },
     source: (id) => sourcesById.get(id),
