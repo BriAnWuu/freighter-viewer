@@ -1,6 +1,7 @@
 import { Grid, OrbitControls, useProgress } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
+import { CLICK_SLOP } from '../model/pick.ts'
 import { useViewer } from '../state/store.ts'
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx'
 import { AircraftModel } from './AircraftModel.tsx'
@@ -44,11 +45,29 @@ function Scene() {
     message: string
   } | null>(null)
   const failed = modelError !== null && modelError.aircraftId === aircraftId
+  const select = useViewer((s) => s.select)
+  const hover = useViewer((s) => s.hover)
+  const pressedAt = useRef<{ x: number; y: number } | null>(null)
+
+  // A click on empty space clears the selection; the end of an orbit or pan
+  // drag, or a right click, does not.
+  const onPointerMissed = (e: MouseEvent) => {
+    const from = pressedAt.current
+    const dragged =
+      from !== null &&
+      Math.hypot(e.clientX - from.x, e.clientY - from.y) > CLICK_SLOP
+    if (e.type === 'click' && !dragged) select(null)
+  }
 
   return (
     <>
       <Canvas
         camera={{ position: [60, 30, 30], fov: 40, near: 0.5, far: 2000 }}
+        onPointerDown={(e) => {
+          pressedAt.current = { x: e.clientX, y: e.clientY }
+        }}
+        onPointerMissed={onPointerMissed}
+        onPointerLeave={() => hover(null)}
       >
         <color attach="background" args={['#e9eaec']} />
         <hemisphereLight args={['#ffffff', '#8a8780', 1.4]} />

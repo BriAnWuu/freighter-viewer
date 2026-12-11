@@ -70,6 +70,18 @@ describe('buildLookups', () => {
       bundleWith([makeNode('t.a', 't.b'), makeNode('t.b', 't.a')]),
     )
     expect(ids(cyclic.ancestors('t.a'))).toEqual(['t.b'])
+    expect(ids(cyclic.subtree('t.a'))).toEqual(['t.a', 't.b'])
+  })
+
+  it('lists a subtree depth-first, starting with the node', () => {
+    expect(ids(lookups.subtree('t.gear'))).toEqual([
+      't.gear',
+      't.nose-gear',
+      't.nose-wheel',
+      't.main-gear',
+    ])
+    expect(ids(lookups.subtree('t.nose-wheel'))).toEqual(['t.nose-wheel'])
+    expect(lookups.subtree('t.none')).toEqual([])
   })
 
   it('reflects the configuration it was built from', () => {
