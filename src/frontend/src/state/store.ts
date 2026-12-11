@@ -1,0 +1,151 @@
+// The shared viewer state (ADR 0003): which aircraft is loaded, the option
+// selection, and the selected and hovered nodes. The 3D scene and the React UI
+// both read it, so neither passes selection through props.
+//
+// The data it holds is always one configuration: `lookups` is rebuilt from
+// applyOptions whenever the option selection changes.
+import { useStore } from 'zustand'
+import { createStore } from 'zustand/vanilla'
+import {
+  DataLoadError,
+  loadAircraft,
+  type AircraftIndex,
+  type DataLoadErrorKind,
+} from '../data/loader.ts'
+import { buildLookups, type AircraftLookups } from '../data/lookups.ts'
+import {
+  applyOptions,
+  resolveSelection,
+  type OptionSelection,
+} from '../data/options.ts'
+import type { AircraftBundle } from '../data/schema.ts'
+
+export interface LoadRequest {
+  aircraftId?: string
+  /** Node to select once loaded; ignored if it is not in the configuration. */
+  nodeId?: string
+  /** Requested choices, e.g. from the query string; invalid ones are ignored. */
+  options?: Partial<Record<string, string>>
+}
+
+export type ViewerState = {
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  error: { kind: DataLoadErrorKind | 'unexpected'; message: string } | null
+  index: AircraftIndex | null
+  /** The whole bundle, every configuration. */
+  bundle: AircraftBundle | null
+  options: OptionSelection
+  /** Lookups over the bundle under the current options. */
+  lookups: AircraftLookups | null
+  selectedId: string | null
+  hoveredId: string | null
+
+  load(request?: LoadRequest): Promise<void>
+  /** Selects a node, or clears the selection. An unknown ID clears it. */
+  select(id: string | null): void
+  hover(id: string | null): void
+  setOption(group: string, choice: string): void
+}
+
+export type ViewerStore = ReturnType<typeof createViewerStore>
+
+/** `id` if it is shown under these lookups, otherwise its nearest shown ancestor. */
+function nearestShown(
+  id: string | null,
+  previous: AircraftLookups | null,
+  next: AircraftLookups,
+): string | null {
+  if (id === null || next.node(id)) return id
+  for (const ancestor of previous?.ancestors(id) ?? []) {
+    if (next.node(ancestor.id)) return ancestor.id
+  }
+  return null
+}
+
+export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
+  // Each load gets a number; a response for an older load is dropped, so a
+  // slow first request cannot overwrite a newer one.
+  let latestLoad = 0
+
+  return createStore<ViewerState>()((set, get) => ({
+    status: 'idle',
+    error: null,
+    index: null,
+    bundle: null,
+    options: {},
+    lookups: null,
+    selectedId: null,
+    hoveredId: null,
+
+    async load(request = {}) {
+      const ticket = ++latestLoad
+      set({ status: 'loading', error: null, hoveredId: null })
+      try {
+        const { index, bundle } = await load(request.aircraftId)
+        if (ticket !== latestLoad) return
+        const options = resolveSelection(bundle.aircraft, request.options ?? {})
+        const lookups = buildLookups(applyOptions(bundle, options))
+        const nodeId = request.nodeId ?? null
+        set({
+          status: 'ready',
+          index,
+          bundle,
+          options,
+          lookups,
+          selectedId: nodeId !== null && lookups.node(nodeId) ? nodeId : null,
+        })
+      } catch (cause) {
+        if (ticket !== latestLoad) return
+        set({
+          status: 'error',
+          error:
+            cause instanceof DataLoadError
+              ? { kind: cause.kind, message: cause.message }
+              : { kind: 'unexpected', message: String(cause) },
+          index: null,
+          bundle: null,
+          options: {},
+          lookups: null,
+          selectedId: null,
+        })
+      }
+    },
+
+    select(id) {
+      const { lookups } = get()
+      set({ selectedId: id !== null && lookups?.node(id) ? id : null })
+    },
+
+    hover(id) {
+      const { lookups } = get()
+      set({ hoveredId: id !== null && lookups?.node(id) ? id : null })
+    },
+
+    setOption(group, choice) {
+      const { bundle, options, lookups, selectedId } = get()
+      if (!bundle) return
+      const next = resolveSelection(bundle.aircraft, {
+        ...options,
+        [group]: choice,
+      })
+      if (next[group] === options[group]) return
+      const nextLookups = buildLookups(applyOptions(bundle, next))
+      // A selected engine variant hidden by the switch hands the selection
+      // to its parent (e.g. engine-left), so the panel keeps its place.
+      set({
+        options: next,
+        lookups: nextLookups,
+        selectedId: nearestShown(selectedId, lookups, nextLookups),
+        hoveredId: null,
+      })
+    },
+  }))
+}
+
+/** The app's one store. */
+export const viewerStore = createViewerStore()
+
+/** Reads from the app's store in a component; re-renders when the slice changes. */
+export function useViewer<T>(selector: (state: ViewerState) => T): T {
+  return useStore(viewerStore, selector)
+}

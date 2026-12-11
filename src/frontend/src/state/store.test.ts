@@ -1,0 +1,211 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest'
+import { DataLoadError, type LoadedAircraft } from '../data/loader.ts'
+import type { AircraftBundle } from '../data/schema.ts'
+import { makeBundle, makeNode } from '../data/test-fixtures.ts'
+import { createViewerStore } from './store.ts'
+
+// test-plane, option engine: alpha (default) | beta, with
+//   engine
+//   ├── engine-alpha   (engine: alpha)
+//   │   └── fan-alpha
+//   └── engine-beta    (engine: beta)
+function bundle(): AircraftBundle {
+  return {
+    ...makeBundle(),
+    nodes: [
+      makeNode('test-plane.engine', null),
+      makeNode('test-plane.engine-alpha', 'test-plane.engine', {
+        when: { engine: 'alpha' },
+      }),
+      makeNode('test-plane.fan-alpha', 'test-plane.engine-alpha'),
+      makeNode('test-plane.engine-beta', 'test-plane.engine', {
+        when: { engine: 'beta' },
+      }),
+    ],
+    relationships: [],
+  }
+}
+
+function loaded(b = bundle()): LoadedAircraft {
+  const entry = {
+    id: b.aircraft.id,
+    name: b.aircraft.name,
+    file: `${b.aircraft.id}.json`,
+    nodeCount: b.nodes.length,
+    contentHash: b.contentHash,
+  }
+  return {
+    index: { schemaVersion: b.schemaVersion, aircraft: [entry] },
+    entry,
+    bundle: b,
+  }
+}
+
+async function readyStore(request = {}) {
+  const store = createViewerStore(vi.fn(async () => loaded()))
+  await store.getState().load(request)
+  return store
+}
+
+const shownIds = (store: Awaited<ReturnType<typeof readyStore>>) =>
+  store.getState().lookups!.bundle.nodes.map((n) => n.id)
+
+describe('load', () => {
+  it('starts idle, then loading, then ready with the default options', async () => {
+    const load = vi.fn(async () => loaded())
+    const store = createViewerStore(load)
+    expect(store.getState().status).toBe('idle')
+    const done = store.getState().load({ aircraftId: 'test-plane' })
+    expect(store.getState().status).toBe('loading')
+    await done
+    const s = store.getState()
+    expect(load).toHaveBeenCalledWith('test-plane')
+    expect(s.status).toBe('ready')
+    expect(s.options).toEqual({ engine: 'alpha' })
+    expect(s.bundle?.nodes).toHaveLength(4)
+    expect(shownIds(store)).not.toContain('test-plane.engine-beta')
+  })
+
+  it('applies requested options and ignores invalid ones', async () => {
+    expect(
+      (await readyStore({ options: { engine: 'beta' } })).getState().options,
+    ).toEqual({ engine: 'beta' })
+    expect(
+      (await readyStore({ options: { engine: 'nope', x: 'y' } })).getState()
+        .options,
+    ).toEqual({ engine: 'alpha' })
+  })
+
+  it('selects the requested node if it is shown', async () => {
+    const store = await readyStore({ nodeId: 'test-plane.fan-alpha' })
+    expect(store.getState().selectedId).toBe('test-plane.fan-alpha')
+  })
+
+  it('ignores a requested node that is hidden or unknown', async () => {
+    expect(
+      (await readyStore({ nodeId: 'test-plane.engine-beta' })).getState()
+        .selectedId,
+    ).toBeNull()
+    expect(
+      (await readyStore({ nodeId: 'nope' })).getState().selectedId,
+    ).toBeNull()
+  })
+
+  it('keeps the kind and message of a data error', async () => {
+    const store = createViewerStore(async () => {
+      throw new DataLoadError(
+        'version',
+        '/data/x.json',
+        'schema 2.0.0 vs 1.2.1',
+      )
+    })
+    await store.getState().load()
+    expect(store.getState()).toMatchObject({
+      status: 'error',
+      error: { kind: 'version', message: 'schema 2.0.0 vs 1.2.1' },
+      bundle: null,
+      lookups: null,
+    })
+  })
+
+  it('reports any other failure as unexpected', async () => {
+    const store = createViewerStore(async () => {
+      throw new Error('boom')
+    })
+    await store.getState().load()
+    expect(store.getState().error).toEqual({
+      kind: 'unexpected',
+      message: 'Error: boom',
+    })
+  })
+
+  it('drops the result of an older load that finishes last', async () => {
+    let finishFirst!: (value: LoadedAircraft) => void
+    const first = new Promise<LoadedAircraft>(
+      (resolve) => (finishFirst = resolve),
+    )
+    const second = loaded({ ...bundle(), contentHash: 'second' })
+    const load = vi
+      .fn()
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce(second)
+    const store = createViewerStore(load)
+
+    const a = store.getState().load()
+    await store.getState().load()
+    finishFirst(loaded({ ...bundle(), contentHash: 'first' }))
+    await a
+    expect(store.getState().bundle?.contentHash).toBe('second')
+  })
+})
+
+describe('select and hover', () => {
+  it('selects and clears a node', async () => {
+    const store = await readyStore()
+    store.getState().select('test-plane.engine')
+    expect(store.getState().selectedId).toBe('test-plane.engine')
+    store.getState().select(null)
+    expect(store.getState().selectedId).toBeNull()
+  })
+
+  it('clears the selection for an ID that is not shown', async () => {
+    const store = await readyStore({ nodeId: 'test-plane.engine' })
+    store.getState().select('test-plane.engine-beta')
+    expect(store.getState().selectedId).toBeNull()
+  })
+
+  it('hovers only shown nodes', async () => {
+    const store = await readyStore()
+    store.getState().hover('test-plane.fan-alpha')
+    expect(store.getState().hoveredId).toBe('test-plane.fan-alpha')
+    store.getState().hover('nope')
+    expect(store.getState().hoveredId).toBeNull()
+  })
+
+  it('ignores select and hover before the data is loaded', () => {
+    const store = createViewerStore(vi.fn())
+    store.getState().select('test-plane.engine')
+    store.getState().hover('test-plane.engine')
+    expect(store.getState()).toMatchObject({
+      selectedId: null,
+      hoveredId: null,
+    })
+  })
+})
+
+describe('setOption', () => {
+  it('rebuilds the lookups for the new choice', async () => {
+    const store = await readyStore()
+    store.getState().setOption('engine', 'beta')
+    expect(store.getState().options).toEqual({ engine: 'beta' })
+    expect(shownIds(store)).toEqual([
+      'test-plane.engine',
+      'test-plane.engine-beta',
+    ])
+  })
+
+  it('moves a hidden selection to its nearest shown ancestor', async () => {
+    const store = await readyStore({ nodeId: 'test-plane.fan-alpha' })
+    store.getState().hover('test-plane.fan-alpha')
+    store.getState().setOption('engine', 'beta')
+    expect(store.getState().selectedId).toBe('test-plane.engine')
+    expect(store.getState().hoveredId).toBeNull()
+  })
+
+  it('keeps a selection that is still shown', async () => {
+    const store = await readyStore({ nodeId: 'test-plane.engine' })
+    store.getState().setOption('engine', 'beta')
+    expect(store.getState().selectedId).toBe('test-plane.engine')
+  })
+
+  it('ignores an invalid choice or group, and the current choice', async () => {
+    const store = await readyStore()
+    const before = store.getState().lookups
+    store.getState().setOption('engine', 'gamma')
+    store.getState().setOption('wing', 'long')
+    store.getState().setOption('engine', 'alpha')
+    expect(store.getState().options).toEqual({ engine: 'alpha' })
+    expect(store.getState().lookups).toBe(before)
+  })
+})

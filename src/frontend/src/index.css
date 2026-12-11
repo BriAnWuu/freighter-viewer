@@ -30,6 +30,7 @@ body,
 
 .app-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 1rem;
   padding: 0.6rem 1rem;
@@ -43,8 +44,20 @@ body,
 
 .app-header p {
   margin: 0;
+}
+
+.app-header .disclaimer {
+  margin-left: auto;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.data-status--error {
+  color: #a3261b;
+}
+
+.options-control label {
+  font-size: 0.9rem;
 }
 
 .viewer {
