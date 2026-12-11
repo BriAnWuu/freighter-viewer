@@ -83,3 +83,16 @@ body,
 .viewer-status--error {
   color: #a3261b;
 }
+
+.viewer-unavailable {
+  max-width: 34rem;
+  margin: 3rem auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.viewer-unavailable p {
+  margin: 0.4rem 0;
+}
