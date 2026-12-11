@@ -70,15 +70,16 @@ touching the data, and the data can grow without re-exporting the mesh.
 | `data/schema/` | JSON Schema for the bundle (committed) | `aircraft-research schema` |
 | `data/dist/` | Compiled bundles (git-ignored) | `aircraft-research build` |
 | `research-cache/` | Local copies of source documents (git-ignored, never committed) | `fetch`, `extract` |
-| `assets/3d-models/` | `.blend` sources, exported `.glb`, and `<aircraft-id>/geometry.yaml` (construction dimensions, ADR 0005) | Blender, gltf-transform |
+| `assets/3d-models/` | `<aircraft-id>/geometry.yaml` (construction dimensions, ADR 0005), `layout.json` and the committed `.glb`. See its [README](../assets/3d-models/README.md). | `model-layout`, Blender, gltf-transform (`pnpm model`) |
 | `src/frontend/` | Viewer app (Phase 1) | `pnpm build` |
 | `.github/workflows/` | CI | GitHub Actions |
 
 **CI today** (`research-data.yml`): pytest, `validate --strict`,
-`schema --check`, `build`, and a coverage report.
+`schema --check`, `model-layout --check`, `build`, and a coverage report.
 
 **Frontend CI** (`frontend.yml`): builds the research data, checks that
 `src/data/schema.gen.ts` is current, then lint, typecheck, tests and build.
+The tests load the committed GLB and check it against its layout and the data.
 
 **Planned for Phase 1:**
 - a mesh ↔ data check: every mesh has a node-ID ancestor, and every node with
@@ -93,7 +94,7 @@ touching the data, and the data can grow without re-exporting the mesh.
 | Python | 3.12 in CI; 3.12 or later locally | Venv in `scripts/data-processing/.venv`. On macOS with Python 3.13 or later, if `import aircraft_research` fails, see the macOS note in [research/pipeline.md](research/pipeline.md#setup). |
 | Node | 24 LTS (`.nvmrc`) | Installed with nvm |
 | pnpm | pinned in `package.json` | Activated through Corepack |
-| Blender | current LTS | Exports glTF with node names equal to IDs |
+| Blender | 4.3 or later | Builds the placeholder GLB headless (`pnpm model`); not needed in CI |
 
 Typical loop once the frontend exists:
 

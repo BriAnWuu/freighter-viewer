@@ -35,6 +35,8 @@ Thumbs.db
 # 3D assets (large binary files — commit sources separately)
 *.blend1
 *.blend2
+# Saved by `pnpm model --blend` for hand refinement; rebuilt from layout.json.
+*-placeholder.blend
 
 # Logs
 *.log

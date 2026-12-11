@@ -46,6 +46,11 @@ class Paths:
         return self.root / "docs" / "research"
 
     @property
+    def models_dir(self) -> Path:
+        """3D model sources: per-aircraft geometry.yaml and layout.json, and the GLBs."""
+        return self.root / "assets" / "3d-models"
+
+    @property
     def cache_dir(self) -> Path:
         """Local copies of source documents. Git-ignored: never redistributed."""
         return self.root / "research-cache"

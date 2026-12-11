@@ -33,6 +33,7 @@ cd ../../scripts/data-processing && aircraft-research build
 | `pnpm assets`                   | Only the copy step: `data/dist/*.json` to `public/data/`, `assets/3d-models/**/*.glb` to `public/models/`. Both are git-ignored and rebuilt each time. |
 | `pnpm gen:schema`               | Regenerates `src/data/schema.gen.ts` from `data/schema/aircraft-bundle.schema.json`. Run it after the Python schema changes, and commit the result.    |
 | `pnpm gen:schema:check`         | Fails if `src/data/schema.gen.ts` is out of date (CI)                                                                                                  |
+| `pnpm model`                    | Rebuilds the placeholder GLBs with Blender and gltf-transform; see [assets/3d-models](../../assets/3d-models/README.md). Commit the result.            |
 | `pnpm lint`                     | ESLint, then Prettier's format check                                                                                                                   |
 | `pnpm format`                   | Formats every file with Prettier                                                                                                                       |
 | `pnpm typecheck`                | `tsc -b` over the app, the config and `scripts/`                                                                                                       |
@@ -49,6 +50,7 @@ CI runs `gen:schema:check`, `lint`, `typecheck`, `test` and `build` in
 | `src/data/`  | Loading, Zod validation, option filtering, lookups                   |
 | `src/ui/`    | Info panel, tree, options control and other React UI                 |
 | `src/state/` | The shared Zustand store                                             |
+| `src/model/` | GLB helpers: resolving a hit object to its node ID (ADR 0005)        |
 | `scripts/`   | Build helpers run with Node (TypeScript, run without a compile step) |
 
 jsdom has no WebGL, so component tests replace the 3D scene with a stub (see

@@ -109,6 +109,7 @@ frame, not from mesh bounds, so it stays correct if the mesh is coarse.
 - The schema moves to 1.2.0, an additive change: older bundles still parse.
 - A hand-built Blender model must follow the same names, nesting, frame and
   units. The build script (if used) and the check enforce them.
-- `geometry.yaml` has its own small format, not yet validated by the
-  pipeline. If it grows or a second aircraft needs one, add a Pydantic model
-  and validate it in CI.
+- `geometry.yaml` has its own small format. *Amended 2026-12-11 (Phase 1
+  step 3):* `aircraft-research model-layout` now checks it (evidence rules,
+  known sources, known keys) and turns it into `layout.json`, which CI
+  checks. If it grows further, move the checks to a Pydantic model.

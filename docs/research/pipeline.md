@@ -55,6 +55,7 @@ This follows CLAUDE.md §4.2.
 | 7. Check | `aircraft-research validate [<id>] [--strict]` | Errors block; warnings flag weak traceability |
 | 8. Track | `aircraft-research report [<id>] [--gate]` | Coverage, Phase 0 gate, work list |
 | 9. Compile | `aircraft-research build` | `data/dist/*.json` for the viewer |
+| 10. Model | Edit `assets/3d-models/<id>/geometry.yaml`, then `pnpm model` in `src/frontend` | `layout.json` and the GLB (see [assets/3d-models](../../assets/3d-models/README.md)) |
 
 When a re-fetched document's hash changes, the source was revised. Re-check every
 fact that cites it, then update `revision`, `retrieved` and `sha256`.
@@ -165,7 +166,7 @@ specification without a unit; ATA chapter not in the chapter table.
 source (a citation, or a basis if estimated).
 
 CI (`.github/workflows/research-data.yml`) runs the tests, `validate --strict`,
-`schema --check` and `build`, and posts the coverage report to the run summary.
+`schema --check`, `model-layout --check` and `build`, and posts the coverage report to the run summary.
 The gate is a milestone, so CI does not enforce it.
 
 ## Changing the schema
@@ -179,6 +180,7 @@ The gate is a milestone, so CI does not enforce it.
 
 - OCR for scanned PDFs (CLAUDE.md §8). `extract` gives empty pages for them.
 - Glossary records (Phase 2).
-- Checking meshes against data, i.e. that every GLB node has a record and every
-  geometry-bearing record has a mesh (Phase 1 gate). It belongs in this package
-  once the first GLB exists.
+- Checking the GLB itself against the data, i.e. that every GLB node has a
+  record and every geometry-bearing record has a mesh (Phase 1 step 6).
+  `model-layout` already enforces this for the placeholder's layout, and a
+  frontend test does for the committed GLB.

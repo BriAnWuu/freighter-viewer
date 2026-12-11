@@ -7,6 +7,7 @@ on:
     paths:
       - "data/**"
       - "scripts/data-processing/**"
+      - "assets/3d-models/**"
       - ".github/workflows/research-data.yml"
 
 jobs:
@@ -28,6 +29,8 @@ jobs:
         run: aircraft-research validate --strict
       - name: Committed JSON Schema matches the models
         run: aircraft-research schema --check
+      - name: Committed model layouts match geometry.yaml and the data
+        run: aircraft-research model-layout --check
       - name: Build bundles
         run: aircraft-research build
       - name: Coverage report

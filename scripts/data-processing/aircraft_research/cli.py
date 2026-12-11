@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import build, documents, report, scaffold
+from . import build, documents, model_layout, report, scaffold
 from .issues import Severity
 from .loader import Paths, load_all, load_sources
 from .validate import has_blocking, validate
@@ -74,6 +74,47 @@ def cmd_schema(args: argparse.Namespace) -> int:
         print("data/schema is stale: run `aircraft-research schema` and commit the result")
         return 1
     print(f"wrote {build.write_schema(paths).relative_to(paths.root)}")
+    return 0
+
+
+def cmd_model_layout(args: argparse.Namespace) -> int:
+    paths = _paths(args)
+    result = load_all(paths, args.aircraft)
+    issues = validate(result)
+    if has_blocking(issues):
+        _print_issues(issues, paths)
+        print("model-layout aborted: fix the research data first")
+        return 1
+    sources = {s.item.id: s.item for s in result.sources}
+    stale: list[str] = []
+    for ds in result.datasets.values():
+        geometry_file = model_layout.geometry_path(paths, ds.aircraft_id)
+        if not geometry_file.is_file():
+            continue
+        try:
+            geometry = model_layout.read_geometry(geometry_file, ds.aircraft_id, set(sources))
+            text = model_layout.render(
+                model_layout.make_layout(geometry, build.make_bundle(ds, sources))
+            )
+        except model_layout.LayoutError as exc:
+            print(f"error: {ds.aircraft_id}:")
+            for problem in exc.problems:
+                print(f"  - {problem}")
+            return 1
+        out = model_layout.layout_path(paths, ds.aircraft_id)
+        rel = out.relative_to(paths.root)
+        if args.check:
+            current = out.read_text(encoding="utf-8") if out.is_file() else None
+            print(f"{rel} is {'up to date' if current == text else 'stale'}")
+            if current != text:
+                stale.append(str(rel))
+        else:
+            out.write_text(text, encoding="utf-8")
+            print(f"wrote {rel}")
+    if stale:
+        print("run `aircraft-research model-layout`, rebuild the model (`pnpm model` in "
+              "src/frontend) and commit both")
+        return 1
     return 0
 
 
@@ -162,6 +203,14 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("schema", help="write data/schema/aircraft-bundle.schema.json")
     s.add_argument("--check", action="store_true", help="fail if the committed schema is stale")
     s.set_defaults(func=cmd_schema)
+
+    s = sub.add_parser(
+        "model-layout",
+        help="write assets/3d-models/<id>/layout.json, the placeholder model's shapes",
+    )
+    s.add_argument("aircraft", nargs="*", help="aircraft ids (default: all with a geometry.yaml)")
+    s.add_argument("--check", action="store_true", help="fail if a committed layout is stale")
+    s.set_defaults(func=cmd_model_layout)
 
     s = sub.add_parser("report", help="coverage report and Phase 0 gate")
     s.add_argument("aircraft", nargs="*")
