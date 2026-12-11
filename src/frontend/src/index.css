@@ -63,3 +63,23 @@ body,
 .viewer {
   min-height: 0;
 }
+
+.viewer {
+  position: relative;
+}
+
+.viewer-status {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.85);
+  font-size: 0.9rem;
+}
+
+.viewer-status--error {
+  color: #a3261b;
+}

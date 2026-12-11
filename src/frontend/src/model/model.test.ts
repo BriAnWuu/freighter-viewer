@@ -3,31 +3,16 @@
 // The committed placeholder GLB (Phase 1 step 3), loaded the way the viewer
 // loads it: three's GLTFLoader with the meshopt decoder.
 import { existsSync, readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { Mesh, type Object3D } from 'three'
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { AircraftBundle } from '../data/schema.ts'
 import { gltfName, resolveNodeId } from './nodeId.ts'
+import { loadGlb, repoPath } from './test-glb.ts'
 
-const repo = (path: string) =>
-  fileURLToPath(new URL(`../../../../${path}`, import.meta.url))
-const glbPath = repo('assets/3d-models/a330-200f/a330-200f.glb')
-const layoutPath = repo('assets/3d-models/a330-200f/layout.json')
-const bundlePath = repo('data/dist/a330-200f.json')
-
-function loadGlb(path: string): Promise<GLTF> {
-  const bytes = readFileSync(path)
-  const buffer = bytes.buffer.slice(
-    bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength,
-  )
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  return new Promise((resolve, reject) =>
-    loader.parse(buffer, '', resolve, reject),
-  )
-}
+const glbPath = repoPath('assets/3d-models/a330-200f/a330-200f.glb')
+const layoutPath = repoPath('assets/3d-models/a330-200f/layout.json')
+const bundlePath = repoPath('data/dist/a330-200f.json')
 
 function meshes(root: Object3D): Mesh[] {
   const out: Mesh[] = []
