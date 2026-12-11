@@ -1,0 +1,133 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest'
+import { makeBundle } from '../data/test-fixtures.ts'
+import { createViewerStore } from './store.ts'
+import { connectUrl, readQuery, writeQuery } from './url.ts'
+
+describe('readQuery', () => {
+  it('reads the aircraft, the node and every other key as an option', () => {
+    expect(
+      readQuery('?aircraft=test-plane&node=test-plane.engine&engine=beta&x=1'),
+    ).toEqual({
+      aircraftId: 'test-plane',
+      nodeId: 'test-plane.engine',
+      options: { engine: 'beta', x: '1' },
+    })
+  })
+
+  it('reads an empty query', () => {
+    expect(readQuery('')).toEqual({
+      aircraftId: undefined,
+      nodeId: undefined,
+      options: {},
+    })
+  })
+})
+
+describe('writeQuery', () => {
+  const ready = {
+    status: 'ready' as const,
+    bundle: makeBundle(),
+    options: { engine: 'alpha' },
+    selectedId: null,
+  }
+
+  it('writes the aircraft and leaves out default options', () => {
+    expect(writeQuery(ready)).toBe('?aircraft=test-plane')
+  })
+
+  it('writes the selected node and non-default options', () => {
+    expect(
+      writeQuery({
+        ...ready,
+        selectedId: 'test-plane.nose-gear',
+        options: { engine: 'beta' },
+      }),
+    ).toBe('?aircraft=test-plane&node=test-plane.nose-gear&engine=beta')
+  })
+
+  it('writes nothing until the data is ready', () => {
+    expect(writeQuery({ ...ready, status: 'loading' })).toBe('')
+    expect(writeQuery({ ...ready, status: 'error', bundle: null })).toBe('')
+  })
+})
+
+function fakeWindow(search: string) {
+  const win = {
+    location: { pathname: '/app/', search, hash: '#top' },
+    history: {
+      state: null,
+      replaceState: vi.fn((_state: unknown, _title: string, url: string) => {
+        win.location.search = url.slice('/app/'.length).replace('#top', '')
+      }),
+    },
+  }
+  return win
+}
+
+describe('connectUrl', () => {
+  async function connect(search: string) {
+    const b = makeBundle()
+    const load = vi.fn(async () => ({
+      index: { schemaVersion: b.schemaVersion, aircraft: [] },
+      entry: {
+        id: b.aircraft.id,
+        name: b.aircraft.name,
+        file: '',
+        nodeCount: 0,
+        contentHash: '',
+      },
+      bundle: b,
+    }))
+    const store = createViewerStore(load)
+    const win = fakeWindow(search)
+    const stop = connectUrl(store, win as unknown as Window)
+    await vi.waitFor(() => expect(store.getState().status).toBe('ready'))
+    return { store, win, load, stop }
+  }
+
+  it('loads what the URL asks for', async () => {
+    const { store, load } = await connect(
+      '?aircraft=test-plane&node=test-plane.nose-gear&engine=beta',
+    )
+    expect(load).toHaveBeenCalledWith('test-plane')
+    expect(store.getState()).toMatchObject({
+      selectedId: 'test-plane.nose-gear',
+      options: { engine: 'beta' },
+    })
+  })
+
+  it('rewrites a URL with invalid values to what is shown, keeping path and hash', async () => {
+    const { win } = await connect('?node=nope&engine=gamma&x=1')
+    expect(win.history.replaceState).toHaveBeenLastCalledWith(
+      null,
+      '',
+      '/app/?aircraft=test-plane#top',
+    )
+  })
+
+  it('mirrors selection and option changes', async () => {
+    const { store, win } = await connect('?aircraft=test-plane')
+    store.getState().select('test-plane.nose-gear')
+    expect(win.location.search).toBe(
+      '?aircraft=test-plane&node=test-plane.nose-gear',
+    )
+    store.getState().setOption('engine', 'beta')
+    expect(win.location.search).toBe(
+      '?aircraft=test-plane&node=test-plane.nose-gear&engine=beta',
+    )
+  })
+
+  it('does not rewrite a URL that already matches', async () => {
+    const { store, win } = await connect('?aircraft=test-plane')
+    store.getState().hover('test-plane.nose-gear')
+    expect(win.history.replaceState).not.toHaveBeenCalled()
+  })
+
+  it('stops mirroring when disconnected', async () => {
+    const { store, win, stop } = await connect('?aircraft=test-plane')
+    stop()
+    store.getState().select('test-plane.nose-gear')
+    expect(win.history.replaceState).not.toHaveBeenCalled()
+  })
+})
