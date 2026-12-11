@@ -1,0 +1,600 @@
+"""Placeholder model layout: where every shape of the low-poly model goes.
+
+Reads ``assets/3d-models/<aircraft-id>/geometry.yaml`` and the research data,
+and writes ``layout.json`` next to it: one object per ``geometry: mesh`` node,
+named with the node's ID, holding simple shapes (boxes, cylinders and flat
+panels, see ``shapes.py``) in the ADR 0005 frame. The Blender script
+(``assets/3d-models/build_placeholder.py``) turns the layout into the GLB.
+
+Keeping the placement here, in plain Python, means it is tested without
+Blender, and ``layout.json`` shows every change to the model in review. The
+layout's ``contentHash`` is stored in the GLB, so a test can tell when the
+committed GLB is older than the committed layout.
+
+Frame (ADR 0005): metres; +Y up, +Z toward the nose, +X to the left (port).
+Origin on the ground, on the centreline, below the nose tip.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .loader import Paths
+from .models import Bundle, Confidence
+
+LAYOUT_FILE = "layout.json"
+GEOMETRY_FILE = "geometry.yaml"
+LAYOUT_FORMAT = 1
+
+_TOP_KEYS = {"aircraft", "layout", "fromData", "dimensions", "proportions", "open"}
+_DIMENSION_KEYS = {"value", "unit", "measures", "confirm", "confidence", "citations", "basis"}
+_SOURCED = {Confidence.MANUFACTURER, Confidence.REGULATORY}
+
+
+class LayoutError(ValueError):
+    """geometry.yaml or the research data cannot produce a layout."""
+
+    def __init__(self, problems: list[str] | str, file: Path | None = None) -> None:
+        self.problems = [problems] if isinstance(problems, str) else problems
+        where = f"{file}: " if file else ""
+        super().__init__(where + "; ".join(self.problems))
+
+
+# --- geometry.yaml ---------------------------------------------------------------
+
+
+@dataclass
+class Geometry:
+    """A checked geometry.yaml."""
+
+    aircraft: str
+    layout: str
+    from_data: dict[str, list[str]]
+    dimensions: dict[str, dict[str, Any]]
+    proportions: dict[str, float | list[float]]
+    file: Path | None = None
+
+
+def read_geometry(path: Path, aircraft_id: str, source_ids: set[str]) -> Geometry:
+    """Load and check geometry.yaml. Dimensions follow the research data's evidence rules."""
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    problems: list[str] = []
+    if not isinstance(raw, dict):
+        raise LayoutError("expected a mapping at the top level", path)
+
+    for key in sorted(set(raw) - _TOP_KEYS):
+        problems.append(f"unknown top-level key '{key}'")
+    if raw.get("aircraft") != aircraft_id:
+        problems.append(f"aircraft is {raw.get('aircraft')!r}, expected {aircraft_id!r}")
+    layout = raw.get("layout")
+    if layout not in LAYOUTS:
+        problems.append(f"layout {layout!r} is not one of: {', '.join(sorted(LAYOUTS))}")
+
+    from_data = raw.get("fromData") or {}
+    if not isinstance(from_data, dict) or not all(
+        isinstance(v, list) and all(isinstance(k, str) for k in v) for v in from_data.values()
+    ):
+        problems.append("fromData must map node IDs to lists of specification keys")
+        from_data = {}
+
+    dimensions = raw.get("dimensions") or {}
+    for key, dim in dimensions.items():
+        problems += [f"dimension '{key}': {p}" for p in _dimension_problems(dim, source_ids)]
+
+    proportions = raw.get("proportions") or {}
+    for key, value in proportions.items():
+        ok = _is_number(value) or (
+            isinstance(value, list) and len(value) == 2 and all(_is_number(v) for v in value)
+        )
+        if not ok:
+            problems.append(f"proportion '{key}' must be a number or a [from, to] pair")
+
+    clash = set(dimensions) & set(proportions)
+    for key in sorted(clash):
+        problems.append(f"'{key}' is both a dimension and a proportion")
+
+    if problems:
+        raise LayoutError(problems, path)
+    return Geometry(aircraft_id, layout, from_data, dimensions, proportions, path)
+
+
+def _is_number(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _dimension_problems(dim: object, source_ids: set[str]) -> list[str]:
+    if not isinstance(dim, dict):
+        return ["must be a mapping with value and confidence"]
+    out = [f"unknown field '{k}'" for k in sorted(set(dim) - _DIMENSION_KEYS)]
+    if "value" not in dim:
+        out.append("missing value")
+    elif _is_number(dim["value"]) and not dim.get("unit"):
+        out.append("a number needs a unit")
+    try:
+        confidence = Confidence(dim.get("confidence"))
+    except ValueError:
+        return [*out, f"confidence must be one of: {', '.join(c.value for c in Confidence)}"]
+    citations = dim.get("citations") or []
+    if confidence in _SOURCED and not citations:
+        out.append(f"'{confidence}' needs at least one citation")
+    for c in citations:
+        if not isinstance(c, dict) or not c.get("source") or not c.get("locator"):
+            out.append("each citation needs a source and a locator")
+        elif c["source"] not in source_ids:
+            out.append(f"unknown source '{c['source']}'")
+    if confidence == Confidence.ESTIMATED and not dim.get("basis"):
+        out.append("'estimated' needs a basis")
+    return out
+
+
+# --- inputs ------------------------------------------------------------------------
+
+
+@dataclass
+class Inputs:
+    """Reads values for a layout and records which ones it used."""
+
+    geometry: Geometry
+    bundle: Bundle
+    used_dimensions: dict[str, Any] = field(default_factory=dict)
+    used_specs: dict[str, Any] = field(default_factory=dict)
+    used_proportions: dict[str, Any] = field(default_factory=dict)
+
+    def dim(self, key: str) -> Any:
+        try:
+            d = self.geometry.dimensions[key]
+        except KeyError:
+            raise LayoutError(f"geometry.yaml has no dimension '{key}'", self.geometry.file) from None
+        self.used_dimensions[key] = {"value": d["value"], "confidence": d["confidence"]}
+        return d["value"]
+
+    def prop(self, key: str) -> Any:
+        try:
+            v = self.geometry.proportions[key]
+        except KeyError:
+            raise LayoutError(f"geometry.yaml has no proportion '{key}'", self.geometry.file) from None
+        self.used_proportions[key] = v
+        return v
+
+    def spec(self, node_id: str, key: str) -> float:
+        """A specification from the research data. It must be listed under fromData."""
+        if key not in self.geometry.from_data.get(node_id, []):
+            raise LayoutError(
+                f"{node_id} {key} is not listed under fromData in geometry.yaml", self.geometry.file
+            )
+        if node_id == self.bundle.aircraft.id:
+            specs = self.bundle.aircraft.specifications
+        else:
+            node = next((n for n in self.bundle.nodes if n.id == node_id), None)
+            if node is None:
+                raise LayoutError(f"fromData names unknown node '{node_id}'", self.geometry.file)
+            specs = node.specifications
+        found = [s for s in specs if s.key == key and not s.when]
+        if len(found) != 1 or not _is_number(found[0].value):
+            raise LayoutError(
+                f"expected one unconditional numeric specification '{key}' on {node_id}, "
+                f"found {len(found)}",
+                self.geometry.file,
+            )
+        self.used_specs[f"{node_id}#{key}"] = found[0].value
+        return float(found[0].value)
+
+    def mirrored_spec(self, node_id: str, key: str) -> float:
+        """For a right-hand node, read the left-hand twin's value: the data holds one side."""
+        if "-right" in node_id:
+            return self.spec(node_id.replace("-right", "-left"), key)
+        return self.spec(node_id, key)
+
+
+def _check(ok: bool, message: str) -> None:
+    if not ok:
+        raise LayoutError(message)
+
+
+# --- geometry helpers -------------------------------------------------------------
+
+Vec = list[float]
+
+
+def _lerp(a: float, b: float, t: float) -> float:
+    return a + (b - a) * t
+
+
+def _lerp3(a: Vec, b: Vec, t: float) -> Vec:
+    return [_lerp(a[i], b[i], t) for i in range(3)]
+
+
+@dataclass
+class Panel:
+    """A flat surface from four corners: root LE, root TE, tip TE, tip LE."""
+
+    corners: list[Vec]
+    thickness: tuple[float, float]
+    normal: str
+
+    def point(self, span: float, chord: float) -> Vec:
+        root = _lerp3(self.corners[0], self.corners[1], chord)
+        tip = _lerp3(self.corners[3], self.corners[2], chord)
+        return _lerp3(root, tip, span)
+
+    def thickness_at(self, span: float) -> float:
+        return _lerp(self.thickness[0], self.thickness[1], span)
+
+    def shape(self) -> dict:
+        return self.patch((0.0, 1.0), (0.0, 1.0))
+
+    def patch(self, span: list[float] | tuple[float, float], chord: list[float] | tuple[float, float],
+              extra: float = 0.0) -> dict:
+        """A part of the panel; ``extra`` thickens it so it stands proud of the surface."""
+        s0, s1 = span
+        c0, c1 = chord
+        return {
+            "type": "slab",
+            "corners": [self.point(s0, c0), self.point(s0, c1), self.point(s1, c1), self.point(s1, c0)],
+            "thickness": [self.thickness_at(s0) + extra, self.thickness_at(s1) + extra],
+            "normal": self.normal,
+        }
+
+    def mirrored(self) -> Panel:
+        return Panel([[-c[0], c[1], c[2]] for c in self.corners], self.thickness, self.normal)
+
+
+def _box(center: Vec, size: Vec) -> dict:
+    _check(all(s > 0 for s in size), f"box with non-positive size {size}")
+    return {"type": "box", "center": center, "size": size}
+
+
+def _frustum(start: Vec, end: Vec, r0: float, r1: float, segments: int) -> dict:
+    return {"type": "frustum", "start": start, "end": end, "startRadius": r0,
+            "endRadius": r1, "segments": int(segments)}
+
+
+def _part(name: str, shape: dict) -> dict:
+    return {"name": name, "shape": shape}
+
+
+def _obj(node_id: str, origin: Vec, material: str, parts: list[dict]) -> dict:
+    return {"id": node_id, "origin": origin, "material": material, "parts": parts}
+
+
+def _side_sign(side: str) -> float:
+    if side not in ("left", "right"):
+        raise LayoutError(f"side must be 'left' or 'right', not {side!r}")
+    return 1.0 if side == "left" else -1.0  # +X is the aircraft's left
+
+
+# --- the twin-jet layout ------------------------------------------------------------
+
+
+def twin_jet(g: Inputs) -> list[dict]:
+    """A low-wing twin with a conventional tail, built from boxes, cylinders and panels."""
+    a = g.bundle.aircraft.id
+    obj: list[dict] = []
+
+    # Fuselage: nose taper, constant section, tail cone with a level crown.
+    length = g.spec(a, "overall-length")
+    height = g.dim("fuselage-height")
+    _check(math.isclose(g.dim("fuselage-width"), height),
+           "the placeholder fuselage is circular: fuselage-width must equal fuselage-height")
+    r = height / 2
+    keel = g.dim("fuselage-keel-height")
+    yc, crown = keel + r, keel + height
+    nose_len, tail_len = g.prop("fuselage-nose-length"), g.prop("fuselage-tailcone-length")
+    r_tip, r_end = g.prop("fuselage-nose-tip-radius"), g.prop("fuselage-tail-end-radius")
+    segs = g.prop("fuselage-segments")
+    z_tail = -(length - tail_len)
+    _check(-nose_len > z_tail, "nose and tail cone overlap")
+    y_end = crown - r_end  # the crown stays level along the tail cone
+
+    def section(z: float) -> tuple[float, float]:
+        """Centre height and radius of the fuselage at z."""
+        if z >= -nose_len:
+            return yc, _lerp(r_tip, r, -z / nose_len)
+        if z >= z_tail:
+            return yc, r
+        u = min(1.0, (z_tail - z) / tail_len)
+        return _lerp(yc, y_end, u), _lerp(r, r_end, u)
+
+    # The tail cone's axis tilts up, so its end cap leans back by r_end * sin(tilt).
+    # Pull the end in by that much so the tip of the cap is at the overall length.
+    z_end = -length
+    for _ in range(4):
+        z_end = -length + r_end * (y_end - yc) / math.hypot(y_end - yc, z_end - z_tail)
+
+    obj.append(_obj(f"{a}.fuselage", [0, 0, 0], "structure", [
+        _part("nose", _frustum([0, yc, 0], [0, yc, -nose_len], r_tip, r, segs)),
+        _part("barrel", _frustum([0, yc, -nose_len], [0, yc, z_tail], r, r, segs)),
+        _part("tail-cone", _frustum([0, yc, z_tail], [0, y_end, z_end], r, r_end, segs)),
+    ]))
+
+    # Nose landing gear and the fairing over it.
+    z_nlg = -g.spec(f"{a}.nose-landing-gear", "nose-to-gear")
+    nw_d, nw_w = g.dim("nose-tyre-diameter"), g.dim("nose-tyre-width")
+    nw_spacing = g.spec(f"{a}.nose-landing-gear", "wheel-spacing")
+    leg = g.prop("gear-leg-width")
+    wheel_segs = g.prop("wheel-segments")
+    _check(nw_spacing > nw_w, "nose wheels overlap")
+    nose_wheels = [
+        _part(f"wheel-{side}", _frustum(
+            [s * nw_spacing / 2 - nw_w / 2, nw_d / 2, z_nlg],
+            [s * nw_spacing / 2 + nw_w / 2, nw_d / 2, z_nlg], nw_d / 2, nw_d / 2, wheel_segs))
+        for side, s in (("left", 1.0), ("right", -1.0))
+    ]
+    obj.append(_obj(f"{a}.nose-landing-gear", [0, keel, z_nlg], "gear", [
+        _part("leg", _box([0, (nw_d / 2 + keel) / 2, z_nlg], [leg, keel - nw_d / 2, leg])),
+        *nose_wheels,
+    ]))
+    f_len, f_w, f_d = (g.prop(k) for k in
+                       ("nose-gear-fairing-length", "nose-gear-fairing-width", "nose-gear-fairing-depth"))
+    obj.append(_obj(f"{a}.nose-gear-fairing", [0, keel, z_nlg], "structure", [
+        _part("blister", _box([0, keel - f_d / 2 + 0.2, z_nlg], [f_w, f_d + 0.4, f_len])),
+    ]))
+
+    # Wings: one panel per side from the fuselage side to the tip, with dihedral.
+    semi = g.spec(a, "wingspan") / 2
+    root_le = -g.dim("wing-root-le-from-nose")
+    root_te = root_le - g.dim("wing-root-chord")
+    tip_le, tip_te = -g.dim("wing-tip-le-from-nose"), -g.dim("wing-tip-te-from-nose")
+    y_root = keel + g.prop("wing-root-above-keel")
+    y_tip = y_root + (semi - r) * math.tan(math.radians(g.dim("wing-dihedral")))
+    wing = Panel(
+        [[r, y_root, root_le], [r, y_root, root_te], [semi, y_tip, tip_te], [semi, y_tip, tip_le]],
+        (g.dim("wing-thickness-root"), g.prop("wing-thickness-tip")), "y",
+    )
+    wings = {"left": wing, "right": wing.mirrored()}
+
+    def wing_station(x: float) -> float:
+        """Span fraction of the wing at lateral distance |x| from the centreline."""
+        s = (abs(x) - r) / (semi - r)
+        _check(0 <= s <= 1, f"x = {x} is not under the wing")
+        return s
+
+    obj.append(_obj(f"{a}.wings", [0, y_root, root_le], "structure",
+                    [_part(side, p.shape()) for side, p in wings.items()]))
+
+    overlay = g.prop("surface-overlay-thickness")
+    for name in ("slats", "spoilers", "flaps", "ailerons"):
+        span, chord = g.prop(f"{name}-span"), g.prop(f"{name}-chord")
+        parts = [_part(side, p.patch(span, chord, overlay)) for side, p in wings.items()]
+        obj.append(_obj(f"{a}.{name}", [0, y_root, root_le], "control", parts))
+
+    # Engines: every engine node of every option, each under its wing.
+    x_eng = g.dim("engine-centreline-spacing") / 2
+    nac_len, nac_d = g.dim("nacelle-length"), g.dim("nacelle-diameter")
+    exhaust_r, plug_len = g.prop("nacelle-exhaust-radius"), g.prop("engine-plug-length")
+    nac_segs = g.prop("nacelle-segments")
+    engine_ids = [n.id for n in g.bundle.nodes
+                  if n.geometry == "mesh" and n.id.startswith(f"{a}.engine-")]
+    _check(bool(engine_ids), "no engine nodes with geometry: mesh")
+    nacelle_tops: dict[str, list[float]] = {"left": [], "right": []}
+    intakes: dict[str, list[float]] = {"left": [], "right": []}
+    for eid in engine_ids:
+        side = "left" if "-left" in eid else "right" if "-right" in eid else ""
+        s = _side_sign(side)
+        z_in = -g.mirrored_spec(eid, "nose-to-intake")
+        y_e = g.mirrored_spec(eid, "nacelle-ground-clearance") + nac_d / 2
+        nacelle_tops[side].append(y_e + nac_d / 2)
+        intakes[side].append(z_in)
+        z_out = z_in - nac_len
+        obj.append(_obj(eid, [s * x_eng, y_e, z_in], "engine", [
+            _part("nacelle", _frustum([s * x_eng, y_e, z_in], [s * x_eng, y_e, z_out],
+                                      nac_d / 2, exhaust_r, nac_segs)),
+            _part("plug", _frustum([s * x_eng, y_e, z_out], [s * x_eng, y_e, z_out - plug_len],
+                                   exhaust_r / 2, 0.1, nac_segs)),
+        ]))
+
+    # Pylons: from inside the nacelle top up into the wing.
+    pylon_w = g.prop("pylon-width")
+    for side in ("left", "right"):
+        _check(bool(nacelle_tops[side]), f"no {side} engine for the {side} pylon")
+        x = _side_sign(side) * x_eng
+        st = wing_station(x)
+        y_wing = wing.point(st, 0)[1]
+        y_low = max(nacelle_tops[side]) - 0.5
+        z_front = sum(intakes[side]) / len(intakes[side]) - 1.0
+        z_back = wing.point(st, 0.4)[2]
+        obj.append(_obj(f"{a}.pylon-{side}", [x, y_wing, z_front], "structure", [
+            _part("pylon", _box([x, (y_low + y_wing) / 2, (z_front + z_back) / 2],
+                                [pylon_w, y_wing - y_low, z_front - z_back])),
+        ]))
+
+    # Main landing gear: leg from the wing down to a four-wheel bogie.
+    track = g.spec(a, "main-gear-track")
+    mw_d, mw_w = g.dim("main-tyre-diameter"), g.dim("main-tyre-width")
+    for side in ("left", "right"):
+        gid = f"{a}.main-landing-gear-{side}"
+        s = _side_sign(side)
+        z_g = -g.mirrored_spec(gid, "nose-to-gear")
+        wb = g.mirrored_spec(gid, "bogie-wheelbase")
+        axle = g.mirrored_spec(gid, "axle-wheel-spacing")
+        x_g = s * track / 2
+        y_top = wing.point(wing_station(x_g), 0)[1]
+        wheels = []
+        for fa, dz in (("fwd", wb / 2), ("aft", -wb / 2)):
+            for io, dx in (("inner", -axle / 2), ("outer", axle / 2)):
+                xw = x_g + s * dx
+                wheels.append(_part(f"wheel-{fa}-{io}", _frustum(
+                    [xw - mw_w / 2, mw_d / 2, z_g + dz], [xw + mw_w / 2, mw_d / 2, z_g + dz],
+                    mw_d / 2, mw_d / 2, wheel_segs)))
+        obj.append(_obj(gid, [x_g, y_top, z_g], "gear", [
+            _part("leg", _box([x_g, (mw_d / 2 + y_top) / 2, z_g], [leg, y_top - mw_d / 2, leg])),
+            _part("bogie", _box([x_g, mw_d / 2, z_g], [leg, leg, wb + leg])),
+            *wheels,
+        ]))
+
+    # Cross-checks between the research data and geometry.yaml.
+    z_mlg = -g.spec(f"{a}.main-landing-gear-left", "nose-to-gear")
+    _check(math.isclose(z_nlg - z_mlg, g.spec(a, "wheelbase"), abs_tol=0.02),
+           "wheelbase does not match the nose-to-gear distances of the two gears")
+    axle = g.spec(f"{a}.main-landing-gear-left", "axle-wheel-spacing")
+    _check(math.isclose(track + axle + mw_w, g.spec(a, "main-gear-outer-width"), abs_tol=0.02),
+           "main-gear-outer-width does not match track + axle-wheel-spacing + main-tyre-width")
+
+    # Horizontal stabilizer and elevators, at the tail cone's centre height.
+    hs_semi = g.spec(f"{a}.horizontal-stabilizer", "span") / 2
+    hs_root_le = -g.dim("tailplane-root-le-from-nose")
+    hs_root_te = hs_root_le - g.prop("tailplane-root-chord")
+    hs_tip_le, hs_tip_te = -g.dim("tailplane-tip-le-from-nose"), -g.dim("tailplane-tip-te-from-nose")
+    y_hs = section(hs_root_le)[0]
+    hs = Panel(
+        [[0, y_hs, hs_root_le], [0, y_hs, hs_root_te], [hs_semi, y_hs, hs_tip_te],
+         [hs_semi, y_hs, hs_tip_le]],
+        (g.prop("tailplane-thickness-root"), g.prop("tailplane-thickness-tip")), "y",
+    )
+    tailplanes = {"left": hs, "right": hs.mirrored()}
+    obj.append(_obj(f"{a}.horizontal-stabilizer", [0, y_hs, hs_root_le], "structure",
+                    [_part(side, p.shape()) for side, p in tailplanes.items()]))
+    obj.append(_obj(f"{a}.elevators", [0, y_hs, hs_root_te], "control", [
+        _part(side, p.patch(g.prop("elevators-span"), g.prop("elevators-chord"), overlay))
+        for side, p in tailplanes.items()
+    ]))
+
+    # Vertical stabilizer and rudder, standing on the level crown.
+    fin_root_le = -g.dim("fin-root-le-from-nose")
+    fin_root_te = fin_root_le - g.prop("fin-root-chord")
+    fin_tip_le = fin_root_le - g.dim("fin-tip-le-aft-of-root-le")
+    fin_tip_te = fin_tip_le - g.dim("fin-tip-chord")
+    fin_top = crown + g.spec(f"{a}.vertical-stabilizer", "height-above-fuselage")
+    _check(abs(fin_top - g.spec(a, "overall-height")) <= 0.3,
+           f"fin tip at {fin_top:.2f} m is more than 0.3 m from overall-height: "
+           "check fuselage-keel-height and fuselage-height")
+    fin = Panel(
+        [[0, crown, fin_root_le], [0, crown, fin_root_te], [0, fin_top, fin_tip_te],
+         [0, fin_top, fin_tip_le]],
+        (g.prop("fin-thickness-root"), g.prop("fin-thickness-tip")), "x",
+    )
+    obj.append(_obj(f"{a}.vertical-stabilizer", [0, crown, fin_root_le], "structure",
+                    [_part("fin", fin.shape())]))
+    rudder_span, rudder_chord = g.prop("rudder-span"), g.prop("rudder-chord")
+    obj.append(_obj(f"{a}.rudder", fin.point(rudder_span[0], rudder_chord[0]), "control",
+                    [_part("surface", fin.patch(rudder_span, rudder_chord, overlay))]))
+
+    # Cargo doors: flat panels on the fuselage side.
+    door_t = g.prop("door-thickness")
+
+    def door(node: str, side: str, z: float, width: float, bottom: float, door_h: float) -> dict:
+        y_c, r_z = section(z)
+        y_mid = bottom + door_h / 2
+        _check(abs(y_mid - y_c) < r_z, f"{node} is not on the fuselage side")
+        x = _side_sign(side) * (math.sqrt(r_z**2 - (y_mid - y_c) ** 2) + door_t / 2)
+        centre = [x, y_mid, z]
+        return _obj(node, centre, "door", [_part("panel", _box(centre, [door_t, door_h, width]))])
+
+    lower_side = g.dim("lower-deck-cargo-doors-side")
+    sill_above_keel = g.prop("lower-deck-door-sill-above-keel")
+
+    def lower_sill(z: float) -> float:
+        y_c, r_z = section(z)
+        return y_c - r_z + sill_above_keel
+
+    z_md = -g.dim("main-deck-cargo-door-centre-from-nose")
+    obj.append(door(f"{a}.main-deck-cargo-door", g.dim("main-deck-cargo-door-side"), z_md,
+                    g.dim("main-deck-cargo-door-width"),
+                    g.spec(f"{a}.main-deck-cargo-door", "sill-height"),
+                    g.dim("main-deck-cargo-door-height")))
+    for name, width_key, height_key in (
+        ("fwd", "fwd-cargo-door-width", "lower-deck-door-height"),
+        ("aft", "aft-cargo-door-width", "lower-deck-door-height"),
+        ("bulk", "bulk-cargo-door-width", "bulk-cargo-door-height"),
+    ):
+        z = -g.dim(f"{name}-cargo-door-centre-from-nose")
+        obj.append(door(f"{a}.{name}-cargo-door", lower_side, z, g.dim(width_key),
+                        lower_sill(z), g.dim(height_key)))
+
+    return obj
+
+
+LAYOUTS: dict[str, Callable[[Inputs], list[dict]]] = {"twin-jet": twin_jet}
+
+
+# --- assembling and writing --------------------------------------------------------
+
+
+def _round(v: Any) -> Any:
+    if isinstance(v, float):
+        r = round(v, 4)
+        return 0.0 if r == 0 else r
+    if isinstance(v, list):
+        return [_round(x) for x in v]
+    if isinstance(v, tuple):
+        return [_round(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _round(x) for k, x in v.items()}
+    return v
+
+
+def _dump(data: object) -> str:
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def make_layout(geometry: Geometry, bundle: Bundle) -> dict:
+    """Build the layout and check it against the research data."""
+    inputs = Inputs(geometry, bundle)
+    objects = LAYOUTS[geometry.layout](inputs)
+
+    nodes = {n.id: n for n in bundle.nodes}
+    ids = [o["id"] for o in objects]
+    problems: list[str] = []
+    for nid in sorted({i for i in ids if ids.count(i) > 1}):
+        problems.append(f"two objects for {nid}")
+    for nid in ids:
+        if nid not in nodes:
+            problems.append(f"object {nid} is not a node in the research data")
+        elif nodes[nid].geometry != "mesh":
+            problems.append(f"object {nid} is for a node with geometry '{nodes[nid].geometry}'")
+    for nid in sorted(n.id for n in bundle.nodes if n.geometry == "mesh" and n.id not in ids):
+        problems.append(f"node {nid} has geometry: mesh but no object in the layout")
+    for o in objects:
+        names = [p["name"] for p in o["parts"]]
+        if not names or len(set(names)) != len(names):
+            problems.append(f"{o['id']} needs at least one part, with unique names")
+    if problems:
+        raise LayoutError(problems, geometry.file)
+
+    # Nest each object under its nearest ancestor that also has an object (ADR 0005 §2).
+    present = set(ids)
+    for o in objects:
+        parent = nodes[o["id"]].parent_id
+        while parent is not None and parent not in present:
+            parent = nodes[parent].parent_id if parent in nodes else None
+        o["parent"] = parent
+
+    layout = {
+        "note": "Generated by `aircraft-research model-layout` from geometry.yaml and the "
+                "research data. Do not edit; Blender builds the GLB from it.",
+        "format": LAYOUT_FORMAT,
+        "aircraft": bundle.aircraft.id,
+        "layout": geometry.layout,
+        "frame": "ADR 0005: metres; +Y up, +Z toward the nose, +X to the left; origin on the "
+                 "ground below the nose tip",
+        "inputs": {
+            "specifications": dict(sorted(inputs.used_specs.items())),
+            "dimensions": dict(sorted(inputs.used_dimensions.items())),
+            "proportions": dict(sorted(inputs.used_proportions.items())),
+        },
+        "objects": [{"id": o["id"], "parent": o["parent"], "origin": o["origin"],
+                     "material": o["material"], "parts": o["parts"]} for o in objects],
+    }
+    layout = _round(layout)
+    layout["contentHash"] = hashlib.sha256(_dump(layout).encode()).hexdigest()[:16]
+    return layout
+
+
+def geometry_path(paths: Paths, aircraft_id: str) -> Path:
+    return paths.models_dir / aircraft_id / GEOMETRY_FILE
+
+
+def layout_path(paths: Paths, aircraft_id: str) -> Path:
+    return paths.models_dir / aircraft_id / LAYOUT_FILE
+
+
+def render(layout: dict) -> str:
+    return _dump(layout)

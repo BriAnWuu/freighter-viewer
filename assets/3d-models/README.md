@@ -1,0 +1,56 @@
+# 3D models
+
+One folder per aircraft, plus the shared Blender build script. Conventions
+(names, nesting, frame, units) are in
+[ADR 0005](../../docs/decisions/0005-3d-model-conventions.md).
+
+| File | Role | Edited by |
+|---|---|---|
+| `<id>/geometry.yaml` | Construction dimensions with sources or a basis, and the placeholder's visual proportions | Hand |
+| `<id>/layout.json` | Every object and shape of the placeholder model, in the ADR 0005 frame (committed, reviewed in diffs) | `aircraft-research model-layout` |
+| `<id>/<id>.glb` | The model the viewer loads, meshopt-compressed (committed: CI has no Blender) | `pnpm model` |
+| `build_placeholder.py` | Turns a `layout.json` into a GLB, run headless in Blender | Hand |
+
+## Build
+
+Needs Blender (4.3 or later) and the Python and Node setups from the
+[architecture doc](../../docs/architecture.md#development-environment):
+
+```sh
+cd src/frontend
+pnpm model             # layout.json, then Blender, then gltf-transform -> <id>/<id>.glb
+pnpm model -- --blend  # also save <id>/<id>-placeholder.blend (git-ignored) to refine by hand
+```
+
+`pnpm model` runs three steps:
+
+1. `aircraft-research model-layout` reads `geometry.yaml` and the research data
+   (values listed under `fromData`), checks them, and writes `layout.json`.
+2. Blender runs `build_placeholder.py`: one empty per node, named with its ID,
+   at the node's origin, and one mesh per part named `<id>/<part>`.
+3. gltf-transform deduplicates and compresses with meshopt. Nothing is joined
+   or flattened, so the ID-named objects survive.
+
+Set `BLENDER` if Blender is not at `/Applications/Blender.app` or on `PATH`,
+and `PYTHON` for a Python other than `scripts/data-processing/.venv`. The build
+is deterministic: rebuilding from the same layout gives the same bytes.
+
+## Checks
+
+- `aircraft-research model-layout --check` (research-data CI) fails when
+  `layout.json` no longer matches `geometry.yaml` and the data.
+- `src/model/model.test.ts` (frontend CI) fails when the GLB was built from an
+  older layout (the layout's `contentHash` is stored in the GLB's scene extras),
+  when a mesh has no node-ID ancestor, or when the objects and the `mesh`
+  nodes differ.
+
+After changing `geometry.yaml` or a specification it uses, run `pnpm model`
+and commit `layout.json` and the GLB together.
+
+## Notes
+
+- Blender's glTF importer cannot open meshopt-compressed files. To look at the
+  model in Blender, use `--blend`.
+- The placeholder is built from boxes, cylinders and flat panels. Each control
+  surface is one panel per side, not the real panel count. Phase 1 step 7
+  refines it.

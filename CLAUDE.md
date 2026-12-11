@@ -236,7 +236,7 @@ Goal: a technically impressive, maintainable, realistic interactive 3D aircraft 
 freighter-viewer/
 ├── CLAUDE.md              # project context (this file)
 ├── README.md
-├── .github/workflows/     # CI: research-data.yml (tests, validate, schema check, build)
+├── .github/workflows/     # CI: research-data.yml (tests, validate, schema and model-layout checks, build), frontend.yml
 ├── docs/
 │   ├── architecture.md
 │   ├── data-model.md
@@ -258,7 +258,7 @@ freighter-viewer/
 │   └── dist/              # compiled JSON bundles (git-ignored, built by CI)
 ├── research-cache/        # local copies of source documents (git-ignored, never committed)
 ├── assets/
-│   └── 3d-models/         # .blend sources, exported .glb, <aircraft-id>/geometry.yaml
+│   └── 3d-models/         # build_placeholder.py; <aircraft-id>/geometry.yaml, layout.json, <aircraft-id>.glb
 ├── scripts/
 │   └── data-processing/   # aircraft_research package: `aircraft-research` CLI, tests
 └── src/
