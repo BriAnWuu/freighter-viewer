@@ -19,6 +19,7 @@ import {
   type OptionSelection,
 } from '../data/options.ts'
 import type { AircraftBundle } from '../data/schema.ts'
+import type { ViewPresetId } from '../model/camera.ts'
 
 export interface LoadRequest {
   aircraftId?: string
@@ -39,12 +40,19 @@ export type ViewerState = {
   lookups: AircraftLookups | null
   selectedId: string | null
   hoveredId: string | null
+  /**
+   * The last preset camera view asked for. `seq` grows with every request, so
+   * asking for the same view again (after orbiting away) moves the camera.
+   */
+  viewRequest: { preset: ViewPresetId; seq: number } | null
 
   load(request?: LoadRequest): Promise<void>
   /** Selects a node, or clears the selection. An unknown ID clears it. */
   select(id: string | null): void
   hover(id: string | null): void
   setOption(group: string, choice: string): void
+  /** Moves the camera to a preset view. */
+  showView(preset: ViewPresetId): void
 }
 
 export type ViewerStore = ReturnType<typeof createViewerStore>
@@ -76,6 +84,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     lookups: null,
     selectedId: null,
     hoveredId: null,
+    viewRequest: null,
 
     async load(request = {}) {
       const ticket = ++latestLoad
@@ -138,6 +147,11 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         selectedId: nearestShown(selectedId, lookups, nextLookups),
         hoveredId: null,
       })
+    },
+
+    showView(preset) {
+      const seq = (get().viewRequest?.seq ?? 0) + 1
+      set({ viewRequest: { preset, seq } })
     },
   }))
 }

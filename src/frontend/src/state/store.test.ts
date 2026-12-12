@@ -209,3 +209,13 @@ describe('setOption', () => {
     expect(store.getState().lookups).toBe(before)
   })
 })
+
+describe('showView', () => {
+  it('records each request with a new number', () => {
+    const store = createViewerStore()
+    expect(store.getState().viewRequest).toBeNull()
+    store.getState().showView('top')
+    store.getState().showView('top')
+    expect(store.getState().viewRequest).toEqual({ preset: 'top', seq: 2 })
+  })
+})

@@ -343,3 +343,38 @@ body,
 .info-citations a {
   color: #0b5cad;
 }
+
+.view-presets {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.9);
+  transform: translateX(-50%);
+}
+
+.view-presets button {
+  padding: 0.25rem 0.7rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.view-presets button:hover:not(:disabled),
+.view-presets button:focus-visible {
+  background: #e6ebf3;
+}
+
+.view-presets button:disabled {
+  color: var(--muted);
+  cursor: default;
+}

@@ -1,24 +1,13 @@
 import { useCursor } from '@react-three/drei'
-import { useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useLoader, type ThreeEvent } from '@react-three/fiber'
+import { useCallback, useLayoutEffect, useMemo } from 'react'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { PerspectiveCamera, type Vector3 } from 'three'
 import { applyHighlight, ownMaterials } from '../model/highlight.ts'
 import { CLICK_SLOP, pickNodeId } from '../model/pick.ts'
-import {
-  applyNodeVisibility,
-  modelUrl,
-  overviewOf,
-  visibleBounds,
-} from '../model/scene.ts'
+import { applyNodeVisibility, modelUrl } from '../model/scene.ts'
 import { useViewer } from '../state/store.ts'
-
-/** The part of drei's OrbitControls (`makeDefault`) used here. */
-interface Controls {
-  target: Vector3
-  update(): void
-}
+import { useCameraPresets } from './useCameraPresets.ts'
 
 /**
  * The aircraft's GLB, loaded with three's own GLTFLoader (the one the model
@@ -39,9 +28,6 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   const hoveredId = useViewer((s) => s.hoveredId)
   const select = useViewer((s) => s.select)
   const hover = useViewer((s) => s.hover)
-  const camera = useThree((s) => s.camera)
-  const controls = useThree((s) => s.controls) as Controls | null
-  const framed = useRef<object | null>(null)
 
   const nodeIds = useMemo(
     () => new Set(bundle?.nodes.map((n) => n.id)),
@@ -73,16 +59,8 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
     )
   }, [gltf.scene, isNodeId, lookups, selectedId, hoveredId])
 
-  // Frame each newly loaded model once; after that the user owns the camera.
-  useLayoutEffect(() => {
-    if (!controls || framed.current === gltf.scene) return
-    if (!(camera instanceof PerspectiveCamera)) return
-    const view = overviewOf(visibleBounds(gltf.scene), camera.fov)
-    camera.position.copy(view.position)
-    controls.target.copy(view.target)
-    controls.update()
-    framed.current = gltf.scene
-  }, [gltf.scene, camera, controls])
+  // Framing on load, and the preset views.
+  useCameraPresets(gltf.scene, isNodeId)
 
   // One handler on the root sees every hit (`e.intersections`, nearest
   // first); stopping propagation keeps it to one call per event.

@@ -1,0 +1,154 @@
+// Preset camera views (CLAUDE.md §3.1), computed from the loaded model so
+// they work for any aircraft in the ADR 0005 frame (+X left, +Y up, +Z nose).
+import { Box3, Matrix4, Mesh, Vector3, type Object3D } from 'three'
+import { resolveNodeId } from './nodeId.ts'
+
+export type ViewPresetId =
+  'three-quarter' | 'front' | 'side' | 'top' | 'landing-gear'
+
+export interface ViewPreset {
+  id: ViewPresetId
+  label: string
+  /** From the target toward the camera; normalised when used. */
+  direction: readonly [number, number, number]
+  /**
+   * Frame only this system and its descendants, by its shared slug (the node
+   * is `<aircraft-id>.<slug>`); otherwise the whole visible model.
+   */
+  focus?: string
+  /** Room left around the framed points, as a fraction of the view. */
+  margin: number
+}
+
+/**
+ * Orbit control stops just above the ground plane (maxPolarAngle 0.495π), so
+ * the level views sit slightly above it; a view below the limit would be
+ * clamped on the first update. The top view leans a hair toward the tail so
+ * that the nose points up the screen.
+ */
+export const VIEW_PRESETS: readonly ViewPreset[] = [
+  {
+    id: 'three-quarter',
+    label: '3/4',
+    direction: [1, 0.55, 1],
+    margin: 0.05,
+  },
+  { id: 'front', label: 'Front', direction: [0, 0.08, 1], margin: 0.08 },
+  // From the left (+X): the main deck cargo door side.
+  { id: 'side', label: 'Side', direction: [1, 0.08, 0], margin: 0.05 },
+  // Wider margins where the view toolbar would cover the model's lower edge.
+  { id: 'top', label: 'Top', direction: [0, 1, -0.002], margin: 0.08 },
+  // Low from the rear left: from the front, the wing-mounted engine hides the
+  // main gear.
+  {
+    id: 'landing-gear',
+    label: 'Landing gear',
+    direction: [1, 0.1, -0.5],
+    focus: 'landing-gear',
+    margin: 0.15,
+  },
+]
+
+export function viewPreset(id: ViewPresetId): ViewPreset {
+  const preset = VIEW_PRESETS.find((p) => p.id === id)
+  if (!preset) throw new Error(`Unknown view preset: ${id}`)
+  return preset
+}
+
+export interface CameraView {
+  position: Vector3
+  target: Vector3
+}
+
+/**
+ * World-space vertices of the visible meshes under `root`. With `include`,
+ * only meshes whose node (ADR 0005 resolution) passes it.
+ */
+export function visiblePoints(
+  root: Object3D,
+  isNodeId: (id: string) => boolean,
+  include?: (nodeId: string) => boolean,
+): Vector3[] {
+  root.updateWorldMatrix(true, true)
+  const points: Vector3[] = []
+  root.traverseVisible((object) => {
+    if (!(object instanceof Mesh)) return
+    if (include) {
+      const id = resolveNodeId(object, isNodeId)
+      if (id === null || !include(id)) return
+    }
+    const position = object.geometry.getAttribute('position')
+    for (let i = 0; i < position.count; i++) {
+      points.push(
+        new Vector3()
+          .fromBufferAttribute(position, i)
+          .applyMatrix4(object.matrixWorld),
+      )
+    }
+  })
+  return points
+}
+
+/**
+ * The closest camera, looking along `-direction` with +Y up, that keeps every
+ * point inside a view of vertical field `fovDeg` and width/height `aspect`.
+ * The target is the centre of the points' bounding box. Returns null for no
+ * points.
+ */
+export function fitView(
+  points: readonly Vector3[],
+  direction: readonly [number, number, number],
+  fovDeg: number,
+  aspect: number,
+  margin = 0.05,
+): CameraView | null {
+  if (points.length === 0) return null
+  const target = new Box3().setFromPoints([...points]).getCenter(new Vector3())
+  const back = new Vector3(...direction).normalize()
+  // Camera axes: the same lookAt three uses, so the fit matches the render.
+  const basis = new Matrix4().lookAt(back, new Vector3(), new Vector3(0, 1, 0))
+  const right = new Vector3().setFromMatrixColumn(basis, 0)
+  const up = new Vector3().setFromMatrixColumn(basis, 1)
+
+  const tanV = Math.tan((fovDeg * Math.PI) / 360) * (1 - 2 * margin)
+  const tanH = tanV * aspect
+  let distance = 0
+  const offset = new Vector3()
+  for (const point of points) {
+    offset.subVectors(point, target)
+    // A point nearer the camera (positive along `back`) needs more room.
+    const toward = offset.dot(back)
+    distance = Math.max(
+      distance,
+      Math.abs(offset.dot(right)) / tanH + toward,
+      Math.abs(offset.dot(up)) / tanV + toward,
+    )
+  }
+  return {
+    position: target.clone().addScaledVector(back, distance),
+    target,
+  }
+}
+
+/**
+ * A preset's view of the model: the whole visible model, or the visible
+ * meshes of the preset's focus node and its descendants. Null when there is
+ * nothing to frame (e.g. the focus node is not in the data).
+ */
+export function presetView(
+  preset: ViewPreset,
+  root: Object3D,
+  isNodeId: (id: string) => boolean,
+  focusIds: ((slug: string) => ReadonlySet<string>) | null,
+  fovDeg: number,
+  aspect: number,
+): CameraView | null {
+  const ids = preset.focus && focusIds ? focusIds(preset.focus) : null
+  if (preset.focus && (!ids || ids.size === 0)) return null
+  const points = visiblePoints(
+    root,
+    isNodeId,
+    ids ? (id) => ids.has(id) : undefined,
+  )
+  return fitView(points, preset.direction, fovDeg, aspect, preset.margin)
+}
