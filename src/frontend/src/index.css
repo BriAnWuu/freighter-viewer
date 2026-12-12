@@ -99,7 +99,7 @@ body,
 
 .app-main {
   display: grid;
-  grid-template-columns: minmax(14rem, 20rem) 1fr;
+  grid-template-columns: minmax(14rem, 20rem) 1fr minmax(16rem, 24rem);
   min-height: 0;
 }
 
@@ -181,4 +181,165 @@ body,
   flex: none;
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.details {
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  padding: 0.75rem 1rem 1.5rem;
+  font-size: 0.9rem;
+}
+
+.info-panel h2 {
+  margin: 0.25rem 0 0.2rem;
+  font-size: 1.15rem;
+}
+
+.info-panel h3 {
+  margin: 1.1rem 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.info-panel p {
+  margin: 0.3rem 0;
+}
+
+.info-hint,
+.info-facts,
+.info-missing,
+.info-aliases {
+  color: var(--muted);
+}
+
+.info-missing {
+  font-style: italic;
+}
+
+.info-path {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.info-path li + li::before {
+  content: '›';
+  padding: 0 0.3rem;
+  color: var(--muted);
+}
+
+.info-path button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b5cad;
+  font: inherit;
+  cursor: pointer;
+}
+
+.info-path button:hover {
+  text-decoration: underline;
+}
+
+.info-specs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.info-specs > li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.info-spec-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.info-spec-head strong {
+  flex: none;
+  max-width: 60%;
+  text-align: right;
+}
+
+.info-spec-condition,
+.info-spec-notes {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.info-evidence {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+}
+
+.confidence {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: help;
+}
+
+.confidence--manufacturer,
+.confidence--regulatory {
+  background: #dcf3e2;
+  color: #14532d;
+}
+
+.confidence--educational,
+.confidence--general-engineering {
+  background: #e3ecf9;
+  color: #183f73;
+}
+
+/* Estimates must never pass for published figures (CLAUDE.md §4.3). */
+.confidence--estimated {
+  border-color: #b45309;
+  background: #fff4d6;
+  color: #7c2d12;
+}
+
+.confidence--estimated::before {
+  content: '≈ ';
+}
+
+.confidence--none {
+  border-color: var(--border);
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+
+.info-basis span {
+  font-weight: 600;
+}
+
+.info-citations {
+  margin: 0.25rem 0 0;
+  padding-left: 1rem;
+  color: var(--muted);
+}
+
+.info-citations a {
+  color: #0b5cad;
 }

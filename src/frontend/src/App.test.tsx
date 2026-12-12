@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import { buildLookups } from './data/lookups.ts'
@@ -57,11 +57,27 @@ describe('App', () => {
   it('shows the aircraft and switches an option', () => {
     render(<App />)
     setReady()
-    expect(screen.getByText('Test Plane')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('banner')).getByText('Test Plane'),
+    ).toBeInTheDocument()
     const engine = screen.getByLabelText('Engine')
     expect(engine).toHaveValue('alpha')
     fireEvent.change(engine, { target: { value: 'beta' } })
     expect(viewerStore.getState().options).toEqual({ engine: 'beta' })
     expect(engine).toHaveValue('beta')
+  })
+
+  it('shows the details of a node selected in the tree', () => {
+    render(<App />)
+    setReady()
+    fireEvent.click(
+      screen.getByRole('button', { name: /^test-plane\.landing-gear/ }),
+    )
+    expect(
+      within(screen.getByRole('region', { name: 'Details' })).getByRole(
+        'heading',
+        { name: 'test-plane.landing-gear' },
+      ),
+    ).toBeInTheDocument()
   })
 })

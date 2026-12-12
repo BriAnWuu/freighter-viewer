@@ -1,0 +1,195 @@
+import type { AircraftLookups } from '../data/lookups.ts'
+import type { Citation, Confidence, Specification } from '../data/schema.ts'
+import { useViewer } from '../state/store.ts'
+import { confidenceText, formatValue } from './format.ts'
+
+/** What every sourced record carries (CLAUDE.md §4.3). */
+interface Evidence {
+  confidence: Confidence | null
+  citations: readonly Citation[]
+  basis: string | null
+}
+
+/**
+ * Details of the selected node (CLAUDE.md §3.2): name, description, function
+ * and specifications, each with its confidence level and citations. With
+ * nothing selected it shows the aircraft itself.
+ */
+export function InfoPanel() {
+  const lookups = useViewer((s) => s.lookups)
+  const selectedId = useViewer((s) => s.selectedId)
+  if (!lookups) return null
+  const node = selectedId === null ? undefined : lookups.node(selectedId)
+
+  return (
+    <section className="info-panel" aria-label="Details">
+      {node ? (
+        <NodeDetails id={node.id} lookups={lookups} />
+      ) : (
+        <AircraftDetails lookups={lookups} />
+      )}
+    </section>
+  )
+}
+
+function AircraftDetails({ lookups }: { lookups: AircraftLookups }) {
+  const { aircraft } = lookups.bundle
+  return (
+    <>
+      <h2>{aircraft.name}</h2>
+      <p className="info-hint">
+        Select a part in the 3D view or the component list for its details.
+      </p>
+      <EvidenceLine evidence={aircraft} lookups={lookups} />
+      {aircraft.summary && <p>{aircraft.summary}</p>}
+      <Specifications specs={aircraft.specifications} lookups={lookups} />
+    </>
+  )
+}
+
+function NodeDetails({
+  id,
+  lookups,
+}: {
+  id: string
+  lookups: AircraftLookups
+}) {
+  const select = useViewer((s) => s.select)
+  const node = lookups.node(id)
+  if (!node) return null
+  const path = lookups.ancestors(id).toReversed()
+  const facts = [
+    node.kind,
+    `ATA ${node.ata}`,
+    node.zone && `zone ${node.zone}`,
+    node.status !== 'reviewed' && `research ${node.status}`,
+  ].filter(Boolean)
+
+  return (
+    <>
+      <nav aria-label="Location in the hierarchy">
+        <ol className="info-path">
+          <li>
+            <button type="button" onClick={() => select(null)}>
+              {lookups.bundle.aircraft.variant}
+            </button>
+          </li>
+          {path.map((ancestor) => (
+            <li key={ancestor.id}>
+              <button type="button" onClick={() => select(ancestor.id)}>
+                {ancestor.name}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <h2>{node.name}</h2>
+      <p className="info-facts">{facts.join(' · ')}</p>
+      <EvidenceLine evidence={node} lookups={lookups} />
+      {node.aliases.length > 0 && (
+        <p className="info-aliases">Also called {node.aliases.join(', ')}.</p>
+      )}
+      <h3>Description</h3>
+      <p className={node.description ? undefined : 'info-missing'}>
+        {node.description ?? 'No description recorded yet.'}
+      </p>
+      <h3>Function</h3>
+      <p className={node.function ? undefined : 'info-missing'}>
+        {node.function ?? 'No function recorded yet.'}
+      </p>
+      <Specifications specs={node.specifications} lookups={lookups} />
+    </>
+  )
+}
+
+function Specifications({
+  specs,
+  lookups,
+}: {
+  specs: readonly Specification[]
+  lookups: AircraftLookups
+}) {
+  return (
+    <>
+      <h3>Specifications</h3>
+      {specs.length === 0 ? (
+        <p className="info-missing">No specifications recorded yet.</p>
+      ) : (
+        <ul className="info-specs">
+          {specs.map((spec) => (
+            <li key={spec.key}>
+              <div className="info-spec-head">
+                <span>{spec.label}</span>
+                <strong>{formatValue(spec)}</strong>
+              </div>
+              {spec.condition && (
+                <p className="info-spec-condition">{spec.condition}</p>
+              )}
+              {spec.notes && <p className="info-spec-notes">{spec.notes}</p>}
+              <EvidenceLine evidence={spec} lookups={lookups} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+/** The confidence badge, an estimate's basis, and the citations. */
+function EvidenceLine({
+  evidence,
+  lookups,
+}: {
+  evidence: Evidence
+  lookups: AircraftLookups
+}) {
+  const { label, meaning } = confidenceText(evidence.confidence)
+  const level = evidence.confidence ?? 'none'
+  return (
+    <div className="info-evidence">
+      <span className={`confidence confidence--${level}`} title={meaning}>
+        <span className="visually-hidden">Confidence: </span>
+        {label}
+      </span>
+      {evidence.basis && (
+        <p className="info-basis">
+          <span>Basis of estimate:</span> {evidence.basis}
+        </p>
+      )}
+      {evidence.citations.length > 0 && (
+        <ul className="info-citations" aria-label="Sources">
+          {evidence.citations.map((citation, i) => (
+            <CitationItem key={i} citation={citation} lookups={lookups} />
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function CitationItem({
+  citation,
+  lookups,
+}: {
+  citation: Citation
+  lookups: AircraftLookups
+}) {
+  // The validator rejects unknown sources; show the raw ID if one slips by.
+  const source = lookups.source(citation.source)
+  const title = source?.title ?? citation.source
+  return (
+    <li>
+      {source?.url ? (
+        <a href={source.url} target="_blank" rel="noreferrer">
+          {title}
+        </a>
+      ) : (
+        <span>{title}</span>
+      )}
+      {citation.locator && <>, {citation.locator}</>}
+      {citation.note && (
+        <span className="info-citation-note"> ({citation.note})</span>
+      )}
+    </li>
+  )
+}
