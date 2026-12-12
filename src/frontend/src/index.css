@@ -96,3 +96,89 @@ body,
 .viewer-unavailable p {
   margin: 0.4rem 0;
 }
+
+.app-main {
+  display: grid;
+  grid-template-columns: minmax(14rem, 20rem) 1fr;
+  min-height: 0;
+}
+
+.sidebar {
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  padding: 0.5rem 0.25rem 1rem 0.5rem;
+}
+
+.hierarchy h2 {
+  margin: 0.25rem 0.5rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hierarchy ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hierarchy ul ul {
+  padding-left: 1rem;
+}
+
+.hierarchy-row {
+  display: flex;
+  align-items: center;
+}
+
+.hierarchy-toggle {
+  flex: none;
+  width: 1.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.hierarchy-node {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hierarchy-node:hover,
+.hierarchy-node:focus-visible {
+  background: #e6ebf3;
+}
+
+.hierarchy-node[aria-current='true'] {
+  background: #d6e4fb;
+  color: #0b3d91;
+}
+
+.hierarchy-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hierarchy-ata {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
