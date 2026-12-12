@@ -4,6 +4,7 @@ import { Suspense, useRef, useState } from 'react'
 import { CLICK_SLOP } from '../model/pick.ts'
 import { useViewer } from '../state/store.ts'
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx'
+import { ViewPresets } from '../ui/ViewPresets.tsx'
 import { AircraftModel } from './AircraftModel.tsx'
 
 /**
@@ -109,7 +110,10 @@ function Scene() {
           Could not load the 3D model. The aircraft data is still available.
         </p>
       ) : (
-        <ModelProgress />
+        <>
+          <ModelProgress />
+          {aircraftId && <ViewPresets />}
+        </>
       )}
     </>
   )

@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { existsSync, readFileSync } from 'node:fs'
 import {
-  Box3,
   BufferGeometry,
   Float32BufferAttribute,
   Group,
@@ -14,12 +13,7 @@ import { buildLookups } from '../data/lookups.ts'
 import { applyOptions, defaultSelection } from '../data/options.ts'
 import type { AircraftBundle } from '../data/schema.ts'
 import { gltfName } from './nodeId.ts'
-import {
-  applyNodeVisibility,
-  modelUrl,
-  overviewOf,
-  visibleBounds,
-} from './scene.ts'
+import { applyNodeVisibility, modelUrl, visibleBounds } from './scene.ts'
 import { loadGlb, repoPath } from './test-glb.ts'
 
 const glbPath = repoPath('assets/3d-models/a330-200f/a330-200f.glb')
@@ -28,36 +22,6 @@ const bundlePath = repoPath('data/dist/a330-200f.json')
 describe('modelUrl', () => {
   it('points at the copied model under the base URL', () => {
     expect(modelUrl('a330-200f')).toBe('/models/a330-200f.glb')
-  })
-})
-
-describe('overviewOf', () => {
-  const box = new Box3(new Vector3(-30, 0, -60), new Vector3(30, 17, 0))
-
-  it('looks at the centre from the front left, above', () => {
-    const view = overviewOf(box, 40)
-    expect(view.target.toArray()).toEqual([0, 8.5, -30])
-    const offset = view.position.clone().sub(view.target)
-    expect(offset.x).toBeGreaterThan(0) // +X is the aircraft's left
-    expect(offset.y).toBeGreaterThan(0)
-    expect(offset.z).toBeGreaterThan(0) // +Z is toward the nose
-  })
-
-  it('stands back in proportion to the size and the field of view', () => {
-    const near = overviewOf(box, 40).position.length()
-    const wider = overviewOf(box, 60).position.length()
-    const bigger = new Box3(
-      box.min.clone().multiplyScalar(2),
-      box.max.clone().multiplyScalar(2),
-    )
-    const radius = box.getSize(new Vector3()).length() / 2
-    const distance = (view: { position: Vector3; target: Vector3 }) =>
-      view.position.distanceTo(view.target)
-    expect(distance(overviewOf(box, 40))).toBeGreaterThan(radius)
-    expect(distance(overviewOf(bigger, 40))).toBeCloseTo(
-      2 * distance(overviewOf(box, 40)),
-    )
-    expect(wider).toBeLessThan(near)
   })
 })
 
