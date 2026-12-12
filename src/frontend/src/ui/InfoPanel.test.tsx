@@ -1,0 +1,176 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { buildLookups } from '../data/lookups.ts'
+import { applyOptions } from '../data/options.ts'
+import type { AircraftBundle } from '../data/schema.ts'
+import { makeBundle, makeNode } from '../data/test-fixtures.ts'
+import { viewerStore } from '../state/store.ts'
+import { InfoPanel } from './InfoPanel.tsx'
+
+const initial = viewerStore.getState()
+afterEach(() => viewerStore.setState(initial, true))
+
+function bundleWithDetails(): AircraftBundle {
+  const bundle = makeBundle()
+  bundle.sources[0] = { ...bundle.sources[0], url: 'https://example.test/ac' }
+  bundle.aircraft.summary = 'A test aircraft.'
+  bundle.aircraft.specifications = [
+    {
+      confidence: 'manufacturer',
+      citations: [{ source: 'test-source', locator: 'p. 7', note: null }],
+      basis: null,
+      key: 'overall-length',
+      when: {},
+      label: 'Overall length',
+      value: 58.82,
+      unit: 'm',
+      condition: null,
+      notes: null,
+    },
+  ]
+  bundle.nodes[1] = makeNode(
+    'test-plane.nose-gear',
+    'test-plane.landing-gear',
+    {
+      name: 'Nose gear',
+      description: 'Gear under the nose.',
+      function: 'Steers on the ground.',
+      zone: '711',
+      specifications: [
+        {
+          confidence: 'manufacturer',
+          citations: [
+            { source: 'test-source', locator: '§7-2-0 p. 5', note: 'Table.' },
+          ],
+          basis: null,
+          key: 'tire-size',
+          when: {},
+          label: 'Tyre size',
+          value: '1050x395R16',
+          unit: null,
+          condition: 'standard tyres',
+          notes: null,
+        },
+        {
+          confidence: 'estimated',
+          citations: [],
+          basis: 'Scaled from the side view.',
+          key: 'leg-length',
+          when: {},
+          label: 'Leg length',
+          value: 2.4,
+          unit: 'm',
+          condition: null,
+          notes: null,
+        },
+      ],
+    },
+  )
+  bundle.nodes[0] = { ...bundle.nodes[0], name: 'Landing gear' }
+  bundle.nodes.push(
+    makeNode('test-plane.planned-part', 'test-plane.landing-gear', {
+      confidence: null,
+      citations: [],
+      status: 'planned',
+    }),
+  )
+  return bundle
+}
+
+function setReady(selectedId: string | null) {
+  const bundle = bundleWithDetails()
+  const options = { engine: 'alpha' }
+  act(() =>
+    viewerStore.setState({
+      status: 'ready',
+      bundle,
+      options,
+      lookups: buildLookups(applyOptions(bundle, options)),
+      selectedId,
+    }),
+  )
+}
+
+const panel = () => screen.getByRole('region', { name: 'Details' })
+
+describe('InfoPanel', () => {
+  it('renders nothing before the data is loaded', () => {
+    const { container } = render(<InfoPanel />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows the aircraft and its specifications with nothing selected', () => {
+    render(<InfoPanel />)
+    setReady(null)
+    expect(
+      within(panel()).getByRole('heading', { name: 'Test Plane' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('A test aircraft.')).toBeInTheDocument()
+    expect(screen.getByText('Overall length')).toBeInTheDocument()
+    expect(screen.getByText('58.82 m')).toBeInTheDocument()
+  })
+
+  it('shows the selected node: name, facts, description and function', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.nose-gear')
+    expect(
+      screen.getByRole('heading', { name: 'Nose gear' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('assembly · ATA 32 · zone 711 · research draft'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Gear under the nose.')).toBeInTheDocument()
+    expect(screen.getByText('Steers on the ground.')).toBeInTheDocument()
+  })
+
+  it('shows a specification with its condition and citation', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.nose-gear')
+    const spec = screen.getByText('Tyre size').closest('li')!
+    expect(within(spec).getByText('1050x395R16')).toBeInTheDocument()
+    expect(within(spec).getByText('standard tyres')).toBeInTheDocument()
+    expect(within(spec).getByText(/Manufacturer/)).toBeInTheDocument()
+    const link = within(spec).getByRole('link', { name: 'Test source' })
+    expect(link).toHaveAttribute('href', 'https://example.test/ac')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(within(spec).getByText(/§7-2-0 p\. 5/)).toBeInTheDocument()
+    expect(within(spec).getByText('(Table.)')).toBeInTheDocument()
+  })
+
+  it('marks an estimate clearly and shows its basis', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.nose-gear')
+    const spec = screen.getByText('Leg length').closest('li')!
+    const badge = within(spec).getByText('Estimated')
+    expect(badge).toHaveClass('confidence--estimated')
+    expect(badge).toHaveTextContent('Confidence: Estimated')
+    expect(
+      within(spec).getByText('Scaled from the side view.'),
+    ).toBeInTheDocument()
+  })
+
+  it('says when a node has no evidence or details yet', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.planned-part')
+    expect(screen.getByText('Not yet sourced')).toBeInTheDocument()
+    expect(screen.getByText('No description recorded yet.')).toBeInTheDocument()
+    expect(
+      screen.getByText('No specifications recorded yet.'),
+    ).toBeInTheDocument()
+  })
+
+  it('selects an ancestor, or the aircraft, from the path', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.nose-gear')
+    const path = screen.getByRole('navigation', {
+      name: 'Location in the hierarchy',
+    })
+    fireEvent.click(within(path).getByRole('button', { name: 'Landing gear' }))
+    expect(viewerStore.getState().selectedId).toBe('test-plane.landing-gear')
+    fireEvent.click(within(path).getByRole('button', { name: 'T-1' }))
+    expect(viewerStore.getState().selectedId).toBeNull()
+    expect(
+      screen.getByRole('heading', { name: 'Test Plane' }),
+    ).toBeInTheDocument()
+  })
+})
