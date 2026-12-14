@@ -2,8 +2,8 @@
 
 Reads ``assets/3d-models/<aircraft-id>/geometry.yaml`` and the research data,
 and writes ``layout.json`` next to it: one object per ``geometry: mesh`` node,
-named with the node's ID, holding simple shapes (boxes, cylinders, flat
-panels and smooth lofts, see ``shapes.py``) in the ADR 0005 frame. The Blender script
+named with the node's ID, holding simple shapes (boxes, cylinders, smooth
+lofts and aerofoil surfaces, see ``shapes.py``) in the ADR 0005 frame. The Blender script
 (``assets/3d-models/build_placeholder.py``) turns the layout into the GLB.
 
 Keeping the placement here, in plain Python, means it is tested without
@@ -123,8 +123,8 @@ def _profile_problems(profile: object) -> list[str]:
     columns, rows = profile.get("columns"), profile.get("rows")
     if not isinstance(columns, list) or len(columns) < 2:
         return [*out, "needs at least two columns"]
-    if not isinstance(rows, list) or len(rows) < 2:
-        return [*out, "needs at least two rows"]
+    if not isinstance(rows, list) or not rows:
+        return [*out, "needs at least one row"]
     if not all(isinstance(r, list) and len(r) == len(columns) and all(map(_is_number, r))
                for r in rows):
         return [*out, f"every row needs {len(columns)} numbers"]
@@ -235,7 +235,16 @@ class Inputs:
             p = self.geometry.profiles[key]
         except KeyError:
             raise LayoutError(f"geometry.yaml has no profile '{key}'", self.geometry.file) from None
+        if len(p["rows"]) < 2:
+            raise LayoutError(f"profile '{key}' needs at least two rows", self.geometry.file)
         return Profile([[float(v) for v in row] for row in p["rows"]])
+
+    def panels(self, key: str) -> list[list[float]]:
+        """A profile whose rows are separate panels, not points on a curve."""
+        try:
+            return self.geometry.profiles[key]["rows"]
+        except KeyError:
+            raise LayoutError(f"geometry.yaml has no profile '{key}'", self.geometry.file) from None
 
     def dim(self, key: str) -> Any:
         try:
@@ -297,45 +306,6 @@ def _lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
 
 
-def _lerp3(a: Vec, b: Vec, t: float) -> Vec:
-    return [_lerp(a[i], b[i], t) for i in range(3)]
-
-
-@dataclass
-class Panel:
-    """A flat surface from four corners: root LE, root TE, tip TE, tip LE."""
-
-    corners: list[Vec]
-    thickness: tuple[float, float]
-    normal: str
-
-    def point(self, span: float, chord: float) -> Vec:
-        root = _lerp3(self.corners[0], self.corners[1], chord)
-        tip = _lerp3(self.corners[3], self.corners[2], chord)
-        return _lerp3(root, tip, span)
-
-    def thickness_at(self, span: float) -> float:
-        return _lerp(self.thickness[0], self.thickness[1], span)
-
-    def shape(self) -> dict:
-        return self.patch((0.0, 1.0), (0.0, 1.0))
-
-    def patch(self, span: list[float] | tuple[float, float], chord: list[float] | tuple[float, float],
-              extra: float = 0.0) -> dict:
-        """A part of the panel; ``extra`` thickens it so it stands proud of the surface."""
-        s0, s1 = span
-        c0, c1 = chord
-        return {
-            "type": "slab",
-            "corners": [self.point(s0, c0), self.point(s0, c1), self.point(s1, c1), self.point(s1, c0)],
-            "thickness": [self.thickness_at(s0) + extra, self.thickness_at(s1) + extra],
-            "normal": self.normal,
-        }
-
-    def mirrored(self) -> Panel:
-        return Panel([[-c[0], c[1], c[2]] for c in self.corners], self.thickness, self.normal)
-
-
 def _box(center: Vec, size: Vec) -> dict:
     _check(all(s > 0 for s in size), f"box with non-positive size {size}")
     return {"type": "box", "center": center, "size": size}
@@ -352,12 +322,12 @@ def _loft(sections: list[Vec], segments: int, exponent: float = 2, x: float = 0.
 
 
 @dataclass
-class Wing:
-    """The left wing: straight lines between stations across the span.
+class Surface:
+    """A wing or tailplane's left half: straight lines between stations across the span.
 
     A station is ``[x, leading edge, trailing edge, height, thickness]``, with the
     edges in metres from the nose. Panels are cut at the same stations, so they
-    lie exactly on the wing.
+    lie exactly on the surface.
     """
 
     stations: list[list[float]]
@@ -366,7 +336,7 @@ class Wing:
     def at(self, x: float) -> list[float]:
         """Leading edge, trailing edge, height and thickness at ``x``."""
         xs = [s[0] for s in self.stations]
-        _check(xs[0] <= x <= xs[-1], f"x = {x} is not on the wing")
+        _check(xs[0] <= x <= xs[-1], f"{x} is outside the surface")
         i = min(bisect.bisect_right(xs, x) - 1, len(xs) - 2)
         a, b = self.stations[i], self.stations[i + 1]
         t = (x - a[0]) / (b[0] - a[0])
@@ -389,10 +359,10 @@ class Wing:
     def panel(self, side: str, span: tuple[float, float], front: tuple[float, float] | None,
               rear: tuple[float, float] | None, gap: float, proud: float,
               upper_only: bool = False) -> dict:
-        """A panel on the wing between two span positions.
+        """A panel on the surface between two span positions.
 
         ``front`` and ``rear`` are its edges at the two ends, in metres from the
-        nose; None means the wing's own edge. ``gap`` is left around it so that
+        nose; None means the surface's own edge. ``gap`` is left around it so that
         neighbouring panels can be told apart.
         """
         x0, x1 = span[0] + gap, span[1] - gap
@@ -403,9 +373,19 @@ class Wing:
             u = (x - span[0]) / (span[1] - span[0])
             c0 = (_lerp(*front, u) + gap - le) / (te - le) if front else 0
             c1 = (_lerp(*rear, u) - gap - le) / (te - le) if rear else 1
-            _check(0 <= c0 < c1 <= 1, f"a panel edge at x = {x:.2f} is off the wing")
+            _check(0 <= c0 < c1 <= 1, f"a panel edge at {x:.2f} is off the surface")
             sections.append([x, le, te, y, t, c0, c1])
         return self._shape(side, sections, proud=proud, upperOnly=upper_only)
+
+
+class Fin(Surface):
+    """A surface standing on the centreline. Its stations' first value is a height
+    above the ground, and the fourth is not used."""
+
+    def _shape(self, side: str, sections: list, **extra: Any) -> dict:
+        return {"type": "foil", "normal": [1, 0, 0], "chordwise": self.chordwise, **extra,
+                "sections": [[[0, y, -le], [0, y, -te], t, c0, c1]
+                             for y, le, te, _, t, c0, c1 in sections]}
 
 
 def _part(name: str, shape: dict) -> dict:
@@ -522,7 +502,7 @@ def twin_jet(g: Inputs) -> list[dict]:
            "wing-planform does not end at the sourced wing tip")
     _check(math.isclose(y_tip, g.dim("wing-tip-height")),
            "wing-front-view does not end at wing-tip-height")
-    wing = Wing([[x, *planform.linear(x), *front_view.at(x)]
+    wing = Surface([[x, *planform.linear(x), *front_view.at(x)]
                  for x in sorted({*planform.x, *front_view.x})], int(g.prop("wing-chordwise")))
 
     # Winglets: canted out from just inside the tip to the full span and height.
@@ -568,7 +548,7 @@ def twin_jet(g: Inputs) -> list[dict]:
     for name in ("slats", "spoilers", "flaps", "ailerons"):
         parts = []
         for side in sides:
-            for i, (x0, x1, *edges) in enumerate(g.profile(f"{name}-panels").rows, 1):
+            for i, (x0, x1, *edges) in enumerate(g.panels(f"{name}-panels"), 1):
                 first, second = tuple(edges[:2]), tuple(edges[2:]) or None
                 front, rear = (None, first) if name == "slats" else (first, second)
                 parts.append(_part(f"{side}-{i}", wing.panel(
@@ -648,48 +628,48 @@ def twin_jet(g: Inputs) -> list[dict]:
     _check(math.isclose(track + axle + mw_w, g.spec(a, "main-gear-outer-width"), abs_tol=0.02),
            "main-gear-outer-width does not match track + axle-wheel-spacing + main-tyre-width")
 
-    # Horizontal stabilizer and elevators, at the tail cone's centre height.
-    hs_semi = g.spec(f"{a}.horizontal-stabilizer", "span") / 2
-    hs_root_le = -g.dim("tailplane-root-le-from-nose")
-    hs_root_te = hs_root_le - g.prop("tailplane-root-chord")
-    hs_tip_le, hs_tip_te = -g.dim("tailplane-tip-le-from-nose"), -g.dim("tailplane-tip-te-from-nose")
-    y_hs = section(hs_root_le)[0]
-    hs = Panel(
-        [[0, y_hs, hs_root_le], [0, y_hs, hs_root_te], [hs_semi, y_hs, hs_tip_te],
-         [hs_semi, y_hs, hs_tip_le]],
-        (g.prop("tailplane-thickness-root"), g.prop("tailplane-thickness-tip")), "y",
-    )
-    tailplanes = {"left": hs, "right": hs.mirrored()}
-    obj.append(_obj(f"{a}.horizontal-stabilizer", [0, y_hs, hs_root_le], "structure",
-                    [_part(side, p.shape()) for side, p in tailplanes.items()]))
-    overlay = g.prop("surface-overlay-thickness")
-    obj.append(_obj(f"{a}.elevators", [0, y_hs, hs_root_te], "control", [
-        _part(side, p.patch(g.prop("elevators-span"), g.prop("elevators-chord"), overlay))
-        for side, p in tailplanes.items()
+    # Horizontal stabilizer and elevators.
+    hs_outline = g.profile("tailplane-outline")  # leading, trailing, height, thickness
+    _, hs_tip_te, hs_tip_y, _ = (c[-1] for c in hs_outline.columns)
+    _check(math.isclose(hs_outline.x[-1], g.spec(f"{a}.horizontal-stabilizer", "span") / 2)
+           and math.isclose(hs_tip_te, g.dim("tailplane-tip-te-from-nose"))
+           and math.isclose(hs_tip_y, g.dim("tailplane-tip-height")),
+           "tailplane-outline does not end at the sourced span, trailing edge and height")
+    chordwise = int(g.prop("tail-chordwise"))
+    tailplane = Surface(hs_outline.rows, chordwise)
+    hs_le, _, hs_y, _ = tailplane.at(hs_outline.x[0])
+    obj.append(_obj(f"{a}.horizontal-stabilizer", [0, hs_y, -hs_le], "structure",
+                    [_part(side, tailplane.shape(side)) for side in sides]))
+    elevators = g.panels("elevators-panels")
+    obj.append(_obj(f"{a}.elevators", [0, hs_y, -elevators[0][2]], "control", [
+        _part(f"{side}-{i}", tailplane.panel(side, (x0, x1), (f0, f1), None, gap, proud))
+        for side in sides for i, (x0, x1, f0, f1) in enumerate(elevators, 1)
     ]))
 
-    # Vertical stabilizer and rudder, standing on the level crown.
-    fin_root_le = -g.dim("fin-root-le-from-nose")
-    fin_root_te = fin_root_le - g.dim("fin-root-chord")
-    fin_tip_le = fin_root_le - g.dim("fin-tip-le-aft-of-root-le")
-    fin_tip_te = fin_tip_le - g.dim("fin-tip-chord")
-    fin_top = crown + g.spec(f"{a}.vertical-stabilizer", "height-above-fuselage")
+    # Vertical stabilizer and rudder. The outline starts a little below the crown,
+    # which drops slightly towards the tail.
+    fin_outline = g.profile("fin-outline")  # leading, trailing, thickness, by height
+    fin_tip_le, fin_tip_te, _ = (c[-1] for c in fin_outline.columns)
+    fin_root_le = g.dim("fin-root-le-from-nose")
+    fin_height = g.spec(f"{a}.vertical-stabilizer", "height-above-fuselage")
+    fin_top = crown + fin_height
     _check(abs(fin_top - g.spec(a, "overall-height")) <= 0.3,
            f"fin tip at {fin_top:.2f} m is more than 0.3 m from overall-height: "
            "check the crown heights")
-    _check(math.isclose(-fin_tip_te, g.spec(a, "overall-length"), abs_tol=0.02),
+    _check(math.isclose(fin_tip_te, g.spec(a, "overall-length"), abs_tol=0.02),
            "the fin tip trailing edge does not end at overall-length")
-    fin = Panel(
-        [[0, crown, fin_root_le], [0, crown, fin_root_te], [0, fin_top, fin_tip_te],
-         [0, fin_top, fin_tip_le]],
-        (g.prop("fin-thickness-root"), g.prop("fin-thickness-tip")), "x",
-    )
-    # Extended a little below the crown, which drops slightly towards the tail.
-    obj.append(_obj(f"{a}.vertical-stabilizer", [0, crown, fin_root_le], "structure",
-                    [_part("fin", fin.patch((-0.03, 1.0), (0.0, 1.0)))]))
-    rudder_span, rudder_chord = g.prop("rudder-span"), g.prop("rudder-chord")
-    obj.append(_obj(f"{a}.rudder", fin.point(rudder_span[0], rudder_chord[0]), "control",
-                    [_part("surface", fin.patch(rudder_span, rudder_chord, overlay))]))
+    _check(math.isclose(fin_outline.x[-1], fin_height)
+           and math.isclose(fin_tip_le, fin_root_le + g.dim("fin-tip-le-aft-of-root-le"))
+           and math.isclose(fin_tip_te - fin_tip_le, g.dim("fin-tip-chord"))
+           and math.isclose(fin_outline.linear(0)[1], fin_root_le + g.dim("fin-root-chord")),
+           "fin-outline does not match the sourced fin dimensions")
+    fin = Fin([[crown + h, le, te, 0, t] for h, le, te, t in fin_outline.rows], chordwise)
+    obj.append(_obj(f"{a}.vertical-stabilizer", [0, crown, -fin_root_le], "structure",
+                    [_part("fin", fin.shape("left"))]))
+    (h0, h1, f0, f1), = g.panels("rudder-panels")
+    obj.append(_obj(f"{a}.rudder", [0, crown + h0, -f0], "control", [
+        _part("surface", fin.panel("left", (crown + h0, crown + h1), (f0, f1), None, gap, proud)),
+    ]))
 
     # Cargo doors: flat panels on the fuselage side.
     door_t = g.prop("door-thickness")

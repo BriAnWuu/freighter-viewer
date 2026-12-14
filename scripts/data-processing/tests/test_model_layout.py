@@ -25,13 +25,6 @@ SHAPES = {
                 "startRadius": 1, "endRadius": 0.5, "segments": 12},
     "wheel": {"type": "frustum", "start": [-0.2, 0.5, 0], "end": [0.2, 0.5, 0],
               "startRadius": 0.5, "endRadius": 0.5, "segments": 8},
-    "slab": {"type": "slab", "corners": [[1, 0, 0], [1, 0, -4], [6, 0.5, -5], [6, 0.5, -3]],
-             "thickness": [0.4, 0.1], "normal": "y"},
-    "mirrored slab": {"type": "slab", "corners": [[-1, 0, 0], [-1, 0, -4], [-6, 0.5, -5],
-                                                  [-6, 0.5, -3]],
-                      "thickness": [0.4, 0.1], "normal": "y"},
-    "fin": {"type": "slab", "corners": [[0, 8, -47], [0, 8, -56], [0, 17, -59], [0, 17, -55]],
-            "thickness": [0.9, 0.3], "normal": "x"},
     "loft": {"type": "loft", "segments": 16, "exponent": 2,
              "sections": [[0, 3, 1, 1, 1], [-2, 3, 2, 2, 1.5], [-5, 3, 1.5, 1, 1]]},
     "pointed loft": {"type": "loft", "segments": 16, "exponent": 2.6,
@@ -231,6 +224,30 @@ def test_winglets_rise_from_the_wing_tip_to_their_sourced_height(inputs, layout:
         assert lo[1] < dimensions["wing-tip-height"]["value"]  # set into the tip
 
 
+def test_tailplane_reaches_its_sourced_span_and_height(inputs, layout: dict) -> None:
+    geometry, bundle, _ = inputs
+    lo, hi = _bounds(layout, f"{AIRCRAFT}.horizontal-stabilizer")
+    assert hi[0] - lo[0] == pytest.approx(_spec(bundle, f"{AIRCRAFT}.horizontal-stabilizer", "span"))
+    assert hi[1] == pytest.approx(geometry.dimensions["tailplane-tip-height"]["value"], abs=0.05)
+
+
+def test_tailplane_leading_edge_matches_the_sourced_corner(inputs) -> None:
+    # The drawing dimensions the corner the straight edges would make; the real tip is rounded.
+    geometry = inputs[0]
+    (x0, le0, *_), (x1, le1, *_) = geometry.profiles["tailplane-outline"]["rows"][:2]
+    at = lambda x: le0 + (le1 - le0) * (x - x0) / (x1 - x0)  # noqa: E731
+    dimensions = geometry.dimensions
+    assert at(0) == pytest.approx(dimensions["tailplane-root-le-from-nose"]["value"], abs=0.02)
+    assert at(9.4) == pytest.approx(dimensions["tailplane-tip-le-from-nose"]["value"], abs=0.02)
+
+
+def test_fin_stands_on_the_fuselage(layout: dict) -> None:
+    # It starts below the crown, and the dorsal fillet reaches ahead of the fin proper.
+    lo, hi = _bounds(layout, f"{AIRCRAFT}.vertical-stabilizer")
+    assert lo[1] < _bounds(layout, f"{AIRCRAFT}.fuselage", "body")[1][1]
+    assert hi[2] > -47.09
+
+
 def test_wing_root_chord_matches_the_sourced_one(inputs) -> None:
     # The fillet hides the root leading edge, so extend the straight part of the
     # leading edge to the fuselage side, as the drawing's dimension does.
@@ -252,8 +269,9 @@ def test_wing_has_the_drawn_panels(layout: dict) -> None:
                                        for i in range(1, count + 1))
 
 
-def test_the_wing_is_symmetric(layout: dict) -> None:
-    for node in ("wings", "slats", "spoilers", "flaps", "ailerons"):
+def test_lifting_surfaces_are_symmetric(layout: dict) -> None:
+    for node in ("wings", "slats", "spoilers", "flaps", "ailerons",
+                 "horizontal-stabilizer", "elevators", "vertical-stabilizer", "rudder"):
         lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}")
         assert lo[0] == pytest.approx(-hi[0])
 
@@ -267,6 +285,8 @@ def test_outline_must_match_the_sourced_dimensions(inputs) -> None:
         ("nose-gear-fairing-ground-clearance", 1.5, "does not reach nose-gear-fairing"),
         ("wing-tip-le-from-nose", 35.0, "does not end at the sourced wing tip"),
         ("wing-tip-height", 7.0, "does not end at wing-tip-height"),
+        ("tailplane-tip-height", 7.0, "tailplane-outline does not end at"),
+        ("fin-root-chord", 9.5, "fin-outline does not match"),
     ):
         changed = copy.deepcopy(geometry)
         changed.dimensions[key]["value"] = value
@@ -319,7 +339,7 @@ def test_layout_records_its_inputs(layout: dict) -> None:
     assert used["specifications"][f"{AIRCRAFT}#overall-length"] == 58.82
     assert used["dimensions"]["fuselage-height"]["confidence"] == "manufacturer"
     assert used["dimensions"]["fuselage-width"]["confidence"] == "estimated"
-    assert "elevators-span" in used["proportions"]
+    assert "gear-leg-width" in used["proportions"]
 
 
 def test_missing_mesh_object_is_an_error(inputs) -> None:
@@ -349,7 +369,7 @@ def test_inconsistent_data_is_caught(inputs) -> None:
 def test_fin_must_end_at_the_overall_length(inputs) -> None:
     geometry, bundle, _ = inputs
     changed = copy.deepcopy(geometry)
-    changed.dimensions["fin-tip-chord"]["value"] = 4.0
+    changed.profiles["fin-outline"]["rows"][-1][2] = 59.5
     with pytest.raises(LayoutError, match="does not end at overall-length"):
         make_layout(changed, bundle)
 
@@ -388,8 +408,8 @@ def test_repository_geometry_is_valid(tmp_path: Path, inputs) -> None:
      "dimension 'fuselage-height': confidence must be one of"),
     (lambda r: r.update(extra=1), "unknown top-level key 'extra'"),
     (lambda r: r.update(layout="quad-jet"), "layout 'quad-jet' is not one of"),
-    (lambda r: r["proportions"].update({"rudder-span": "most"}),
-     "proportion 'rudder-span' must be a number or a [from, to] pair"),
+    (lambda r: r["proportions"].update({"gear-leg-width": "most"}),
+     "proportion 'gear-leg-width' must be a number or a [from, to] pair"),
     (lambda r: r["profiles"]["fuselage-outline"].pop("basis"),
      "profile 'fuselage-outline': needs a basis"),
     (lambda r: r["profiles"]["fuselage-outline"]["rows"][3].pop(),

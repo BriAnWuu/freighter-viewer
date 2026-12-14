@@ -52,8 +52,8 @@ and commit `layout.json` and the GLB together.
 - Blender's glTF importer cannot open meshopt-compressed files. To look at the
   model in Blender, use `--blend`.
 - The fuselage and its fairings are smooth lofts through the outlines in
-  `profiles`. The wings have a generic aerofoil section (the AC gives none), and
-  their slats, spoilers, flaps and ailerons have the panel count of the AC's plan
-  view; the panels lie on the wing, which is not cut out under them. The tail,
-  engines, landing gear and doors are still simple shapes. Phase 1 step 7 refines
-  them one group at a time.
+  `profiles`. The wings and tail have a generic aerofoil section (the AC gives
+  none), and their control surfaces have the panels drawn in the AC's views; the
+  panels lie on the surface, which is not cut out under them. The engines, landing
+  gear and doors are still simple shapes. Phase 1 step 7 refines them one group at
+  a time.
