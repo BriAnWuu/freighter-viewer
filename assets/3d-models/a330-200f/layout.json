@@ -30,6 +30,14 @@
         "value": 39.03,
         "confidence": "manufacturer"
       },
+      "aft-cargo-door-height": {
+        "value": 1.68,
+        "confidence": "manufacturer"
+      },
+      "aft-cargo-door-sill-height": {
+        "value": 3.15,
+        "confidence": "manufacturer"
+      },
       "aft-cargo-door-width": {
         "value": 2.72,
         "confidence": "manufacturer"
@@ -39,15 +47,23 @@
         "confidence": "manufacturer"
       },
       "bulk-cargo-door-height": {
-        "value": 0.95,
-        "confidence": "estimated"
+        "value": 1.07,
+        "confidence": "manufacturer"
+      },
+      "bulk-cargo-door-sill-height": {
+        "value": 3.25,
+        "confidence": "manufacturer"
       },
       "bulk-cargo-door-width": {
         "value": 0.95,
-        "confidence": "estimated"
+        "confidence": "manufacturer"
       },
       "engine-centreline-spacing": {
         "value": 18.74,
+        "confidence": "manufacturer"
+      },
+      "fin-root-chord": {
+        "value": 8.58,
         "confidence": "manufacturer"
       },
       "fin-root-le-from-nose": {
@@ -62,13 +78,21 @@
         "value": 8.63,
         "confidence": "manufacturer"
       },
+      "fuselage-crown-height-aft": {
+        "value": 8.06,
+        "confidence": "manufacturer"
+      },
+      "fuselage-crown-height-fwd": {
+        "value": 7.87,
+        "confidence": "manufacturer"
+      },
       "fuselage-height": {
         "value": 5.64,
         "confidence": "manufacturer"
       },
-      "fuselage-keel-height": {
-        "value": 2.51,
-        "confidence": "estimated"
+      "fuselage-length": {
+        "value": 57.51,
+        "confidence": "manufacturer"
       },
       "fuselage-width": {
         "value": 5.64,
@@ -78,6 +102,14 @@
         "value": 9.53,
         "confidence": "manufacturer"
       },
+      "fwd-cargo-door-height": {
+        "value": 1.7,
+        "confidence": "manufacturer"
+      },
+      "fwd-cargo-door-sill-height": {
+        "value": 2.93,
+        "confidence": "manufacturer"
+      },
       "fwd-cargo-door-width": {
         "value": 2.7,
         "confidence": "manufacturer"
@@ -85,10 +117,6 @@
       "lower-deck-cargo-doors-side": {
         "value": "right",
         "confidence": "manufacturer"
-      },
-      "lower-deck-door-height": {
-        "value": 1.7,
-        "confidence": "estimated"
       },
       "main-deck-cargo-door-centre-from-nose": {
         "value": 9.92,
@@ -114,13 +142,33 @@
         "value": 0.53,
         "confidence": "manufacturer"
       },
-      "nacelle-diameter": {
-        "value": 3.3,
-        "confidence": "estimated"
+      "nacelle-exhaust-diameter-pw4000": {
+        "value": 1.0,
+        "confidence": "manufacturer"
       },
-      "nacelle-length": {
-        "value": 7.2,
-        "confidence": "estimated"
+      "nacelle-exhaust-diameter-trent-700": {
+        "value": 1.89,
+        "confidence": "manufacturer"
+      },
+      "nacelle-height-pw4000": {
+        "value": 3.16,
+        "confidence": "manufacturer"
+      },
+      "nacelle-height-trent-700": {
+        "value": 3.2,
+        "confidence": "manufacturer"
+      },
+      "nacelle-length-pw4000": {
+        "value": 6.17,
+        "confidence": "manufacturer"
+      },
+      "nacelle-length-trent-700": {
+        "value": 7.32,
+        "confidence": "manufacturer"
+      },
+      "nose-gear-fairing-ground-clearance": {
+        "value": 2.06,
+        "confidence": "manufacturer"
       },
       "nose-tyre-diameter": {
         "value": 1.05,
@@ -142,10 +190,6 @@
         "value": 58.36,
         "confidence": "manufacturer"
       },
-      "wing-dihedral": {
-        "value": 5,
-        "confidence": "estimated"
-      },
       "wing-root-chord": {
         "value": 10.55,
         "confidence": "manufacturer"
@@ -157,6 +201,10 @@
       "wing-thickness-root": {
         "value": 1.2,
         "confidence": "estimated"
+      },
+      "wing-tip-height": {
+        "value": 7.46,
+        "confidence": "manufacturer"
       },
       "wing-tip-le-from-nose": {
         "value": 35.95,
@@ -186,7 +234,6 @@
         0.95
       ],
       "engine-plug-length": 1.5,
-      "fin-root-chord": 9.5,
       "fin-thickness-root": 0.9,
       "fin-thickness-tip": 0.3,
       "flaps-chord": [
@@ -201,12 +248,9 @@
       "fuselage-nose-tip-radius": 0.3,
       "fuselage-segments": 24,
       "fuselage-tail-end-radius": 0.6,
-      "fuselage-tailcone-length": 20.0,
+      "fuselage-tailcone-length": 17.5,
       "gear-leg-width": 0.3,
-      "lower-deck-door-sill-above-keel": 0.6,
-      "nacelle-exhaust-radius": 1.2,
       "nacelle-segments": 20,
-      "nose-gear-fairing-depth": 0.5,
       "nose-gear-fairing-length": 5.0,
       "nose-gear-fairing-width": 2.4,
       "pylon-width": 0.6,
@@ -260,12 +304,12 @@
             "type": "frustum",
             "start": [
               0,
-              5.33,
+              5.145,
               0
             ],
             "end": [
               0,
-              5.33,
+              5.145,
               -8.0
             ],
             "startRadius": 0.3,
@@ -279,13 +323,13 @@
             "type": "frustum",
             "start": [
               0,
-              5.33,
+              5.145,
               -8.0
             ],
             "end": [
               0,
-              5.33,
-              -38.82
+              5.145,
+              -40.01
             ],
             "startRadius": 2.82,
             "endRadius": 2.82,
@@ -298,13 +342,13 @@
             "type": "frustum",
             "start": [
               0,
-              5.33,
-              -38.82
+              5.145,
+              -40.01
             ],
             "end": [
               0,
-              7.55,
-              -58.7536
+              7.365,
+              -57.4342
             ],
             "startRadius": 2.82,
             "endRadius": 0.6,
@@ -318,7 +362,7 @@
       "parent": null,
       "origin": [
         0,
-        2.51,
+        2.325,
         -6.67
       ],
       "material": "gear",
@@ -329,12 +373,12 @@
             "type": "box",
             "center": [
               0,
-              1.5175,
+              1.425,
               -6.67
             ],
             "size": [
               0.3,
-              1.985,
+              1.8,
               0.3
             ]
           }
@@ -384,7 +428,7 @@
       "parent": "a330-200f.fuselage",
       "origin": [
         0,
-        2.51,
+        2.325,
         -6.67
       ],
       "material": "structure",
@@ -395,12 +439,12 @@
             "type": "box",
             "center": [
               0,
-              2.46,
+              2.3925,
               -6.67
             ],
             "size": [
               2.4,
-              0.9,
+              0.665,
               5.0
             ]
           }
@@ -412,7 +456,7 @@
       "parent": null,
       "origin": [
         0,
-        4.01,
+        3.825,
         -19.5
       ],
       "material": "structure",
@@ -424,22 +468,22 @@
             "corners": [
               [
                 2.82,
-                4.01,
+                3.825,
                 -19.5
               ],
               [
                 2.82,
-                4.01,
+                3.825,
                 -30.05
               ],
               [
                 30.15,
-                6.4011,
+                7.46,
                 -38.43
               ],
               [
                 30.15,
-                6.4011,
+                7.46,
                 -35.95
               ]
             ],
@@ -457,22 +501,22 @@
             "corners": [
               [
                 -2.82,
-                4.01,
+                3.825,
                 -19.5
               ],
               [
                 -2.82,
-                4.01,
+                3.825,
                 -30.05
               ],
               [
                 -30.15,
-                6.4011,
+                7.46,
                 -38.43
               ],
               [
                 -30.15,
-                6.4011,
+                7.46,
                 -35.95
               ]
             ],
@@ -490,7 +534,7 @@
       "parent": null,
       "origin": [
         0,
-        4.01,
+        3.825,
         -19.5
       ],
       "material": "control",
@@ -502,22 +546,22 @@
             "corners": [
               [
                 5.0064,
-                4.2013,
+                4.1158,
                 -20.816
               ],
               [
                 5.0064,
-                4.2013,
+                4.1158,
                 -21.8064
               ],
               [
                 29.6034,
-                6.3532,
+                7.3873,
                 -35.8851
               ],
               [
                 29.6034,
-                6.3532,
+                7.3873,
                 -35.621
               ]
             ],
@@ -535,22 +579,22 @@
             "corners": [
               [
                 -5.0064,
-                4.2013,
+                4.1158,
                 -20.816
               ],
               [
                 -5.0064,
-                4.2013,
+                4.1158,
                 -21.8064
               ],
               [
                 -29.6034,
-                6.3532,
+                7.3873,
                 -35.8851
               ],
               [
                 -29.6034,
-                6.3532,
+                7.3873,
                 -35.621
               ]
             ],
@@ -568,7 +612,7 @@
       "parent": null,
       "origin": [
         0,
-        4.01,
+        3.825,
         -19.5
       ],
       "material": "control",
@@ -580,22 +624,22 @@
             "corners": [
               [
                 5.553,
-                4.2491,
+                4.1885,
                 -26.5037
               ],
               [
                 5.553,
-                4.2491,
+                4.1885,
                 -28.4523
               ],
               [
                 19.218,
-                5.4446,
+                6.006,
                 -33.651
               ],
               [
                 19.218,
-                5.4446,
+                6.006,
                 -32.5094
               ]
             ],
@@ -613,22 +657,22 @@
             "corners": [
               [
                 -5.553,
-                4.2491,
+                4.1885,
                 -26.5037
               ],
               [
                 -5.553,
-                4.2491,
+                4.1885,
                 -28.4523
               ],
               [
                 -19.218,
-                5.4446,
+                6.006,
                 -33.651
               ],
               [
                 -19.218,
-                5.4446,
+                6.006,
                 -32.5094
               ]
             ],
@@ -646,7 +690,7 @@
       "parent": null,
       "origin": [
         0,
-        4.01,
+        3.825,
         -19.5
       ],
       "material": "control",
@@ -658,22 +702,22 @@
             "corners": [
               [
                 2.82,
-                4.01,
+                3.825,
                 -27.4125
               ],
               [
                 2.82,
-                4.01,
+                3.825,
                 -30.05
               ],
               [
                 19.7646,
-                5.4925,
+                6.0787,
                 -35.2456
               ],
               [
                 19.7646,
-                5.4925,
+                6.0787,
                 -33.859
               ]
             ],
@@ -691,22 +735,22 @@
             "corners": [
               [
                 -2.82,
-                4.01,
+                3.825,
                 -27.4125
               ],
               [
                 -2.82,
-                4.01,
+                3.825,
                 -30.05
               ],
               [
                 -19.7646,
-                5.4925,
+                6.0787,
                 -35.2456
               ],
               [
                 -19.7646,
-                5.4925,
+                6.0787,
                 -33.859
               ]
             ],
@@ -724,7 +768,7 @@
       "parent": null,
       "origin": [
         0,
-        4.01,
+        3.825,
         -19.5
       ],
       "material": "control",
@@ -736,22 +780,22 @@
             "corners": [
               [
                 20.8578,
-                5.5881,
+                6.2241,
                 -34.2749
               ],
               [
                 20.8578,
-                5.5881,
+                6.2241,
                 -35.5808
               ],
               [
                 28.7835,
-                6.2815,
+                7.2782,
                 -38.011
               ],
               [
                 28.7835,
-                6.2815,
+                7.2782,
                 -37.2901
               ]
             ],
@@ -769,22 +813,22 @@
             "corners": [
               [
                 -20.8578,
-                5.5881,
+                6.2241,
                 -34.2749
               ],
               [
                 -20.8578,
-                5.5881,
+                6.2241,
                 -35.5808
               ],
               [
                 -28.7835,
-                6.2815,
+                7.2782,
                 -38.011
               ],
               [
                 -28.7835,
-                6.2815,
+                7.2782,
                 -37.2901
               ]
             ],
@@ -802,7 +846,7 @@
       "parent": null,
       "origin": [
         9.37,
-        2.54,
+        2.47,
         -18.25
       ],
       "material": "engine",
@@ -813,16 +857,16 @@
             "type": "frustum",
             "start": [
               9.37,
-              2.54,
+              2.47,
               -18.25
             ],
             "end": [
               9.37,
-              2.54,
-              -25.45
+              2.47,
+              -24.42
             ],
-            "startRadius": 1.65,
-            "endRadius": 1.2,
+            "startRadius": 1.58,
+            "endRadius": 0.5,
             "segments": 20
           }
         },
@@ -832,15 +876,15 @@
             "type": "frustum",
             "start": [
               9.37,
-              2.54,
-              -25.45
+              2.47,
+              -24.42
             ],
             "end": [
               9.37,
-              2.54,
-              -26.95
+              2.47,
+              -25.92
             ],
-            "startRadius": 0.6,
+            "startRadius": 0.25,
             "endRadius": 0.1,
             "segments": 20
           }
@@ -852,7 +896,7 @@
       "parent": null,
       "origin": [
         9.37,
-        2.47,
+        2.42,
         -18.08
       ],
       "material": "engine",
@@ -863,16 +907,16 @@
             "type": "frustum",
             "start": [
               9.37,
-              2.47,
+              2.42,
               -18.08
             ],
             "end": [
               9.37,
-              2.47,
-              -25.28
+              2.42,
+              -25.4
             ],
-            "startRadius": 1.65,
-            "endRadius": 1.2,
+            "startRadius": 1.6,
+            "endRadius": 0.945,
             "segments": 20
           }
         },
@@ -882,15 +926,15 @@
             "type": "frustum",
             "start": [
               9.37,
-              2.47,
-              -25.28
+              2.42,
+              -25.4
             ],
             "end": [
               9.37,
-              2.47,
-              -26.78
+              2.42,
+              -26.9
             ],
-            "startRadius": 0.6,
+            "startRadius": 0.4725,
             "endRadius": 0.1,
             "segments": 20
           }
@@ -902,7 +946,7 @@
       "parent": null,
       "origin": [
         -9.37,
-        2.54,
+        2.47,
         -18.25
       ],
       "material": "engine",
@@ -913,16 +957,16 @@
             "type": "frustum",
             "start": [
               -9.37,
-              2.54,
+              2.47,
               -18.25
             ],
             "end": [
               -9.37,
-              2.54,
-              -25.45
+              2.47,
+              -24.42
             ],
-            "startRadius": 1.65,
-            "endRadius": 1.2,
+            "startRadius": 1.58,
+            "endRadius": 0.5,
             "segments": 20
           }
         },
@@ -932,15 +976,15 @@
             "type": "frustum",
             "start": [
               -9.37,
-              2.54,
-              -25.45
+              2.47,
+              -24.42
             ],
             "end": [
               -9.37,
-              2.54,
-              -26.95
+              2.47,
+              -25.92
             ],
-            "startRadius": 0.6,
+            "startRadius": 0.25,
             "endRadius": 0.1,
             "segments": 20
           }
@@ -952,7 +996,7 @@
       "parent": null,
       "origin": [
         -9.37,
-        2.47,
+        2.42,
         -18.08
       ],
       "material": "engine",
@@ -963,16 +1007,16 @@
             "type": "frustum",
             "start": [
               -9.37,
-              2.47,
+              2.42,
               -18.08
             ],
             "end": [
               -9.37,
-              2.47,
-              -25.28
+              2.42,
+              -25.4
             ],
-            "startRadius": 1.65,
-            "endRadius": 1.2,
+            "startRadius": 1.6,
+            "endRadius": 0.945,
             "segments": 20
           }
         },
@@ -982,15 +1026,15 @@
             "type": "frustum",
             "start": [
               -9.37,
-              2.47,
-              -25.28
+              2.42,
+              -25.4
             ],
             "end": [
               -9.37,
-              2.47,
-              -26.78
+              2.42,
+              -26.9
             ],
-            "startRadius": 0.6,
+            "startRadius": 0.4725,
             "endRadius": 0.1,
             "segments": 20
           }
@@ -1002,7 +1046,7 @@
       "parent": null,
       "origin": [
         9.37,
-        4.5831,
+        4.6962,
         -19.165
       ],
       "material": "structure",
@@ -1013,12 +1057,12 @@
             "type": "box",
             "center": [
               9.37,
-              4.1365,
+              4.1231,
               -23.0269
             ],
             "size": [
               0.6,
-              0.8931,
+              1.1462,
               7.7238
             ]
           }
@@ -1030,7 +1074,7 @@
       "parent": null,
       "origin": [
         -9.37,
-        4.5831,
+        4.6962,
         -19.165
       ],
       "material": "structure",
@@ -1041,12 +1085,12 @@
             "type": "box",
             "center": [
               -9.37,
-              4.1365,
+              4.1231,
               -23.0269
             ],
             "size": [
               0.6,
-              0.8931,
+              1.1462,
               7.7238
             ]
           }
@@ -1058,7 +1102,7 @@
       "parent": null,
       "origin": [
         5.342,
-        4.2306,
+        4.1604,
         -28.85
       ],
       "material": "gear",
@@ -1069,12 +1113,12 @@
             "type": "box",
             "center": [
               5.342,
-              2.4653,
+              2.4302,
               -28.85
             ],
             "size": [
               0.3,
-              3.5306,
+              3.4604,
               0.3
             ]
           }
@@ -1178,7 +1222,7 @@
       "parent": null,
       "origin": [
         -5.342,
-        4.2306,
+        4.1604,
         -28.85
       ],
       "material": "gear",
@@ -1189,12 +1233,12 @@
             "type": "box",
             "center": [
               -5.342,
-              2.4653,
+              2.4302,
               -28.85
             ],
             "size": [
               0.3,
-              3.5306,
+              3.4604,
               0.3
             ]
           }
@@ -1298,7 +1342,7 @@
       "parent": null,
       "origin": [
         0,
-        6.561,
+        6.4009,
         -49.91
       ],
       "material": "structure",
@@ -1310,22 +1354,22 @@
             "corners": [
               [
                 0.0,
-                6.561,
+                6.4009,
                 -49.91
               ],
               [
                 0.0,
-                6.561,
+                6.4009,
                 -55.91
               ],
               [
                 9.7,
-                6.561,
+                6.4009,
                 -58.36
               ],
               [
                 9.7,
-                6.561,
+                6.4009,
                 -56.34
               ]
             ],
@@ -1343,22 +1387,22 @@
             "corners": [
               [
                 0.0,
-                6.561,
+                6.4009,
                 -49.91
               ],
               [
                 0.0,
-                6.561,
+                6.4009,
                 -55.91
               ],
               [
                 -9.7,
-                6.561,
+                6.4009,
                 -58.36
               ],
               [
                 -9.7,
-                6.561,
+                6.4009,
                 -56.34
               ]
             ],
@@ -1376,7 +1420,7 @@
       "parent": null,
       "origin": [
         0,
-        6.561,
+        6.4009,
         -55.91
       ],
       "material": "control",
@@ -1388,22 +1432,22 @@
             "corners": [
               [
                 1.94,
-                6.561,
+                6.4009,
                 -54.8388
               ],
               [
                 1.94,
-                6.561,
+                6.4009,
                 -56.4
               ],
               [
                 9.215,
-                6.561,
+                6.4009,
                 -58.2375
               ],
               [
                 9.215,
-                6.561,
+                6.4009,
                 -57.5718
               ]
             ],
@@ -1421,22 +1465,22 @@
             "corners": [
               [
                 -1.94,
-                6.561,
+                6.4009,
                 -54.8388
               ],
               [
                 -1.94,
-                6.561,
+                6.4009,
                 -56.4
               ],
               [
                 -9.215,
-                6.561,
+                6.4009,
                 -58.2375
               ],
               [
                 -9.215,
-                6.561,
+                6.4009,
                 -57.5718
               ]
             ],
@@ -1454,7 +1498,7 @@
       "parent": null,
       "origin": [
         0,
-        8.15,
+        7.965,
         -47.09
       ],
       "material": "structure",
@@ -1466,22 +1510,22 @@
             "corners": [
               [
                 0.0,
-                8.15,
+                7.965,
                 -47.09
               ],
               [
                 0.0,
-                8.15,
-                -56.59
+                7.965,
+                -55.67
               ],
               [
                 0.0,
-                16.95,
+                16.765,
                 -58.82
               ],
               [
                 0.0,
-                16.95,
+                16.765,
                 -55.72
               ]
             ],
@@ -1499,8 +1543,8 @@
       "parent": null,
       "origin": [
         0.0,
-        8.59,
-        -53.9475
+        8.405,
+        -53.3357
       ],
       "material": "control",
       "parts": [
@@ -1511,23 +1555,23 @@
             "corners": [
               [
                 0.0,
-                8.59,
-                -53.9475
+                8.405,
+                -53.3357
               ],
               [
                 0.0,
-                8.59,
-                -56.7015
+                8.405,
+                -55.8275
               ],
               [
                 0.0,
-                16.51,
-                -58.7085
+                16.325,
+                -58.6625
               ],
               [
                 0.0,
-                16.51,
-                -57.6825
+                16.325,
+                -57.6503
               ]
             ],
             "thickness": [
@@ -1543,7 +1587,7 @@
       "id": "a330-200f.main-deck-cargo-door",
       "parent": null,
       "origin": [
-        2.742,
+        2.6771,
         6.17,
         -9.92
       ],
@@ -1554,7 +1598,7 @@
           "shape": {
             "type": "box",
             "center": [
-              2.742,
+              2.6771,
               6.17,
               -9.92
             ],
@@ -1571,8 +1615,8 @@
       "id": "a330-200f.fwd-cargo-door",
       "parent": null,
       "origin": [
-        -2.5149,
-        3.96,
+        -2.5176,
+        3.78,
         -9.53
       ],
       "material": "door",
@@ -1582,8 +1626,8 @@
           "shape": {
             "type": "box",
             "center": [
-              -2.5149,
-              3.96,
+              -2.5176,
+              3.78,
               -9.53
             ],
             "size": [
@@ -1599,8 +1643,8 @@
       "id": "a330-200f.aft-cargo-door",
       "parent": null,
       "origin": [
-        -2.5011,
-        4.0066,
+        -2.6226,
+        3.99,
         -39.03
       ],
       "material": "door",
@@ -1610,13 +1654,13 @@
           "shape": {
             "type": "box",
             "center": [
-              -2.5011,
-              4.0066,
+              -2.6226,
+              3.99,
               -39.03
             ],
             "size": [
               0.1,
-              1.7,
+              1.68,
               2.72
             ]
           }
@@ -1627,8 +1671,8 @@
       "id": "a330-200f.bulk-cargo-door",
       "parent": null,
       "origin": [
-        -2.0862,
-        4.2932,
+        -2.0454,
+        3.785,
         -42.01
       ],
       "material": "door",
@@ -1638,13 +1682,13 @@
           "shape": {
             "type": "box",
             "center": [
-              -2.0862,
-              4.2932,
+              -2.0454,
+              3.785,
               -42.01
             ],
             "size": [
               0.1,
-              0.95,
+              1.07,
               0.95
             ]
           }
@@ -1652,5 +1696,5 @@
       ]
     }
   ],
-  "contentHash": "2b35d94a4ec14f4d"
+  "contentHash": "3c2c8b27ad5bb531"
 }
