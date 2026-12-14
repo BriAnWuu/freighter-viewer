@@ -96,6 +96,36 @@ def test_panels_lie_on_the_surface_they_cover() -> None:
     assert hi[1] == pytest.approx(shapes.foil_half_thickness(0.5) + 0.03)
 
 
+TURNED = {
+    "hollow": {"type": "revolve", "center": [5, 2, -10], "segments": 16, "rake": 4, "raked": [2, 3],
+               "outline": [[1, 0, 0], [1, 0.8, 0], [0, 0.9, 0], [0, 1, 0], [2, 1.2, 0.1], [4, 0.5, 0],
+                           [4, 0, 0]]},
+    "fan": {"type": "fan", "center": [5, 2, -10], "blades": 12, "hub": 0.4, "tip": 1.2,
+            "chord": 0.25},
+}
+
+
+@pytest.mark.parametrize("name", TURNED)
+def test_turned_shapes_are_closed_and_face_outward(name: str) -> None:
+    verts, faces = shapes.mesh(TURNED[name])
+    assert shapes.signed_volume(verts, faces) > 0
+    edges = [(a, b) for f in faces for a, b in zip(f, f[1:] + f[:1])]
+    assert len(set(edges)) == len(edges)
+    assert all((b, a) in set(edges) for a, b in edges)
+
+
+def test_revolve_is_centred_and_deeper_below() -> None:
+    lo, hi = shapes.bounds(TURNED["hollow"])
+    assert (lo[0], hi[0]) == pytest.approx((3.8, 6.2))
+    assert (lo[1], hi[1]) == pytest.approx((2 - 1.3, 2 + 1.2))
+    assert lo[2] == pytest.approx(-14)
+
+
+def test_revolve_must_close_on_the_axis() -> None:
+    with pytest.raises(ValueError, match="on the axis"):
+        shapes.mesh({**TURNED["hollow"], "outline": [[0, 1, 0], [1, 0, 0]]})
+
+
 def test_box_bounds() -> None:
     assert shapes.bounds(SHAPES["box"]) == ((0, 1.5, 1), (2, 2.5, 5))
 
@@ -287,6 +317,9 @@ def test_outline_must_match_the_sourced_dimensions(inputs) -> None:
         ("wing-tip-height", 7.0, "does not end at wing-tip-height"),
         ("tailplane-tip-height", 7.0, "tailplane-outline does not end at"),
         ("fin-root-chord", 9.5, "fin-outline does not match"),
+        ("nacelle-length-pw4000", 7.0, "pw4000 outline does not match its nacelle length"),
+        ("nacelle-height-trent-700", 3.5, "trent-700 outline does not reach its nacelle height"),
+        ("nacelle-sections-pw4000", [[1.89, 3.0]], "pw4000 outline misses its section"),
     ):
         changed = copy.deepcopy(geometry)
         changed.dimensions[key]["value"] = value
@@ -313,15 +346,19 @@ def test_engines_sit_at_their_sourced_clearance(inputs, layout: dict) -> None:
         for side, sign in (("left", 1), ("right", -1)):
             lo, hi = _bounds(layout, f"{AIRCRAFT}.engine-{side}-{engine}", "nacelle")
             assert lo[1] == pytest.approx(clearance)
-            assert hi[2] == pytest.approx(-intake)
+            assert hi[2] == pytest.approx(-intake, abs=0.02)
             assert sign * (lo[0] + hi[0]) / 2 == pytest.approx(9.37)
 
 
 def test_each_engine_type_has_its_own_nacelle(layout: dict) -> None:
     for engine, length, height in (("pw4000", 6.17, 3.16), ("trent-700", 7.32, 3.2)):
-        lo, hi = _bounds(layout, f"{AIRCRAFT}.engine-left-{engine}", "nacelle")
-        assert hi[2] - lo[2] == pytest.approx(length)
-        assert hi[1] - lo[1] == pytest.approx(height)
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.engine-left-{engine}")
+        assert hi[2] - lo[2] == pytest.approx(length, abs=0.01)
+        assert hi[1] - lo[1] == pytest.approx(height, abs=0.01)
+    # The PW4000's cowl ends ahead of its core; the Trent 700's covers it.
+    parts = {o["id"]: [p["name"] for p in o["parts"]] for o in layout["objects"]}
+    assert "core" in parts[f"{AIRCRAFT}.engine-left-pw4000"]
+    assert "core" not in parts[f"{AIRCRAFT}.engine-left-trent-700"]
 
 
 def test_doors_are_on_their_sides(layout: dict) -> None:

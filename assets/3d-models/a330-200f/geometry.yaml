@@ -706,6 +706,70 @@ profiles:
     columns: [bottom-above-crown, top-above-crown, front-bottom, front-top]
     rows:
       - [0.05, 8.8, 52.92, 57.63]
+  # Nacelle outlines: `from-intake` is metres aft of the intake lip (top), `radius` is
+  # from the engine centreline, and `extra-below` deepens the lower half.
+  nacelle-outline-pw4000:
+    basis: >-
+      Passes through sections A-A to D-D of AC §2-12-0 p. 8 (PDF p. 206). The lip and the
+      curve between the sections were measured from the same figure, to about 0.05 m.
+    columns: [from-intake, radius, extra-below]
+    rows:
+      - [0, 1.34, 0]
+      - [0.04, 1.4, 0]
+      - [0.2, 1.46, 0]
+      - [0.5, 1.52, 0]
+      - [0.99, 1.56, 0]
+      - [1.89, 1.58, 0]
+      - [2.72, 1.53, 0]
+      - [4, 1.42, 0]
+      - [4.72, 1.29, 0]
+  core-outline-pw4000:
+    basis: >-
+      Passes through sections E-E and F-F of the same figure. The front was measured from
+      the figure; the first row is inside the cowl.
+    columns: [from-intake, radius, extra-below]
+    rows:
+      - [4, 1.15, 0]
+      - [4.72, 0.95, 0]
+      - [5.33, 0.71, 0]
+      - [6.17, 0.5, 0]
+  nacelle-outline-trent-700:
+    basis: >-
+      Passes through sections A-A to C-C of AC §2-12-0 p. 12 (PDF p. 210). The lip and the
+      curve between the sections were measured from the same figure, to about 0.05 m. The
+      lower half is deepened to the sourced height; the figure's flattened bottom is not
+      modelled.
+    columns: [from-intake, radius, extra-below]
+    rows:
+      - [0, 1.2, 0]
+      - [0.04, 1.27, 0]
+      - [0.25, 1.39, 0.06]
+      - [0.7, 1.47, 0.11]
+      - [1.37, 1.525, 0.135]
+      - [2.2, 1.54, 0.12]
+      - [3.07, 1.54, 0.09]
+      - [4.3, 1.44, 0.03]
+      - [5.6, 1.245, 0]
+      - [7.32, 0.945, 0]
+  pylon-outline:
+    basis: >-
+      Side view measured from AC §2-2-0 p. 12 (PDF p. 71), raised where needed to meet
+      the model's wing; the nose from the plan view (PDF p. 72) and the width from
+      §2-12-0 p. 9 (PDF p. 207). One shape serves both engines. `top` and `bottom` are
+      metres above the ground. Both ends are inside other parts or just clear of them.
+    columns: [from-nose, top, bottom, half-width]
+    rows:
+      - [19.5, 4, 3.9, 0]
+      - [19.75, 4.16, 3.6, 0.14]
+      - [20.2, 4.36, 3.4, 0.21]
+      - [20.9, 4.6, 3.3, 0.225]
+      - [22.5, 4.78, 3.2, 0.225]
+      - [23.85, 4.82, 3.05, 0.225]
+      - [24.6, 4.75, 3, 0.225]
+      - [25.4, 4.7, 3.15, 0.21]
+      - [26.3, 4.65, 3.45, 0.18]
+      - [27.2, 4.6, 3.8, 0.13]
+      - [28.4, 4.5, 4.3, 0]
 
 # Shape choices for the placeholder model: visual proportions, not
 # measurements of the aircraft, and treated as `estimated`. Lengths in metres;
@@ -725,9 +789,17 @@ proportions:
   flap-track-fairing-segments: 16
   panel-gap: 0.03                    # around each control surface panel
   panel-proud: 0.035                 # panels stand this far off the wing
-  engine-plug-length: 1.5
-  nacelle-segments: 20
-  pylon-width: 0.6
+  nacelle-segments: 48
+  intake-rake: 4                     # degrees; labelled for the PW4000 (AC PDF p. 206), used for both
+  fan-face-distance: 1.3             # aft of the intake lip; a guess
+  fan-diameter: 2.4                  # measured from AC PDF pp. 207 and 211, as is the spinner
+  fan-blades: 24                     # not the real count
+  spinner-diameter: 0.84
+  spinner-length: 0.7
+  nozzle-wall: 0.04
+  nozzle-depth: 0.5
+  pylon-squareness: 4
+  pylon-segments: 24
   gear-leg-width: 0.3
   wheel-segments: 16
   door-thickness: 0.1
