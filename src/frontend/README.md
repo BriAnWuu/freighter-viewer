@@ -34,12 +34,13 @@ cd ../../scripts/data-processing && aircraft-research build
 | `pnpm gen:schema`               | Regenerates `src/data/schema.gen.ts` from `data/schema/aircraft-bundle.schema.json`. Run it after the Python schema changes, and commit the result.    |
 | `pnpm gen:schema:check`         | Fails if `src/data/schema.gen.ts` is out of date (CI)                                                                                                  |
 | `pnpm model`                    | Rebuilds the placeholder GLBs with Blender and gltf-transform; see [assets/3d-models](../../assets/3d-models/README.md). Commit the result.            |
+| `pnpm model:check`              | Fails if a mesh in a GLB has no node in the data, or a node that should have a mesh has none (ADR 0005). Needs the compiled research data.             |
 | `pnpm lint`                     | ESLint, then Prettier's format check                                                                                                                   |
 | `pnpm format`                   | Formats every file with Prettier                                                                                                                       |
 | `pnpm typecheck`                | `tsc -b` over the app, the config and `scripts/`                                                                                                       |
 | `pnpm test` / `pnpm test:watch` | Vitest, with Testing Library and jsdom                                                                                                                 |
 
-CI runs `gen:schema:check`, `lint`, `typecheck`, `test` and `build` in
+CI runs `gen:schema:check`, `lint`, `typecheck`, `test`, `model:check` and `build` in
 `.github/workflows/frontend.yml`.
 
 ## Layout

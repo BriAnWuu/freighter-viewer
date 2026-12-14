@@ -78,13 +78,14 @@ touching the data, and the data can grow without re-exporting the mesh.
 `schema --check`, `model-layout --check`, `build`, and a coverage report.
 
 **Frontend CI** (`frontend.yml`): builds the research data, checks that
-`src/data/schema.gen.ts` is current, then lint, typecheck, tests and build.
+`src/data/schema.gen.ts` is current, then lint, typecheck, tests, the mesh ↔ data check and build.
 The tests load the committed GLB and check it against its layout and the data.
+The mesh ↔ data check (`pnpm model:check`, ADR 0005) fails when a mesh has no
+node-ID ancestor, a node with `geometry: mesh` has no mesh under the default
+options, or an object is named after a `geometry: none` node. A non-default
+option without a mesh is allowed (ADR 0002).
 
 **Planned for Phase 1:**
-- a mesh ↔ data check: every mesh has a node-ID ancestor, and every node with
-  `geometry: mesh` has an object under the default options. A non-default
-  option without a mesh is allowed (ADR 0002). See ADR 0005.
 - a deploy to GitHub Pages on `main` (ADR 0003)
 
 ## Development environment
