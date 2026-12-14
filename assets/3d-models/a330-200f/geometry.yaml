@@ -137,15 +137,6 @@ dimensions:
     citations:
       - source: airbus-a330-ac
         locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
-  wing-root-le-from-nose:
-    value: 19.5
-    unit: m
-    measures: Nose to the wing leading edge at the fuselage side.
-    confidence: estimated
-    basis: >-
-      Scaled from the plan view of FIGURE-2-2-0-991-003-A01 sheet 2 (AC §2-2-0
-      p. 13), using the labelled 35.95 m and 56.34 m dimensions to set the
-      scale. Not a dimension in the figure.
   wing-tip-height:
     value: 7.46
     unit: m
@@ -173,11 +164,6 @@ dimensions:
     citations:
       - source: airbus-a330-ac
         locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
-  wing-thickness-root:
-    value: 1.2
-    unit: m
-    confidence: estimated
-    basis: Visual proportion for a low-poly model; not from any source.
 
   # --- Landing gear -------------------------------------------------------------
   # From the tyre size designations (metric radial: outside diameter x section
@@ -537,7 +523,7 @@ dimensions:
 # Outlines measured from the AC drawings: curves that no figure dimensions, so
 # all are `estimated`. Metres: `from-nose` along the aircraft, the other columns
 # down from the crown (`top`, `bottom`, `edge`) or out from the centreline
-# (`half-width`). The layout draws a smooth curve through the rows and checks
+# (`half-width`), unless noted. The layout draws a smooth curve through the rows and checks
 # the ends and extremes against the sourced dimensions above.
 profiles:
   fuselage-outline:
@@ -610,18 +596,95 @@ profiles:
       - [8, 5.46, 5.88]
       - [9, 5.56, 5.78]
       - [9.9, 5.62, 5.62]
+  # The wing tables start at `from-centreline`; `leading`, `trailing` and the panel
+  # edges are metres from the nose, and `height` is metres above the ground.
+  wing-planform:
+    basis: >-
+      Measured from the plan view, AC §2-2-0 p. 13 (PDF p. 72), to about 0.05 m. The tip
+      is the sourced one. The first row is inside the fuselage, and the next three follow
+      the curved fillet at the root.
+    columns: [from-centreline, leading, trailing]
+    rows:
+      - [2.3, 18.3, 30.15]
+      - [2.85, 18.6, 30.2]
+      - [3.33, 19.5, 30.26]
+      - [3.82, 20.23, 30.31]
+      - [4.32, 20.69, 30.37]
+      - [8.4, 23.24, 30.82]
+      - [9.18, 23.73, 31.04]
+      - [19.62, 30.25, 34.79]
+      - [23.56, 32.72, 36.21]
+      - [28.73, 35.95, 38.43]
+  wing-front-view:
+    basis: >-
+      Root, thickness and curve judged from the front view, AC §2-2-0 p. 12 (PDF p. 71),
+      then bent up to end at the sourced wing-tip-height. That view draws the tip about
+      1 m lower than the ground clearance table gives it (PDF p. 76, row W2); the table is
+      used. The AC gives no wing thickness.
+    columns: [from-centreline, height, thickness]
+    rows:
+      - [2.3, 3.83, 1.65]
+      - [4.3, 3.95, 1.5]
+      - [9.4, 4.65, 0.95]
+      - [14, 5.28, 0.75]
+      - [19, 6, 0.6]
+      - [24, 6.75, 0.46]
+      - [28.73, 7.46, 0.33]
+  slats-panels:
+    basis: &panels >-
+      Measured from the plan view, AC §2-2-0 p. 13 (PDF p. 72), to about 0.05 m. Panel
+      ends are drawn parallel to the centreline. One row per panel, from the root out.
+    columns: [inboard, outboard, rear-inboard, rear-outboard]
+    rows:
+      - [3.9, 8.68, 21.42, 24.28]
+      - [9.4, 12.75, 24.73, 26.74]
+      - [12.75, 16.05, 26.74, 28.72]
+      - [16.05, 18.9, 28.72, 30.43]
+      - [18.9, 22.5, 30.43, 32.59]
+      - [22.5, 25.65, 32.59, 34.48]
+      - [25.65, 28.3, 34.48, 36.07]
+  spoilers-panels:
+    basis: *panels
+    columns: [inboard, outboard, front-inboard, front-outboard, rear-inboard, rear-outboard]
+    rows:
+      - [5.3, 7.87, 29.04, 29.34, 29.62, 29.91]
+      - [9.18, 11.2, 29.21, 29.99, 30.06, 30.8]
+      - [11.2, 13.25, 29.99, 30.79, 30.8, 31.55]
+      - [13.25, 15.27, 30.79, 31.58, 31.55, 32.3]
+      - [15.27, 17.3, 31.58, 32.37, 32.3, 33.04]
+      - [17.3, 19.5, 32.37, 33.22, 33.04, 33.85]
+  flaps-panels:
+    basis: *panels
+    columns: [inboard, outboard, front-inboard, front-outboard]
+    rows:
+      - [3, 9.18, 29.36, 30.06]
+      - [9.18, 19.5, 30.06, 33.85]
+  ailerons-panels:
+    basis: *panels
+    columns: [inboard, outboard, front-inboard, front-outboard]
+    rows:
+      - [19.75, 23.7, 33.57, 35.46]
+      - [23.7, 27.75, 35.46, 37.41]
 
 # Shape choices for the placeholder model: visual proportions, not
 # measurements of the aircraft, and treated as `estimated`. Lengths in metres;
 # `-span` and `-chord` values are fractions of the surface's span or chord.
-# Each control surface is one panel per side, not the real panel count or
+# The elevators and rudder are one panel per side, not the real panel count or
 # arrangement. Step 7 of Phase 1 replaces these as the model is refined.
 proportions:
   fuselage-segments: 48
   belly-fairing-squareness: 2.6      # 2 is an ellipse; larger is squarer
   nose-gear-fairing-segments: 32
-  wing-root-above-keel: 1.5          # wing mid-plane at the fuselage side
-  wing-thickness-tip: 0.3
+  wing-chordwise: 20
+  winglet-base-edges: [36.4, 38.43]  # from the nose, measured from the plan view
+  winglet-top-edges: [38.28, 38.98]
+  winglet-thickness: [0.2, 0.05]     # base, top
+  flap-track-fairing-reach: [2.8, 1.2]  # ahead and aft of the trailing edge
+  flap-track-fairing-width: 0.54
+  flap-track-fairing-depth: 0.45     # below the wing
+  flap-track-fairing-segments: 16
+  panel-gap: 0.03                    # around each control surface panel
+  panel-proud: 0.035                 # panels stand this far off the wing
   tailplane-root-chord: 6.0
   tailplane-thickness-root: 0.6
   tailplane-thickness-tip: 0.2
@@ -634,14 +697,6 @@ proportions:
   wheel-segments: 16
   door-thickness: 0.1
   surface-overlay-thickness: 0.1     # control surfaces stand this far proud of the wing
-  slats-span: [0.08, 0.98]
-  slats-chord: [0.0, 0.1]
-  spoilers-span: [0.1, 0.6]
-  spoilers-chord: [0.55, 0.75]
-  flaps-span: [0.0, 0.62]
-  flaps-chord: [0.75, 1.0]
-  ailerons-span: [0.66, 0.95]
-  ailerons-chord: [0.75, 1.0]
   elevators-span: [0.2, 0.95]
   elevators-chord: [0.7, 1.0]
   rudder-span: [0.05, 0.95]
