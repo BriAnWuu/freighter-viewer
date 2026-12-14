@@ -4,6 +4,7 @@ import { Suspense, useRef, useState } from 'react'
 import { CLICK_SLOP } from '../model/pick.ts'
 import { useViewer } from '../state/store.ts'
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx'
+import { DimensionsToggle } from '../ui/DimensionsToggle.tsx'
 import { ViewPresets } from '../ui/ViewPresets.tsx'
 import { AircraftModel } from './AircraftModel.tsx'
 
@@ -112,7 +113,12 @@ function Scene() {
       ) : (
         <>
           <ModelProgress />
-          {aircraftId && <ViewPresets />}
+          {aircraftId && (
+            <div className="view-controls">
+              <ViewPresets />
+              <DimensionsToggle />
+            </div>
+          )}
         </>
       )}
     </>

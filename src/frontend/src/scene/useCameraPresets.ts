@@ -7,6 +7,7 @@ import {
   type CameraView,
   type ViewPresetId,
 } from '../model/camera.ts'
+import { isReadable, type DimensionLine } from '../model/dimensions.ts'
 import { useViewer } from '../state/store.ts'
 
 /** The part of drei's OrbitControls (`makeDefault`) used here. */
@@ -38,11 +39,13 @@ const prefersReducedMotion = () =>
  * at once from three-quarters; after that, the camera belongs to the user
  * except when a preset is asked for through the store (`showView`), which
  * moves it there in a short, eased flight. Grabbing the view with the mouse
- * ends a flight where it is.
+ * ends a flight where it is. The views leave room for `dimensions`, the
+ * overlay lines now drawn (none when it is off).
  */
 export function useCameraPresets(
   scene: Object3D,
   isNodeId: (id: string) => boolean,
+  dimensions: readonly DimensionLine[],
 ) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls) as Controls | null
@@ -63,16 +66,21 @@ export function useCameraPresets(
             ? lookups.subtree(`${aircraftId}.${slug}`).map((n) => n.id)
             : [],
         )
+      const preset = viewPreset(id)
+      const toCamera = new Vector3(...preset.direction)
       return presetView(
-        viewPreset(id),
+        preset,
         scene,
         isNodeId,
         focusIds,
         camera.fov,
         camera.aspect,
+        dimensions
+          .filter((line) => isReadable(line, toCamera))
+          .flatMap((line) => [line.from, line.to]),
       )
     },
-    [camera, scene, isNodeId, aircraftId, lookups],
+    [camera, scene, isNodeId, aircraftId, lookups, dimensions],
   )
 
   // Frame each newly loaded model once.

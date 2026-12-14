@@ -130,10 +130,14 @@ export function fitView(
   }
 }
 
+/** More room when the overlay is on, for the labels centred on its lines. */
+const EXTRA_MARGIN = 0.06
+
 /**
  * A preset's view of the model: the whole visible model, or the visible
  * meshes of the preset's focus node and its descendants. Null when there is
- * nothing to frame (e.g. the focus node is not in the data).
+ * nothing to frame (e.g. the focus node is not in the data). `extra` points
+ * (the dimensions overlay) are kept in view with the whole model.
  */
 export function presetView(
   preset: ViewPreset,
@@ -142,6 +146,7 @@ export function presetView(
   focusIds: ((slug: string) => ReadonlySet<string>) | null,
   fovDeg: number,
   aspect: number,
+  extra: readonly Vector3[] = [],
 ): CameraView | null {
   const ids = preset.focus && focusIds ? focusIds(preset.focus) : null
   if (preset.focus && (!ids || ids.size === 0)) return null
@@ -150,5 +155,13 @@ export function presetView(
     isNodeId,
     ids ? (id) => ids.has(id) : undefined,
   )
-  return fitView(points, preset.direction, fovDeg, aspect, preset.margin)
+  // Overlay points belong to the whole aircraft, not to a close-up.
+  const withExtra = !ids && extra.length > 0
+  return fitView(
+    withExtra ? [...points, ...extra] : points,
+    preset.direction,
+    fovDeg,
+    aspect,
+    preset.margin + (withExtra ? EXTRA_MARGIN : 0),
+  )
 }
