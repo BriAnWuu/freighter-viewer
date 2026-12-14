@@ -306,11 +306,6 @@ def _lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
 
 
-def _box(center: Vec, size: Vec) -> dict:
-    _check(all(s > 0 for s in size), f"box with non-positive size {size}")
-    return {"type": "box", "center": center, "size": size}
-
-
 def _frustum(start: Vec, end: Vec, r0: float, r1: float, segments: int) -> dict:
     return {"type": "frustum", "start": start, "end": end, "startRadius": r0,
             "endRadius": r1, "segments": int(segments)}
@@ -784,28 +779,72 @@ def twin_jet(g: Inputs) -> list[dict]:
         _part("surface", fin.panel("left", (crown + h0, crown + h1), (f0, f1), None, gap, proud)),
     ]))
 
-    # Cargo doors: flat panels on the fuselage side.
-    door_t = g.prop("door-thickness")
+    # Cargo doors: panels on the fuselage skin with rounded corners. All four are
+    # hinged along their top edge, so each door's origin is the middle of that edge.
+    corner, inset = g.prop("door-corner-radius"), g.prop("door-inset")
 
-    def door(node: str, side: str, z: float, width: float, bottom: float, door_h: float) -> dict:
-        y_mid = bottom + door_h / 2
-        skin = half_width_at(z, y_mid)
-        _check(skin > 0, f"{node} is not on the fuselage side")
-        x = _side_sign(side) * (skin + door_t / 2)
-        centre = [x, y_mid, z]
-        return _obj(node, centre, "door", [_part("panel", _box(centre, [door_t, door_h, width]))])
+    def door(node: str, side: str, d: float, width: float, bottom: float,
+             top: float | None = None, along_skin: float | None = None) -> dict:
+        """A door centred ``d`` from the nose, up to height ``top`` or ``along_skin`` metres
+        round the skin from its sill."""
 
-    lower_side = g.dim("lower-deck-cargo-doors-side")
-    z_md = -g.dim("main-deck-cargo-door-centre-from-nose")
-    obj.append(door(f"{a}.main-deck-cargo-door", g.dim("main-deck-cargo-door-side"), z_md,
-                    g.dim("main-deck-cargo-door-width"),
-                    g.spec(f"{a}.main-deck-cargo-door", "sill-height"),
-                    g.dim("main-deck-cargo-door-height")))
+        def angle(z: float, y: float) -> float:
+            """The angle round the fuselage section at height y, from its widest point."""
+            y_c, h, _ = section(z)
+            _check(abs(y - y_c) < h, f"{node} is not on the fuselage side")
+            return math.asin((y - y_c) / h)
+
+        def arc(z: float, t: float) -> float:
+            """Metres along the skin per radian at angle t."""
+            _, h, w = section(z)
+            return math.hypot(w * math.sin(t), h * math.cos(t))
+
+        def skin(z: float, t: float, out: float) -> Vec:
+            y_c, h, w = section(z)
+            nx, ny = math.cos(t) / w, math.sin(t) / h
+            n = math.hypot(nx, ny)
+            return [w * math.cos(t) + out * nx / n, y_c + h * math.sin(t) + out * ny / n, z]
+
+        z_mid = -d
+        if along_skin is not None:
+            t, steps = angle(z_mid, bottom), 100
+            for _ in range(steps):
+                t += along_skin / steps / arc(z_mid, t)
+            y_c, h, _ = section(z_mid)
+            top = y_c + h * math.sin(t)
+        _check(top is not None and top > bottom, f"{node} has no height")
+        # Columns are closer together in the rounded corners.
+        curve = [corner * (1 - math.cos(math.radians(a))) for a in (0, 22.5, 45, 67.5, 90)]
+        middle = [corner + (width - 2 * corner) * i / 8 for i in range(1, 8)]
+        outer, inner = [], []
+        for x in [*curve, *middle, *(width - c for c in reversed(curve))]:
+            z, edge = z_mid + width / 2 - x, min(x, width - x)
+            cut = 0.0 if edge >= corner else corner - math.sqrt(corner**2 - (corner - edge) ** 2)
+            t0, t1 = angle(z, bottom), angle(z, top)
+            t0, t1 = t0 + cut / arc(z, t0), t1 - cut / arc(z, t1)
+            angles = [_lerp(t0, t1, k / 12) for k in range(13)]
+            outer.append([skin(z, t, proud) for t in angles])
+            inner.append([skin(z, t, -inset) for t in angles])
+        hinge = skin(z_mid, angle(z_mid, top), 0)
+        shape = {"type": "shell", "outer": outer, "inner": inner}
+        if side == "right":
+            hinge[0], shape["mirror"] = -hinge[0], True
+        return _obj(node, hinge, "door", [_part("panel", shape)])
+
+    sill = g.spec(f"{a}.main-deck-cargo-door", "sill-height")
+    hinge_y = crown - g.dim("main-deck-cargo-door-hinge-below-crown")
+    _check(hinge_y - sill >= g.dim("main-deck-cargo-door-height"),
+           "main-deck-cargo-door is shorter than its clear opening")
+    obj.append(door(f"{a}.main-deck-cargo-door", g.dim("main-deck-cargo-door-side"),
+                    g.dim("main-deck-cargo-door-centre-from-nose"),
+                    g.dim("main-deck-cargo-door-width"), sill, hinge_y))
     for name in ("fwd", "aft", "bulk"):
-        door_key = f"{name}-cargo-door"
-        obj.append(door(f"{a}.{door_key}", lower_side, -g.dim(f"{door_key}-centre-from-nose"),
-                        g.dim(f"{door_key}-width"), g.dim(f"{door_key}-sill-height"),
-                        g.dim(f"{door_key}-height")))
+        key = f"{name}-cargo-door"
+        low, size = g.dim(f"{key}-sill-height"), g.dim(f"{key}-height")
+        # The bulk door's height is sourced along the skin, the others' vertically.
+        height = {"along_skin": size} if name == "bulk" else {"top": low + size}
+        obj.append(door(f"{a}.{key}", g.dim("lower-deck-cargo-doors-side"),
+                        g.dim(f"{key}-centre-from-nose"), g.dim(f"{key}-width"), low, **height))
 
     return obj
 
