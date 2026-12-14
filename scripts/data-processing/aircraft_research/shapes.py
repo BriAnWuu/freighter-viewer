@@ -10,10 +10,6 @@ ADR 0005 frame (metres; +Y up, +Z toward the nose, +X to the left):
 - ``box``: ``center`` and ``size`` (x, y, z), axis-aligned.
 - ``frustum``: a cylinder or cone from ``start`` to ``end`` with
   ``startRadius``, ``endRadius`` and ``segments`` around it.
-- ``slab``: a flat panel (wing, tailplane, fin, control surface) from four
-  ``corners`` (root leading edge, root trailing edge, tip trailing edge, tip
-  leading edge), thickened along the ``normal`` axis (``x`` or ``y``) by
-  ``thickness`` (root, tip).
 - ``loft``: a smooth skin through cross-sections along z (fuselage, fairings).
   Each of ``sections`` is ``[z, y, halfWidth, up, down]``: an oval whose widest
   point is at height ``y``, reaching ``up`` above it and ``down`` below it. A
@@ -37,8 +33,6 @@ import math
 
 Vec = tuple[float, float, float]
 Mesh = tuple[list[Vec], list[list[int]]]
-
-_AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
 
 
 def _add(a: Vec, b: Vec) -> Vec:
@@ -100,23 +94,6 @@ def _frustum(shape: dict) -> Mesh:
     faces = [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
     faces.append(list(range(n - 1, -1, -1)))
     faces.append(list(range(n, 2 * n)))
-    return verts, faces
-
-
-def _slab(shape: dict) -> Mesh:
-    corners = [tuple(c) for c in shape["corners"]]
-    if len(corners) != 4:
-        raise ValueError("a slab needs four corners")
-    normal = _AXES[shape["normal"]]
-    t_root, t_tip = shape["thickness"]
-    half = [t_root / 2, t_root / 2, t_tip / 2, t_tip / 2]
-    lower = [_sub(c, _scale(normal, h)) for c, h in zip(corners, half)]
-    upper = [_add(c, _scale(normal, h)) for c, h in zip(corners, half)]
-    verts = lower + upper
-    faces = [
-        [3, 2, 1, 0], [4, 5, 6, 7],
-        [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7],
-    ]
     return verts, faces
 
 
@@ -208,7 +185,7 @@ def _loft(shape: dict) -> Mesh:
     return _skin(verts, rings)
 
 
-_BUILDERS = {"box": _box, "frustum": _frustum, "slab": _slab, "loft": _loft,
+_BUILDERS = {"box": _box, "frustum": _frustum, "loft": _loft,
              "foil": _foil}
 
 
