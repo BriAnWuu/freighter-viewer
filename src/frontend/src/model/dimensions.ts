@@ -90,7 +90,7 @@ const OVERRUN = 0.8
 
 /**
  * Places the dimension lines around a model with these vertices: length and
- * wingspan above it, height behind the tail, fuselage width ahead of the nose, wheelbase and track on the ground.
+ * wingspan above it, height behind the tail, fuselage width above the body, wheelbase and track on the ground.
  */
 export function dimensionLines(
   { specs, noseToNoseGear }: Measures,
@@ -174,19 +174,18 @@ export function dimensionLines(
   }
   if (specs.fuselageWidth) {
     const w = specs.fuselageWidth.metres
-    add(
-      'fuselageWidth',
-      v(w / 2, nose.y, GAP),
-      v(-w / 2, nose.y, GAP),
-      // Back to about two widths behind the nose, where the body is full width.
-      [w / 2, -w / 2].map((x) => [
-        v(x, nose.y, -2 * w),
-        v(x, nose.y, GAP + OVERRUN),
-      ]),
-    )
-    // Above the line, clear of the track label seen from ahead.
+    // Above the body, about two widths behind the nose, where it is full width.
+    const y = nose.y + w * 1.1
+    const z = -2 * w
+    // The label is out to the right, clear of the body from every side.
+    const labelX = -w * 2.4
+    add('fuselageWidth', v(w / 2, y, z), v(-w / 2, y, z), [
+      [v(w / 2, nose.y, z), v(w / 2, y + OVERRUN, z)],
+      [v(-w / 2, nose.y, z), v(-w / 2, y + OVERRUN, z)],
+      [v(-w / 2, y, z), v(labelX, y, z)],
+    ])
     const width = lines.find((line) => line.id === 'fuselageWidth')
-    if (width) width.label.y += 3
+    if (width) width.label.x = labelX
   }
   if (specs.wheelbase && noseToNoseGear !== null) {
     const noseGear = -noseToNoseGear

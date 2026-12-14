@@ -77,7 +77,7 @@ describe('dimensionLines', () => {
 })
 
 describe('fuselage width', () => {
-  it('comes from the fuselage node and is drawn ahead of the nose', () => {
+  it('comes from the fuselage node and is drawn above the body, with its label to the side', () => {
     const b = bundle()
     b.nodes.push(
       makeNode('test-plane.fuselage', null, {
@@ -88,8 +88,9 @@ describe('fuselage width', () => {
       (l) => l.id === 'fuselageWidth',
     )!
     expect(line.from.distanceTo(line.to)).toBe(4)
-    expect(line.from.y).toBe(5)
-    expect(line.from.z).toBeGreaterThan(0)
+    // Above the top of the body, two metres over the nose's height.
+    expect(line.from.y).toBeGreaterThan(7)
+    expect(Math.abs(line.label.x)).toBeGreaterThan(4)
   })
 })
 
