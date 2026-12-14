@@ -344,17 +344,23 @@ body,
   color: #0b5cad;
 }
 
-.view-presets {
+.view-controls {
   position: absolute;
+  z-index: 1;
   bottom: 0.75rem;
   left: 50%;
+  display: flex;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+}
+
+.view-presets {
   display: flex;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: rgb(255 255 255 / 0.9);
-  transform: translateX(-50%);
 }
 
 .view-presets button {
@@ -377,4 +383,28 @@ body,
 .view-presets button:disabled {
   color: var(--muted);
   cursor: default;
+}
+
+.view-presets button[aria-pressed='true'] {
+  background: #d6e4fb;
+  color: #0b3d91;
+}
+
+.dimension-label {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid #b3261e;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.92);
+  font-size: 0.8rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.dimension-label small {
+  display: block;
+  max-width: 7rem;
+  line-height: 1.2;
+  white-space: normal;
+  color: var(--muted);
+  font-size: 0.7rem;
 }

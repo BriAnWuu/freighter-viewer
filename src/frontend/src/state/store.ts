@@ -46,6 +46,9 @@ export type ViewerState = {
    */
   viewRequest: { preset: ViewPresetId; seq: number } | null
 
+  /** Whether the dimensions overlay is drawn. */
+  showDimensions: boolean
+
   load(request?: LoadRequest): Promise<void>
   /** Selects a node, or clears the selection. An unknown ID clears it. */
   select(id: string | null): void
@@ -53,6 +56,7 @@ export type ViewerState = {
   setOption(group: string, choice: string): void
   /** Moves the camera to a preset view. */
   showView(preset: ViewPresetId): void
+  toggleDimensions(): void
 }
 
 export type ViewerStore = ReturnType<typeof createViewerStore>
@@ -85,6 +89,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     selectedId: null,
     hoveredId: null,
     viewRequest: null,
+    showDimensions: false,
 
     async load(request = {}) {
       const ticket = ++latestLoad
@@ -152,6 +157,10 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     showView(preset) {
       const seq = (get().viewRequest?.seq ?? 0) + 1
       set({ viewRequest: { preset, seq } })
+    },
+
+    toggleDimensions() {
+      set({ showDimensions: !get().showDimensions })
     },
   }))
 }

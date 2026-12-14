@@ -214,6 +214,25 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F preset views', () => {
     expect(gear.target.y).toBeLessThan(3)
   })
 
+  it('makes room for overlay points, except in a close-up', () => {
+    const far = [new Vector3(0, 40, 0)]
+    const withExtra = (id: 'side' | 'landing-gear') =>
+      presetView(
+        viewPreset(id),
+        gltf.scene,
+        (n) => ids.has(n),
+        focusIds,
+        fov,
+        aspect,
+        far,
+      )!
+    const side = withExtra('side')
+    const { x, y } = extent(project(side, far, fov, aspect))
+    expect(Math.max(x, y)).toBeLessThan(1)
+    expect(side.position.x).toBeGreaterThan(viewOf('side').position.x)
+    expect(withExtra('landing-gear')).toEqual(viewOf('landing-gear'))
+  })
+
   it('has no landing gear view without landing gear data', () => {
     expect(
       presetView(

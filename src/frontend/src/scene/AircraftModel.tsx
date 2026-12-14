@@ -3,10 +3,13 @@ import { useLoader, type ThreeEvent } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo } from 'react'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { visiblePoints } from '../model/camera.ts'
+import { dimensionLines, readMeasures } from '../model/dimensions.ts'
 import { applyHighlight, ownMaterials } from '../model/highlight.ts'
 import { CLICK_SLOP, pickNodeId } from '../model/pick.ts'
 import { applyNodeVisibility, modelUrl } from '../model/scene.ts'
 import { useViewer } from '../state/store.ts'
+import { DimensionsOverlay } from './DimensionsOverlay.tsx'
 import { useCameraPresets } from './useCameraPresets.ts'
 
 /**
@@ -26,6 +29,7 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   const lookups = useViewer((s) => s.lookups)
   const selectedId = useViewer((s) => s.selectedId)
   const hoveredId = useViewer((s) => s.hoveredId)
+  const showDimensions = useViewer((s) => s.showDimensions)
   const select = useViewer((s) => s.select)
   const hover = useViewer((s) => s.hover)
 
@@ -59,8 +63,19 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
     )
   }, [gltf.scene, isNodeId, lookups, selectedId, hoveredId])
 
+  const dimensions = useMemo(
+    () =>
+      showDimensions && lookups
+        ? dimensionLines(
+            readMeasures(lookups),
+            visiblePoints(gltf.scene, isNodeId),
+          )
+        : [],
+    [gltf.scene, isNodeId, lookups, showDimensions],
+  )
+
   // Framing on load, and the preset views.
-  useCameraPresets(gltf.scene, isNodeId)
+  useCameraPresets(gltf.scene, isNodeId, dimensions)
 
   // One handler on the root sees every hit (`e.intersections`, nearest
   // first); stopping propagation keeps it to one call per event.
@@ -77,11 +92,14 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   }
 
   return (
-    <primitive
-      object={gltf.scene}
-      onPointerMove={onPointer}
-      onPointerOut={onPointer}
-      onClick={onClick}
-    />
+    <>
+      <primitive
+        object={gltf.scene}
+        onPointerMove={onPointer}
+        onPointerOut={onPointer}
+        onClick={onClick}
+      />
+      {dimensions.length > 0 && <DimensionsOverlay lines={dimensions} />}
+    </>
   )
 }
