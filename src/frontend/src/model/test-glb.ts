@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Loads a GLB from disk the way the viewer does: three's GLTFLoader with the
-// meshopt decoder. For tests in the node environment.
+// meshopt decoder. For tests in the node environment and scripts/check-model.ts.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'

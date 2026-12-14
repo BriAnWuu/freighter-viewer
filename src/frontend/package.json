@@ -12,6 +12,7 @@
     "gen:schema": "node scripts/gen-schema.ts",
     "gen:schema:check": "node scripts/gen-schema.ts --check",
     "model": "node scripts/build-model.ts",
+    "model:check": "node scripts/check-model.ts",
     "dev": "pnpm assets && vite",
     "build": "pnpm assets && tsc -b && vite build",
     "preview": "vite preview",

@@ -108,10 +108,12 @@ first viewer PR.
 - [ ] Check the live site: deep link with `?node=…&engine=trent-700`, and the GLB loads
 
 ### 6. Mesh ↔ data check (ADR 0005)
-- [ ] Script that reads the GLB and the bundle. It fails when:
+- [x] Script that reads the GLB and the bundle. It fails when:
   - an object has no node-ID ancestor
   - a `mesh` node in the default configuration has no object
   - an object is named after a `none` node
+
+  *Done 2026-12-14: `src/frontend/scripts/check-model.ts`, run with `pnpm model:check`. Not in CI yet (next item).*
 - [ ] Unit test for the check, plus a CI step
 
 ### 7. Refine the model
@@ -178,3 +180,4 @@ first viewer PR.
 - 2026-12-14: The belly can be seen (owner's request). The floor grid is drawn 12 m below the wheels (`FLOOR_DROP` in `Viewer.tsx`), so the aircraft stands clear of it, and the orbit limit at the horizon (`maxPolarAngle`) is gone, so the camera can go right underneath. The floor moves rather than the model: the ADR 0005 frame (y = 0 at the ground under the wheels) still holds for dimensions, views and picking. The grid is one-sided and disappears from below. A light from below makes the underside readable. Checked in headless Chrome, including selecting the fuselage from underneath.
 - 2026-12-14: Added a Bottom view beside Top (owner's request), straight up at the belly with the nose up the screen, as in the top view (so left and right swap sides). Flights between views now swing around the target the short way (`viewBetween`) instead of moving in a straight line, which from top to bottom went through the aircraft.
 - 2026-12-14: The dimensions overlay's extension lines (aircraft to measured line) are dotted, to set them apart from the measured lines (owner's request).
+- 2026-12-14: Step 6 item 1: `pnpm model:check` compares each GLB with its bundle. It loads the model with three's GLTFLoader and reuses `resolveNodeId` and `applyOptions`, so it matches meshes to nodes as the viewer does. Slightly stricter than ADR 0005 §3: an ID-named object with no mesh of its own counts as missing, because nothing could be clicked. An aircraft with data but no GLB, or the reverse, also fails.
