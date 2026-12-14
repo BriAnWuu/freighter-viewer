@@ -122,10 +122,13 @@ def test_fairing_nests_under_the_fuselage(layout: dict) -> None:
 
 
 def test_overall_dimensions_match_the_data(inputs, layout: dict) -> None:
-    _, bundle, _ = inputs
+    geometry, bundle, _ = inputs
     lo, hi = _bounds(layout, f"{AIRCRAFT}.fuselage")
-    assert lo[2] == pytest.approx(-_spec(bundle, AIRCRAFT, "overall-length"))
+    assert lo[2] == pytest.approx(-geometry.dimensions["fuselage-length"]["value"])
     assert hi[2] == pytest.approx(0)
+    # The overall length ends at the fin tip, aft of the tail cone.
+    lo, hi = _bounds(layout, f"{AIRCRAFT}.vertical-stabilizer")
+    assert lo[2] == pytest.approx(-_spec(bundle, AIRCRAFT, "overall-length"))
     lo, hi = _bounds(layout, f"{AIRCRAFT}.wings")
     span = _spec(bundle, AIRCRAFT, "wingspan")
     assert (lo[0], hi[0]) == (pytest.approx(-span / 2), pytest.approx(span / 2))
@@ -156,6 +159,13 @@ def test_engines_sit_at_their_sourced_clearance(inputs, layout: dict) -> None:
             assert sign * (lo[0] + hi[0]) / 2 == pytest.approx(9.37)
 
 
+def test_each_engine_type_has_its_own_nacelle(layout: dict) -> None:
+    for engine, length, height in (("pw4000", 6.17, 3.16), ("trent-700", 7.32, 3.2)):
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.engine-left-{engine}", "nacelle")
+        assert hi[2] - lo[2] == pytest.approx(length)
+        assert hi[1] - lo[1] == pytest.approx(height)
+
+
 def test_doors_are_on_their_sides(layout: dict) -> None:
     def centre_x(node: str) -> float:
         lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}")
@@ -170,7 +180,7 @@ def test_layout_records_its_inputs(layout: dict) -> None:
     used = layout["inputs"]
     assert used["specifications"][f"{AIRCRAFT}#overall-length"] == 58.82
     assert used["dimensions"]["fuselage-height"]["confidence"] == "manufacturer"
-    assert used["dimensions"]["fuselage-keel-height"]["confidence"] == "estimated"
+    assert used["dimensions"]["fuselage-width"]["confidence"] == "estimated"
     assert "slats-span" in used["proportions"]
 
 
@@ -198,6 +208,14 @@ def test_inconsistent_data_is_caught(inputs) -> None:
         make_layout(changed, bundle)
 
 
+def test_fin_must_end_at_the_overall_length(inputs) -> None:
+    geometry, bundle, _ = inputs
+    changed = copy.deepcopy(geometry)
+    changed.dimensions["fin-tip-chord"]["value"] = 4.0
+    with pytest.raises(LayoutError, match="does not end at overall-length"):
+        make_layout(changed, bundle)
+
+
 # --- geometry.yaml checks ---------------------------------------------------------------
 
 
@@ -218,8 +236,8 @@ def test_repository_geometry_is_valid(tmp_path: Path, inputs) -> None:
 
 
 @pytest.mark.parametrize(("edit", "expected"), [
-    (lambda r: r["dimensions"]["wing-dihedral"].pop("basis"),
-     "dimension 'wing-dihedral': 'estimated' needs a basis"),
+    (lambda r: r["dimensions"]["fuselage-width"].pop("basis"),
+     "dimension 'fuselage-width': 'estimated' needs a basis"),
     (lambda r: r["dimensions"]["fuselage-height"].pop("citations"),
      "dimension 'fuselage-height': 'manufacturer' needs at least one citation"),
     (lambda r: r["dimensions"]["fuselage-height"]["citations"][0].update(source="nope"),

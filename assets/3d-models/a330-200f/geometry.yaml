@@ -13,7 +13,9 @@
 # needs a citation with a locator; `estimated` needs a `basis`. `measures`
 # says what the dimension is understood to span. `confirm: true` marks a
 # reading of a drawing whose end points are not labelled in the figure; check
-# it before relying on it.
+# it before relying on it. (All were checked against the drawings 2026-12-14.)
+# Some dimensions are not used yet: steps 7.2 to 7.5 of docs/plan/phase-1.md
+# use them for the winglets, fairings, tailplane and nacelle shapes.
 #
 # Locators: AC section, AC page, then PDF page of the Dec 01/26 revision.
 
@@ -54,21 +56,61 @@ dimensions:
   fuselage-width:
     value: 5.64
     unit: m
-    measures: Fuselage width at the constant section.
+    measures: >-
+      Fuselage width at the constant section.
     confidence: estimated
     basis: >-
-      Taken equal to fuselage-height (a circular section); the width has not
-      been read from the AC yet.
-  fuselage-keel-height:
-    value: 2.51
+      Taken equal to fuselage-height (a circular section). The AC gives 5.64 m for the
+      passenger versions (§2-5-0 p. 2, PDF p. 103) and draws the A330-200F section as a
+      circle (§2-6-3 p. 2, PDF p. 115), but does not dimension it.
+  fuselage-length:
+    value: 57.51
     unit: m
-    measures: Ground to the keel at the constant section, level attitude.
-    confidence: estimated
-    basis: >-
-      Derived, not read: overall-height (16.95 m) less the vertical
-      stabilizer's height-above-fuselage (8.8 m) less fuselage-height
-      (5.64 m), assuming the fin height is measured from the crown. Replace
-      with the reading listed under `open`.
+    measures: >-
+      Nose to the end of the tail cone. The overall length (58.82 m) ends further
+      aft, at the fin tip trailing edge.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  # The aircraft sits slightly nose-down, so the crown is higher at the back. The
+  # model is level (ADR 0005) and uses the mean of these two heights.
+  fuselage-crown-height-fwd:
+    value: 7.87
+    unit: m
+    measures: >-
+      Ground to the crown, ahead of the wing. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row F3"
+  fuselage-crown-height-aft:
+    value: 8.06
+    unit: m
+    measures: >-
+      Ground to the crown, at the fin root leading edge. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row F4"
+  belly-fairing-ground-clearance:
+    value: 1.89
+    unit: m
+    measures: >-
+      Ground to the underside of the wing-body (belly) fairing. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row BF1"
+  nose-gear-fairing-ground-clearance:
+    value: 2.06
+    unit: m
+    measures: >-
+      Ground to the underside of the nose-gear fairing. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row BF2"
 
   # --- Wing ---------------------------------------------------------------------
   wing-tip-le-from-nose:
@@ -91,7 +133,6 @@ dimensions:
     value: 10.55
     unit: m
     measures: Wing chord at the fuselage side.
-    confirm: true
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
@@ -105,11 +146,33 @@ dimensions:
       Scaled from the plan view of FIGURE-2-2-0-991-003-A01 sheet 2 (AC §2-2-0
       p. 13), using the labelled 35.95 m and 56.34 m dimensions to set the
       scale. Not a dimension in the figure.
-  wing-dihedral:
-    value: 5
-    unit: deg
-    confidence: estimated
-    basis: Matched by eye to the front view of FIGURE-2-2-0-991-003-A01 sheet 1. Not given in the AC.
+  wing-tip-height:
+    value: 7.46
+    unit: m
+    measures: >-
+      Ground to the wing tip at the base of the winglet. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row W2"
+  winglet-top-height:
+    value: 8.88
+    unit: m
+    measures: >-
+      Ground to the top of the winglet. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row W1"
+  flap-track-fairing-positions:
+    value: [7.46, 10.88, 14.21, 17.65]
+    measures: >-
+      Lateral distance of the four flap-track fairings on each wing from the
+      centreline, in metres.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
   wing-thickness-root:
     value: 1.2
     unit: m
@@ -164,26 +227,105 @@ dimensions:
     citations:
       - source: airbus-a330-ac
         locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
-  nacelle-length:
-    value: 7.2
+  # Both figures are marked "approximate dimensions".
+  nacelle-length-pw4000:
+    value: 6.17
     unit: m
-    confidence: estimated
-    basis: >-
-      Scaled from the side view of FIGURE-2-2-0-991-003-A01 sheet 1 using the
-      58.82 m overall length. The figure does not tell PW4000 and Trent 700
-      apart; both nacelles use it until a sourced value is found.
-  nacelle-diameter:
-    value: 3.3
+    measures: >-
+      Intake lip (top) to the end of the exhaust nozzle.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 8 (PDF p. 206), FIGURE-2-12-0-991-002-A01"
+  nacelle-height-pw4000:
+    value: 3.16
     unit: m
-    confidence: estimated
-    basis: Scaled from the same side view as nacelle-length.
+    measures: >-
+      Largest diameter (section B-B, circular).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 8 (PDF p. 206), FIGURE-2-12-0-991-002-A01"
+  nacelle-exhaust-diameter-pw4000:
+    value: 1.0
+    unit: m
+    measures: >-
+      Diameter at the end of the exhaust nozzle (section F-F).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 8 (PDF p. 206), FIGURE-2-12-0-991-002-A01"
+  nacelle-sections-pw4000:
+    value: [[0.99, 3.12], [1.89, 3.16], [2.72, 3.06], [4.72, 2.58], [5.33, 1.42], [6.17, 1.0]]
+    measures: >-
+      [distance aft of the intake lip, diameter] of sections A-A to F-F, in metres. The
+      figure gives nacelle stations, which start 0.10 m aft of the lip (A-A is at station
+      0.89 and 0.99 m from the lip). At D-D the thrust reverser ends and the narrower
+      core begins.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 8 (PDF p. 206), FIGURE-2-12-0-991-002-A01"
+  nacelle-intake-diameter-pw4000:
+    value: 2.38
+    unit: m
+    measures: >-
+      Intake opening, across the lip.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 8 (PDF p. 206), FIGURE-2-12-0-991-002-A01"
+  nacelle-length-trent-700:
+    value: 7.32
+    unit: m
+    measures: >-
+      Intake lip (top) to the end of the common nozzle.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 12 (PDF p. 210), FIGURE-2-12-0-991-006-A01"
+  nacelle-height-trent-700:
+    value: 3.2
+    unit: m
+    measures: >-
+      Largest height. The section is taller than it is wide.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 12 (PDF p. 210), FIGURE-2-12-0-991-006-A01"
+  nacelle-exhaust-diameter-trent-700:
+    value: 1.89
+    unit: m
+    measures: >-
+      Height at the end of the common nozzle.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 12 (PDF p. 210), FIGURE-2-12-0-991-006-A01"
+  nacelle-sections-trent-700:
+    value: [[1.37, 3.05], [3.07, 3.08], [5.6, 2.49]]
+    measures: >-
+      [distance aft of the intake lip, width] of sections A-A to C-C, in metres; distances
+      are summed from the cowl lengths in the same figure.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 12 (PDF p. 210), FIGURE-2-12-0-991-006-A01"
+  nacelle-intake-diameter-trent-700:
+    value: 2.26
+    unit: m
+    measures: >-
+      Intake opening, across the lip.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 12 (PDF p. 210), FIGURE-2-12-0-991-006-A01"
 
   # --- Tail ---------------------------------------------------------------------
   fin-root-le-from-nose:
     value: 47.09
     unit: m
     measures: Nose to the fin leading edge where it meets the fuselage.
-    confirm: true
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
@@ -192,7 +334,15 @@ dimensions:
     value: 8.63
     unit: m
     measures: Fin root leading edge to fin tip leading edge, along the fuselage.
-    confirm: true
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+  fin-root-chord:
+    value: 8.58
+    unit: m
+    measures: >-
+      Fin chord where it meets the fuselage.
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
@@ -226,11 +376,19 @@ dimensions:
     measures: >-
       Nose to the horizontal stabilizer leading edge at the centreline:
       56.34 m less the 6.43 m dimension in the same figure.
-    confirm: true
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
         locator: "§2-2-0 p. 13 (PDF p. 72), FIGURE-2-2-0-991-003-A01 sheet 2"
+  tailplane-tip-height:
+    value: 7.85
+    unit: m
+    measures: >-
+      Ground to the horizontal stabilizer tip. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row HT"
 
   # --- Doors (centrelines from the nose; widths of the clear opening) ----------
   main-deck-cargo-door-centre-from-nose:
@@ -244,7 +402,6 @@ dimensions:
     value: 3.69
     unit: m
     measures: Clear opening width at the sill.
-    confirm: true
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
@@ -253,7 +410,6 @@ dimensions:
     value: 2.58
     unit: m
     measures: Clear opening height (section A-A).
-    confirm: true
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
@@ -276,6 +432,10 @@ dimensions:
   aft-cargo-door-centre-from-nose:
     value: 39.03
     unit: m
+    measures: >-
+      Nose to the door centreline. The aft door figure (PDF p. 132) gives 38.98 m;
+      39.03 m is kept because it fits the bulk door and the 1.11 m between the two
+      doors (PDF p. 134).
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
@@ -284,7 +444,6 @@ dimensions:
     value: 2.72
     unit: m
     measures: Clear opening width (same layout as the forward door figure).
-    confirm: true
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
@@ -311,22 +470,69 @@ dimensions:
     citations:
       - source: airbus-a330-ac
         locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01 sheet 1"
-  lower-deck-door-height:
+  fwd-cargo-door-height:
     value: 1.7
     unit: m
-    measures: Clear opening height of the forward and aft cargo doors.
-    confidence: estimated
-    basis: Placeholder until read (see `lower-deck-door-heights` under `open`).
+    measures: >-
+      Clear opening height (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 14 (PDF p. 129), FIGURE-2-7-0-991-018-A01"
+  aft-cargo-door-height:
+    value: 1.68
+    unit: m
+    measures: >-
+      Clear opening height (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 17 (PDF p. 132), FIGURE-2-7-0-991-021-A01"
+  fwd-cargo-door-sill-height:
+    value: 2.93
+    unit: m
+    measures: >-
+      Ground to the centre of the door sill. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C1"
+  aft-cargo-door-sill-height:
+    value: 3.15
+    unit: m
+    measures: >-
+      Ground to the centre of the door sill. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C2"
+  bulk-cargo-door-sill-height:
+    value: 3.25
+    unit: m
+    measures: >-
+      Ground to the centre of the door sill. Maximum ramp weight, forward CG.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C3"
   bulk-cargo-door-width:
     value: 0.95
     unit: m
-    confidence: estimated
-    basis: Placeholder until read (see `bulk-cargo-door-width` under `open`).
+    measures: >-
+      Clear opening width.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 19 (PDF p. 134), FIGURE-2-7-0-991-023-A01"
   bulk-cargo-door-height:
-    value: 0.95
+    value: 1.07
     unit: m
-    confidence: estimated
-    basis: Placeholder until read (see `lower-deck-door-heights` under `open`).
+    measures: >-
+      Opening measured along the sloping fuselage skin, not vertically (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 19 (PDF p. 134), FIGURE-2-7-0-991-023-A01"
 
 # Shape choices for the placeholder model: visual proportions, not
 # measurements of the aircraft, and treated as `estimated`. Lengths in metres;
@@ -336,28 +542,24 @@ dimensions:
 proportions:
   fuselage-nose-length: 8.0          # taper from the nose tip to the constant section
   fuselage-nose-tip-radius: 0.3
-  fuselage-tailcone-length: 20.0     # keel sweeps up over this length; the crown stays level
+  fuselage-tailcone-length: 17.5     # keel sweeps up over this length; the crown stays level
   fuselage-tail-end-radius: 0.6
   fuselage-segments: 24
   nose-gear-fairing-length: 5.0
   nose-gear-fairing-width: 2.4
-  nose-gear-fairing-depth: 0.5
   wing-root-above-keel: 1.5          # wing mid-plane at the fuselage side
   wing-thickness-tip: 0.3
   tailplane-root-chord: 6.0
   tailplane-thickness-root: 0.6
   tailplane-thickness-tip: 0.2
-  fin-root-chord: 9.5
   fin-thickness-root: 0.9
   fin-thickness-tip: 0.3
-  nacelle-exhaust-radius: 1.2
   engine-plug-length: 1.5
   nacelle-segments: 20
   pylon-width: 0.6
   gear-leg-width: 0.3
   wheel-segments: 16
   door-thickness: 0.1
-  lower-deck-door-sill-above-keel: 0.6
   surface-overlay-thickness: 0.1     # control surfaces stand this far proud of the wing
   slats-span: [0.08, 0.98]
   slats-chord: [0.0, 0.1]
@@ -372,17 +574,5 @@ proportions:
   rudder-span: [0.05, 0.95]
   rudder-chord: [0.7, 1.0]
 
-# Needed for the model but not yet read. Until each is read, the model uses
-# the `estimated` placeholder named above (`fuselage-keel-height`,
-# `lower-deck-door-height`, `bulk-cargo-door-*`, `nacelle-*`).
-open:
-  - key: fuselage-keel-height
-    where: >-
-      AC §2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01. The text extraction
-      loses which row is which, so read it from the drawing.
-  - key: lower-deck-door-heights
-    where: AC §2-7-0 pp. 14, 17, 19 (PDF pp. 129, 132, 134), section A-A of each door figure.
-  - key: bulk-cargo-door-width
-    where: AC §2-7-0 p. 19 (PDF p. 134), FIGURE-2-7-0-991-023-A01.
-  - key: nacelle-dimensions-per-engine
-    where: AC §2-12-0 (powerplant), for PW4000 and Trent 700 separately.
+# Dimensions the model needs that have not been read from a source yet: none.
+open: []

@@ -280,13 +280,15 @@ def twin_jet(g: Inputs) -> list[dict]:
     obj: list[dict] = []
 
     # Fuselage: nose taper, constant section, tail cone with a level crown.
-    length = g.spec(a, "overall-length")
+    length = g.dim("fuselage-length")
     height = g.dim("fuselage-height")
     _check(math.isclose(g.dim("fuselage-width"), height),
            "the placeholder fuselage is circular: fuselage-width must equal fuselage-height")
     r = height / 2
-    keel = g.dim("fuselage-keel-height")
-    yc, crown = keel + r, keel + height
+    # Level attitude (ADR 0005): the mean of the crown heights fore and aft.
+    crown = (g.dim("fuselage-crown-height-fwd") + g.dim("fuselage-crown-height-aft")) / 2
+    keel = crown - height
+    yc = keel + r
     nose_len, tail_len = g.prop("fuselage-nose-length"), g.prop("fuselage-tailcone-length")
     r_tip, r_end = g.prop("fuselage-nose-tip-radius"), g.prop("fuselage-tail-end-radius")
     segs = g.prop("fuselage-segments")
@@ -304,7 +306,7 @@ def twin_jet(g: Inputs) -> list[dict]:
         return _lerp(yc, y_end, u), _lerp(r, r_end, u)
 
     # The tail cone's axis tilts up, so its end cap leans back by r_end * sin(tilt).
-    # Pull the end in by that much so the tip of the cap is at the overall length.
+    # Pull the end in by that much so the tip of the cap is at the fuselage length.
     z_end = -length
     for _ in range(4):
         z_end = -length + r_end * (y_end - yc) / math.hypot(y_end - yc, z_end - z_tail)
@@ -332,19 +334,20 @@ def twin_jet(g: Inputs) -> list[dict]:
         _part("leg", _box([0, (nw_d / 2 + keel) / 2, z_nlg], [leg, keel - nw_d / 2, leg])),
         *nose_wheels,
     ]))
-    f_len, f_w, f_d = (g.prop(k) for k in
-                       ("nose-gear-fairing-length", "nose-gear-fairing-width", "nose-gear-fairing-depth"))
+    f_len, f_w = g.prop("nose-gear-fairing-length"), g.prop("nose-gear-fairing-width")
+    f_d = keel - g.dim("nose-gear-fairing-ground-clearance")
+    _check(f_d > 0, "the nose-gear fairing is above the keel")
     obj.append(_obj(f"{a}.nose-gear-fairing", [0, keel, z_nlg], "structure", [
         _part("blister", _box([0, keel - f_d / 2 + 0.2, z_nlg], [f_w, f_d + 0.4, f_len])),
     ]))
 
-    # Wings: one panel per side from the fuselage side to the tip, with dihedral.
+    # Wings: one panel per side from the fuselage side up to the tip height.
     semi = g.spec(a, "wingspan") / 2
     root_le = -g.dim("wing-root-le-from-nose")
     root_te = root_le - g.dim("wing-root-chord")
     tip_le, tip_te = -g.dim("wing-tip-le-from-nose"), -g.dim("wing-tip-te-from-nose")
     y_root = keel + g.prop("wing-root-above-keel")
-    y_tip = y_root + (semi - r) * math.tan(math.radians(g.dim("wing-dihedral")))
+    y_tip = g.dim("wing-tip-height")
     wing = Panel(
         [[r, y_root, root_le], [r, y_root, root_te], [semi, y_tip, tip_te], [semi, y_tip, tip_le]],
         (g.dim("wing-thickness-root"), g.prop("wing-thickness-tip")), "y",
@@ -368,8 +371,7 @@ def twin_jet(g: Inputs) -> list[dict]:
 
     # Engines: every engine node of every option, each under its wing.
     x_eng = g.dim("engine-centreline-spacing") / 2
-    nac_len, nac_d = g.dim("nacelle-length"), g.dim("nacelle-diameter")
-    exhaust_r, plug_len = g.prop("nacelle-exhaust-radius"), g.prop("engine-plug-length")
+    plug_len = g.prop("engine-plug-length")
     nac_segs = g.prop("nacelle-segments")
     engine_ids = [n.id for n in g.bundle.nodes
                   if n.geometry == "mesh" and n.id.startswith(f"{a}.engine-")]
@@ -379,6 +381,9 @@ def twin_jet(g: Inputs) -> list[dict]:
     for eid in engine_ids:
         side = "left" if "-left" in eid else "right" if "-right" in eid else ""
         s = _side_sign(side)
+        engine = eid.removeprefix(f"{a}.engine-{side}-")  # e.g. "trent-700"
+        nac_len, nac_d = g.dim(f"nacelle-length-{engine}"), g.dim(f"nacelle-height-{engine}")
+        exhaust_r = g.dim(f"nacelle-exhaust-diameter-{engine}") / 2
         z_in = -g.mirrored_spec(eid, "nose-to-intake")
         y_e = g.mirrored_spec(eid, "nacelle-ground-clearance") + nac_d / 2
         nacelle_tops[side].append(y_e + nac_d / 2)
@@ -459,13 +464,15 @@ def twin_jet(g: Inputs) -> list[dict]:
 
     # Vertical stabilizer and rudder, standing on the level crown.
     fin_root_le = -g.dim("fin-root-le-from-nose")
-    fin_root_te = fin_root_le - g.prop("fin-root-chord")
+    fin_root_te = fin_root_le - g.dim("fin-root-chord")
     fin_tip_le = fin_root_le - g.dim("fin-tip-le-aft-of-root-le")
     fin_tip_te = fin_tip_le - g.dim("fin-tip-chord")
     fin_top = crown + g.spec(f"{a}.vertical-stabilizer", "height-above-fuselage")
     _check(abs(fin_top - g.spec(a, "overall-height")) <= 0.3,
            f"fin tip at {fin_top:.2f} m is more than 0.3 m from overall-height: "
-           "check fuselage-keel-height and fuselage-height")
+           "check the crown heights")
+    _check(math.isclose(-fin_tip_te, g.spec(a, "overall-length"), abs_tol=0.02),
+           "the fin tip trailing edge does not end at overall-length")
     fin = Panel(
         [[0, crown, fin_root_le], [0, crown, fin_root_te], [0, fin_top, fin_tip_te],
          [0, fin_top, fin_tip_le]],
@@ -489,25 +496,16 @@ def twin_jet(g: Inputs) -> list[dict]:
         return _obj(node, centre, "door", [_part("panel", _box(centre, [door_t, door_h, width]))])
 
     lower_side = g.dim("lower-deck-cargo-doors-side")
-    sill_above_keel = g.prop("lower-deck-door-sill-above-keel")
-
-    def lower_sill(z: float) -> float:
-        y_c, r_z = section(z)
-        return y_c - r_z + sill_above_keel
-
     z_md = -g.dim("main-deck-cargo-door-centre-from-nose")
     obj.append(door(f"{a}.main-deck-cargo-door", g.dim("main-deck-cargo-door-side"), z_md,
                     g.dim("main-deck-cargo-door-width"),
                     g.spec(f"{a}.main-deck-cargo-door", "sill-height"),
                     g.dim("main-deck-cargo-door-height")))
-    for name, width_key, height_key in (
-        ("fwd", "fwd-cargo-door-width", "lower-deck-door-height"),
-        ("aft", "aft-cargo-door-width", "lower-deck-door-height"),
-        ("bulk", "bulk-cargo-door-width", "bulk-cargo-door-height"),
-    ):
-        z = -g.dim(f"{name}-cargo-door-centre-from-nose")
-        obj.append(door(f"{a}.{name}-cargo-door", lower_side, z, g.dim(width_key),
-                        lower_sill(z), g.dim(height_key)))
+    for name in ("fwd", "aft", "bulk"):
+        door_key = f"{name}-cargo-door"
+        obj.append(door(f"{a}.{door_key}", lower_side, -g.dim(f"{door_key}-centre-from-nose"),
+                        g.dim(f"{door_key}-width"), g.dim(f"{door_key}-sill-height"),
+                        g.dim(f"{door_key}-height")))
 
     return obj
 
