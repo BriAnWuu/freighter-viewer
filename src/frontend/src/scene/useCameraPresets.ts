@@ -1,13 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { PerspectiveCamera, Vector3, type Object3D } from 'three'
+import { PerspectiveCamera, type Object3D, type Vector3 } from 'three'
 import {
   presetView,
   viewPreset,
   type CameraView,
   type ViewPresetId,
 } from '../model/camera.ts'
-import { isReadable, type DimensionLine } from '../model/dimensions.ts'
+import type { DimensionLine } from '../model/dimensions.ts'
 import { useViewer } from '../state/store.ts'
 
 /** The part of drei's OrbitControls (`makeDefault`) used here. */
@@ -66,18 +66,14 @@ export function useCameraPresets(
             ? lookups.subtree(`${aircraftId}.${slug}`).map((n) => n.id)
             : [],
         )
-      const preset = viewPreset(id)
-      const toCamera = new Vector3(...preset.direction)
       return presetView(
-        preset,
+        viewPreset(id),
         scene,
         isNodeId,
         focusIds,
         camera.fov,
         camera.aspect,
-        dimensions
-          .filter((line) => isReadable(line, toCamera))
-          .flatMap((line) => [line.from, line.to]),
+        dimensions.flatMap((line) => [line.from, line.to]),
       )
     },
     [camera, scene, isNodeId, aircraftId, lookups, dimensions],

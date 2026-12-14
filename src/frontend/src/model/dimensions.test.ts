@@ -6,8 +6,8 @@ import { buildLookups } from '../data/lookups.ts'
 import { applyOptions, defaultSelection } from '../data/options.ts'
 import type { AircraftBundle, Specification } from '../data/schema.ts'
 import { makeBundle, makeNode } from '../data/test-fixtures.ts'
-import { viewPreset, visiblePoints, type ViewPresetId } from './camera.ts'
-import { dimensionLines, isReadable, readMeasures } from './dimensions.ts'
+import { visiblePoints } from './camera.ts'
+import { dimensionLines, readMeasures } from './dimensions.ts'
 import { loadGlb, repoPath } from './test-glb.ts'
 
 const spec = (
@@ -102,21 +102,6 @@ describe('readMeasures', () => {
       (s) => s.key !== 'wheelbase',
     )
     expect(idsOf(b)).not.toContain('track')
-  })
-})
-
-describe('isReadable', () => {
-  it.each<[ViewPresetId, string[]]>([
-    ['three-quarter', ['length', 'wingspan', 'height', 'wheelbase', 'track']],
-    ['front', ['wingspan', 'height', 'track']],
-    ['side', ['length', 'height', 'wheelbase']],
-    ['top', ['length', 'wingspan', 'wheelbase', 'track']],
-  ])('%s shows the lines not seen end-on', (id, expected) => {
-    const toCamera = new Vector3(...viewPreset(id).direction)
-    const lines = dimensionLines(readMeasures(buildLookups(bundle())), points)
-    expect(
-      lines.filter((l) => isReadable(l, toCamera)).map((l) => l.id),
-    ).toEqual(expected)
   })
 })
 

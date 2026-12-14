@@ -170,10 +170,17 @@ export function dimensionLines(
     const mainGear = noseGear - specs.wheelbase.metres
     const halfTrack = (specs.track?.metres ?? 0) / 2
     const x = halfTrack + GAP
-    add('wheelbase', v(x, 0, noseGear), v(x, 0, mainGear), [
-      [v(0, 0, noseGear), v(x + OVERRUN, 0, noseGear)],
-      [v(halfTrack, 0, mainGear), v(x + OVERRUN, 0, mainGear)],
-    ])
+    add(
+      'wheelbase',
+      v(x, 0, noseGear),
+      v(x, 0, mainGear),
+      [
+        [v(0, 0, noseGear), v(x + OVERRUN, 0, noseGear)],
+        [v(halfTrack, 0, mainGear), v(x + OVERRUN, 0, mainGear)],
+      ],
+      // Toward the nose gear, clear of the track label seen from ahead.
+      0.15,
+    )
     const z = mainGear - GAP
     add(
       'track',
@@ -189,13 +196,4 @@ export function dimensionLines(
     if (track) track.label.y -= 2
   }
   return lines
-}
-
-/**
- * Whether a line can be read from this direction (from the line toward the
- * camera): a line seen nearly end-on is squashed to a point, so it is hidden.
- */
-export function isReadable(line: DimensionLine, toCamera: Vector3): boolean {
-  const along = line.to.clone().sub(line.from).normalize()
-  return Math.abs(along.dot(toCamera.clone().normalize())) < 0.9
 }
