@@ -30,6 +30,9 @@ ADR 0005 frame (metres; +Y up, +Z toward the nose, +X to the left):
   bottom, as an engine intake is. ``segments`` around it.
 - ``fan``: ``blades`` thin twisted blades around a fore-and-aft axis at
   ``center``, between the radii ``hub`` and ``tip``, ``chord`` long.
+- ``shell``: a curved panel. ``outer`` and ``inner`` are equal grids of points on its
+  two sides, as columns from front to rear, each from bottom to top with the
+  outside of the panel on the left (+x); ``mirror`` flips it to the right.
 
 ``mesh(shape)`` returns ``(vertices, faces)``. Faces are vertex-index lists
 wound so their normals point outward.
@@ -248,14 +251,40 @@ def _fan(shape: dict) -> Mesh:
     return verts, faces
 
 
-_BUILDERS = {"box": _box, "frustum": _frustum, "loft": _loft,
-             "foil": _foil,
-             "revolve": _revolve, "fan": _fan}
+def _shell(shape: dict) -> Mesh:
+    outer, inner = shape["outer"], shape["inner"]
+    cols, rows = len(outer), len(outer[0])
+    if any(len(c) != rows for c in [*outer, *inner]) or len(inner) != cols:
+        raise ValueError("a shell's two sides must be equal grids")
+    side = -1 if shape.get("mirror") else 1
+    verts = [(side * x, y, z) for grid in (outer, inner) for col in grid for x, y, z in col]
+
+    def at(layer: int, i: int, j: int) -> int:
+        return (layer * cols + i) * rows + j
+
+    faces: list[list[int]] = []
+    for i in range(cols - 1):
+        for j in range(rows - 1):
+            faces.append([at(0, i, j), at(0, i, j + 1), at(0, i + 1, j + 1), at(0, i + 1, j)])
+            faces.append([at(1, i, j), at(1, i + 1, j), at(1, i + 1, j + 1), at(1, i, j + 1)])
+    # The rim, around the panel's edge in the outer side's winding.
+    rim = [*((i, 0) for i in range(cols - 1, 0, -1)), *((0, j) for j in range(rows - 1)),
+           *((i, rows - 1) for i in range(cols - 1)),
+           *((cols - 1, j) for j in range(rows - 1, 0, -1))]
+    for a, b in zip(rim, rim[1:] + rim[:1]):
+        faces.append([at(0, *b), at(0, *a), at(1, *a), at(1, *b)])
+    if side < 0:
+        faces = [f[::-1] for f in faces]
+    return verts, faces
+
+
+_BUILDERS = {"box": _box, "frustum": _frustum, "loft": _loft, "foil": _foil,
+             "revolve": _revolve, "fan": _fan, "shell": _shell}
 
 
 def is_smooth(shape: dict, face: list[int]) -> bool:
     """Whether a face is shaded smoothly: the skin of a curved shape, not its flat end caps."""
-    return shape["type"] in ("loft", "foil", "revolve") and len(face) <= 4
+    return shape["type"] in ("loft", "foil", "revolve", "shell") and len(face) <= 4
 
 
 def signed_volume(verts: list[Vec], faces: list[list[int]]) -> float:

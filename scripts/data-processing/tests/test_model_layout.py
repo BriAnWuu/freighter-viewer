@@ -96,7 +96,13 @@ def test_panels_lie_on_the_surface_they_cover() -> None:
     assert hi[1] == pytest.approx(shapes.foil_half_thickness(0.5) + 0.03)
 
 
-TURNED = {
+SHELL = {"type": "shell",
+         "outer": [[[2, 0, z], [2.2, 1, z], [2, 2, z]] for z in (0, -1, -2)],
+         "inner": [[[1.9, 0, z], [2.1, 1, z], [1.9, 2, z]] for z in (0, -1, -2)]}
+
+CLOSED = {
+    "shell": SHELL,
+    "mirrored shell": {**SHELL, "mirror": True},
     "hollow": {"type": "revolve", "center": [5, 2, -10], "segments": 16, "rake": 4, "raked": [2, 3],
                "outline": [[1, 0, 0], [1, 0.8, 0], [0, 0.9, 0], [0, 1, 0], [2, 1.2, 0.1], [4, 0.5, 0],
                            [4, 0, 0]]},
@@ -109,9 +115,9 @@ TURNED = {
 }
 
 
-@pytest.mark.parametrize("name", TURNED)
-def test_turned_shapes_are_closed_and_face_outward(name: str) -> None:
-    verts, faces = shapes.mesh(TURNED[name])
+@pytest.mark.parametrize("name", CLOSED)
+def test_turned_and_shell_shapes_are_closed_and_face_outward(name: str) -> None:
+    verts, faces = shapes.mesh(CLOSED[name])
     assert shapes.signed_volume(verts, faces) > 0
     edges = [(a, b) for f in faces for a, b in zip(f, f[1:] + f[:1])]
     assert len(set(edges)) == len(edges)
@@ -119,7 +125,7 @@ def test_turned_shapes_are_closed_and_face_outward(name: str) -> None:
 
 
 def test_revolve_is_centred_and_deeper_below() -> None:
-    lo, hi = shapes.bounds(TURNED["hollow"])
+    lo, hi = shapes.bounds(CLOSED["hollow"])
     assert (lo[0], hi[0]) == pytest.approx((3.8, 6.2))
     assert (lo[1], hi[1]) == pytest.approx((2 - 1.3, 2 + 1.2))
     assert lo[2] == pytest.approx(-14)
@@ -127,7 +133,7 @@ def test_revolve_is_centred_and_deeper_below() -> None:
 
 def test_revolve_must_close_on_the_axis() -> None:
     with pytest.raises(ValueError, match="on the axis"):
-        shapes.mesh({**TURNED["hollow"], "outline": [[0, 1, 0], [1, 0, 0]]})
+        shapes.mesh({**CLOSED["hollow"], "outline": [[0, 1, 0], [1, 0, 0]]})
 
 
 def test_box_bounds() -> None:
@@ -321,6 +327,8 @@ def test_outline_must_match_the_sourced_dimensions(inputs) -> None:
         ("wing-tip-height", 7.0, "does not end at wing-tip-height"),
         ("tailplane-tip-height", 7.0, "tailplane-outline does not end at"),
         ("fin-root-chord", 9.5, "fin-outline does not match"),
+        ("main-deck-cargo-door-hinge-below-crown", 0.6, "shorter than its clear opening"),
+        ("bulk-cargo-door-sill-height", 1.0, "bulk-cargo-door is not on the fuselage side"),
         ("main-wheel-rim-diameter", 1.5, "the rim is larger than its tyre"),
         ("nacelle-length-pw4000", 7.0, "pw4000 outline does not match its nacelle length"),
         ("nacelle-height-trent-700", 3.5, "trent-700 outline does not reach its nacelle height"),
@@ -398,6 +406,20 @@ def test_doors_are_on_their_sides(layout: dict) -> None:
     assert centre_x("main-deck-cargo-door") > 0  # +X is the left side
     for door in ("fwd-cargo-door", "aft-cargo-door", "bulk-cargo-door"):
         assert centre_x(door) < 0
+
+
+def test_doors_follow_the_skin_and_pivot_on_their_top_edge(inputs, layout: dict) -> None:
+    dimensions = inputs[0].dimensions
+    origins = {o["id"]: o["origin"] for o in layout["objects"]}
+    for door in ("main-deck-cargo-door", "fwd-cargo-door", "aft-cargo-door", "bulk-cargo-door"):
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.{door}")
+        x, y, z = origins[f"{AIRCRAFT}.{door}"]
+        assert y == pytest.approx(hi[1], abs=0.04)
+        assert z == pytest.approx(-dimensions[f"{door}-centre-from-nose"]["value"])
+        assert hi[2] - lo[2] == pytest.approx(dimensions[f"{door}-width"]["value"])
+        # The panel curves: its top and bottom are at different distances out.
+        assert hi[0] - lo[0] > 0.3
+        assert abs(x) < max(abs(lo[0]), abs(hi[0]))
 
 
 def test_layout_records_its_inputs(layout: dict) -> None:

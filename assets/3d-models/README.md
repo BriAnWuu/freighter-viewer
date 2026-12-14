@@ -57,5 +57,6 @@ and commit `layout.json` and the GLB together.
   panels lie on the surface, which is not cut out under them. The two engine
   types have their own nacelles, drawn through the AC's sections; the fan's depth
   and blade count are not real data, and one pylon shape serves both. The landing
-  gear has its main parts only: no gear doors, brakes or pipes. The cargo doors are
-  still flat panels, until Phase 1 step 7.7.
+  gear has its main parts only: no gear doors, brakes or pipes. The cargo doors
+  are closed panels on the skin, with no openings behind them; each one's origin is
+  on its hinge line, the top edge.
