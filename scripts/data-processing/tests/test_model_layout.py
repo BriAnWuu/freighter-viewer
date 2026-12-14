@@ -11,7 +11,7 @@ import yaml
 from aircraft_research import build, model_layout, shapes
 from aircraft_research.cli import main
 from aircraft_research.loader import Paths, load_all
-from aircraft_research.model_layout import LayoutError, make_layout, read_geometry
+from aircraft_research.model_layout import LayoutError, Profile, make_layout, read_geometry
 
 REPO = Paths.discover(Path(__file__).parent)
 AIRCRAFT = "a330-200f"
@@ -32,6 +32,10 @@ SHAPES = {
                       "thickness": [0.4, 0.1], "normal": "y"},
     "fin": {"type": "slab", "corners": [[0, 8, -47], [0, 8, -56], [0, 17, -59], [0, 17, -55]],
             "thickness": [0.9, 0.3], "normal": "x"},
+    "loft": {"type": "loft", "segments": 16, "exponent": 2,
+             "sections": [[0, 3, 1, 1, 1], [-2, 3, 2, 2, 1.5], [-5, 3, 1.5, 1, 1]]},
+    "pointed loft": {"type": "loft", "segments": 16, "exponent": 2.6,
+                     "sections": [[0, 3, 0, 0, 0], [-2, 3, 2, 2, 1.5], [-5, 3, 0, 0, 0]]},
 }
 
 
@@ -64,9 +68,44 @@ def test_box_bounds() -> None:
     assert shapes.bounds(SHAPES["box"]) == ((0, 1.5, 1), (2, 2.5, 5))
 
 
+def test_loft_reaches_its_sections() -> None:
+    # Widest section: half-width 2, 2 up and 1.5 down from y = 3.
+    assert shapes.bounds(SHAPES["loft"]) == ((-2, 1.5, -5), (2, 5, 0))
+
+
+def test_only_the_skin_of_a_loft_is_smooth() -> None:
+    loft = SHAPES["loft"]
+    _, faces = shapes.mesh(loft)
+    assert [len(f) for f in faces if not shapes.is_smooth(loft, f)] == [16, 16]  # the end caps
+    assert not shapes.is_smooth(SHAPES["box"], shapes.mesh(SHAPES["box"])[1][0])
+
+
+def test_a_loft_cannot_close_in_the_middle() -> None:
+    sections = [[0, 0, 1, 1, 1], [-1, 0, 0, 0, 0], [-2, 0, 1, 1, 1]]
+    with pytest.raises(ValueError, match="only the ends"):
+        shapes.mesh({"type": "loft", "segments": 8, "sections": sections})
+
+
 def test_unknown_shape() -> None:
     with pytest.raises(ValueError, match="unknown shape type"):
         shapes.mesh({"type": "sphere"})
+
+
+# --- profiles -----------------------------------------------------------------------
+
+
+def test_profile_passes_through_its_rows_without_overshoot() -> None:
+    profile = Profile([[0, 3, 0], [1, 1, 2], [2, 0, 2], [10, 0, 2], [12, 1, 0]])
+    for x, *values in profile.rows:
+        assert profile.at(x) == pytest.approx(values)
+    assert [profile.at(x) for x in (4, 6, 8)] == [pytest.approx([0, 2])] * 3  # level stays level
+    samples = [profile.at(i * 0.1) for i in range(121)]
+    assert all(-1e-9 <= v <= 3 + 1e-9 for row in samples for v in row)
+
+
+def test_profile_rejects_positions_outside_it() -> None:
+    with pytest.raises(LayoutError, match="outside the profile"):
+        Profile([[0, 1], [1, 2]]).at(1.5)
 
 
 # --- the A330-200F layout ------------------------------------------------------------
@@ -134,6 +173,28 @@ def test_overall_dimensions_match_the_data(inputs, layout: dict) -> None:
     assert (lo[0], hi[0]) == (pytest.approx(-span / 2), pytest.approx(span / 2))
     lo, hi = _bounds(layout, f"{AIRCRAFT}.vertical-stabilizer")
     assert hi[1] == pytest.approx(_spec(bundle, AIRCRAFT, "overall-height"), abs=0.3)
+
+
+def test_fairings_reach_their_sourced_clearance(inputs, layout: dict) -> None:
+    dimensions = inputs[0].dimensions
+    for node, part in (("fuselage", "belly-fairing"), ("nose-gear-fairing", "blister")):
+        key = f"{part if node == 'fuselage' else node}-ground-clearance"
+        lo, _ = _bounds(layout, f"{AIRCRAFT}.{node}", part)
+        assert lo[1] == pytest.approx(dimensions[key]["value"], abs=0.01)
+
+
+def test_outline_must_match_the_sourced_dimensions(inputs) -> None:
+    geometry, bundle, _ = inputs
+    for key, value, message in (
+        ("fuselage-length", 58.0, "must run from the nose"),
+        ("fuselage-height", 5.5, "does not reach fuselage-height"),
+        ("belly-fairing-ground-clearance", 1.5, "does not reach belly-fairing"),
+        ("nose-gear-fairing-ground-clearance", 1.5, "does not reach nose-gear-fairing"),
+    ):
+        changed = copy.deepcopy(geometry)
+        changed.dimensions[key]["value"] = value
+        with pytest.raises(LayoutError, match=message):
+            make_layout(changed, bundle)
 
 
 def test_gear_matches_the_data(inputs, layout: dict) -> None:
@@ -252,6 +313,12 @@ def test_repository_geometry_is_valid(tmp_path: Path, inputs) -> None:
     (lambda r: r.update(layout="quad-jet"), "layout 'quad-jet' is not one of"),
     (lambda r: r["proportions"].update({"slats-span": "most"}),
      "proportion 'slats-span' must be a number or a [from, to] pair"),
+    (lambda r: r["profiles"]["fuselage-outline"].pop("basis"),
+     "profile 'fuselage-outline': needs a basis"),
+    (lambda r: r["profiles"]["fuselage-outline"]["rows"][3].pop(),
+     "profile 'fuselage-outline': every row needs 4 numbers"),
+    (lambda r: r["profiles"]["fuselage-outline"]["rows"].reverse(),
+     "profile 'fuselage-outline': 'from-nose' must increase"),
 ])
 def test_geometry_rules(tmp_path: Path, inputs, edit, expected: str) -> None:
     problems = _geometry_problems(tmp_path, inputs[2], edit)

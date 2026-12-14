@@ -6,7 +6,7 @@ One folder per aircraft, plus the shared Blender build script. Conventions
 
 | File | Role | Edited by |
 |---|---|---|
-| `<id>/geometry.yaml` | Construction dimensions with sources or a basis, and the placeholder's visual proportions | Hand |
+| `<id>/geometry.yaml` | Construction dimensions with sources or a basis, outlines measured from drawings (`profiles`, always estimated), and visual proportions | Hand |
 | `<id>/layout.json` | Every object and shape of the placeholder model, in the ADR 0005 frame (committed, reviewed in diffs) | `aircraft-research model-layout` |
 | `<id>/<id>.glb` | The model the viewer loads, meshopt-compressed (committed: CI has no Blender) | `pnpm model` |
 | `build_placeholder.py` | Turns a `layout.json` into a GLB, run headless in Blender | Hand |
@@ -51,6 +51,7 @@ and commit `layout.json` and the GLB together.
 
 - Blender's glTF importer cannot open meshopt-compressed files. To look at the
   model in Blender, use `--blend`.
-- The placeholder is built from boxes, cylinders and flat panels. Each control
-  surface is one panel per side, not the real panel count. Phase 1 step 7
-  refines it.
+- The fuselage and its fairings are smooth lofts through the outlines in
+  `profiles`. Everything else is still boxes, cylinders and flat panels, and each
+  control surface is one panel per side, not the real panel count. Phase 1 step 7
+  refines them one group at a time.

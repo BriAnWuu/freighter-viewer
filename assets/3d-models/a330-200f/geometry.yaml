@@ -534,19 +534,92 @@ dimensions:
       - source: airbus-a330-ac
         locator: "§2-7-0 p. 19 (PDF p. 134), FIGURE-2-7-0-991-023-A01"
 
+# Outlines measured from the AC drawings: curves that no figure dimensions, so
+# all are `estimated`. Metres: `from-nose` along the aircraft, the other columns
+# down from the crown (`top`, `bottom`, `edge`) or out from the centreline
+# (`half-width`). The layout draws a smooth curve through the rows and checks
+# the ends and extremes against the sourced dimensions above.
+profiles:
+  fuselage-outline:
+    basis: >-
+      Measured from the drawings, scaled by their labelled dimensions, to about 0.05 m:
+      the nose from AC §2-7-0 p. 14 (PDF p. 129), the tail from §2-2-0 p. 12 (PDF p. 71),
+      half-widths from §2-2-0 p. 13 (PDF p. 72). The keel from 3 to 10 m is hidden by the
+      nose-gear fairing there and is interpolated. Sections are drawn as ellipses.
+    columns: [from-nose, top, bottom, half-width]
+    rows:
+      - [0, 3.11, 3.11, 0]
+      - [0.03, 2.97, 3.25, 0.14]
+      - [0.1, 2.82, 3.41, 0.28]
+      - [0.25, 2.65, 3.59, 0.42]
+      - [0.5, 2.46, 3.79, 0.63]
+      - [1, 2.2, 4.08, 0.92]
+      - [1.5, 1.83, 4.3, 1.15]
+      - [2, 1.39, 4.49, 1.36]
+      - [2.5, 1.11, 4.65, 1.55]
+      - [3, 0.9, 4.8, 1.74]
+      - [4, 0.61, 5.03, 2.03]
+      - [5, 0.39, 5.2, 2.28]
+      - [6, 0.23, 5.35, 2.49]
+      - [7, 0.12, 5.47, 2.63]
+      - [8, 0.04, 5.57, 2.74]
+      - [9, 0.01, 5.62, 2.8]
+      - [9.8, 0, 5.64, 2.82]
+      - [36.9, 0, 5.64, 2.82]
+      - [38.7, 0, 5.58, 2.79]
+      - [40.3, 0, 5.4, 2.72]
+      - [42.2, 0, 5.16, 2.6]
+      - [44.2, 0, 4.84, 2.43]
+      - [46.2, 0, 4.4, 2.22]
+      - [48.2, 0, 3.89, 1.94]
+      - [50.2, 0, 3.33, 1.63]
+      - [52.2, 0.05, 2.67, 1.32]
+      - [54.2, 0.1, 1.99, 1]
+      - [56.2, 0.2, 1.45, 0.65]
+      - [57.51, 0.38, 0.94, 0.43]
+  belly-fairing-outline:
+    basis: >-
+      Side view measured from AC §2-2-0 p. 12 (PDF p. 71), where the engine and wing hide
+      part of it. Half-widths are judged from the plan view (PDF p. 72), which shows only
+      the aft end.
+    columns: [from-nose, top, bottom, half-width]
+    rows:
+      - [16.4, 5.3, 5.55, 1]
+      - [17.2, 4.5, 5.68, 2.2]
+      - [18.3, 3.8, 5.76, 2.75]
+      - [20, 3.2, 5.88, 2.95]
+      - [22, 3, 6, 3.05]
+      - [25, 3, 6.075, 3.05]
+      - [29.5, 3.3, 6.075, 3.05]
+      - [32.1, 3.7, 5.97, 2.9]
+      - [34.3, 4.2, 5.75, 2.45]
+      - [35.3, 4.65, 5.62, 1.95]
+      - [35.7, 4.95, 5.45, 1.4]
+  nose-gear-fairing-outline:
+    basis: >-
+      Side view measured from AC §2-7-0 p. 14 (PDF p. 129). `edge` is the line where the
+      fairing meets the fuselage skin; the layout takes the width from the skin there.
+    columns: [from-nose, edge, bottom]
+    rows:
+      - [3.1, 4.8, 4.8]
+      - [3.4, 4.77, 5.12]
+      - [4, 4.83, 5.43]
+      - [5, 5, 5.72]
+      - [6, 5.17, 5.86]
+      - [7, 5.34, 5.905]
+      - [8, 5.46, 5.88]
+      - [9, 5.56, 5.78]
+      - [9.9, 5.62, 5.62]
+
 # Shape choices for the placeholder model: visual proportions, not
 # measurements of the aircraft, and treated as `estimated`. Lengths in metres;
 # `-span` and `-chord` values are fractions of the surface's span or chord.
 # Each control surface is one panel per side, not the real panel count or
 # arrangement. Step 7 of Phase 1 replaces these as the model is refined.
 proportions:
-  fuselage-nose-length: 8.0          # taper from the nose tip to the constant section
-  fuselage-nose-tip-radius: 0.3
-  fuselage-tailcone-length: 17.5     # keel sweeps up over this length; the crown stays level
-  fuselage-tail-end-radius: 0.6
-  fuselage-segments: 24
-  nose-gear-fairing-length: 5.0
-  nose-gear-fairing-width: 2.4
+  fuselage-segments: 48
+  belly-fairing-squareness: 2.6      # 2 is an ellipse; larger is squarer
+  nose-gear-fairing-segments: 32
   wing-root-above-keel: 1.5          # wing mid-plane at the fuselage side
   wing-thickness-tip: 0.3
   tailplane-root-chord: 6.0
