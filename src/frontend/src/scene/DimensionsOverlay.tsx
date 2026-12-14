@@ -3,6 +3,8 @@ import type { DimensionLine } from '../model/dimensions.ts'
 import { formatValue } from '../ui/format.ts'
 
 const COLOR = '#b3261e'
+/** Length of the dots, and of the gaps, in the extension lines, in metres. */
+const DOT = 0.4
 
 /**
  * The dimension lines with their labels. They are drawn over the model, so
@@ -26,11 +28,14 @@ export function DimensionsOverlay({
       <Line
         points={line.extensions.flat()}
         segments
+        dashed
+        dashSize={DOT}
+        gapSize={DOT}
         color={COLOR}
         lineWidth={1}
         depthTest={false}
         transparent
-        opacity={0.6}
+        opacity={0.9}
         renderOrder={10}
       />
       <Html
