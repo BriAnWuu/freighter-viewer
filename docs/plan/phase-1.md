@@ -113,8 +113,8 @@ first viewer PR.
   - a `mesh` node in the default configuration has no object
   - an object is named after a `none` node
 
-  *Done 2026-12-14: `src/frontend/scripts/check-model.ts`, run with `pnpm model:check`. Not in CI yet (next item).*
-- [ ] Unit test for the check, plus a CI step
+  *Done 2026-12-14: `src/frontend/scripts/check-model.ts`, run with `pnpm model:check`.*
+- [x] Unit test for the check, plus a CI step *Done 2026-12-14: `scripts/check-model.test.ts`, and a step in `frontend.yml`.*
 
 ### 7. Refine the model
 - [ ] Low-poly shapes replace the placeholders. Main parts:
@@ -181,3 +181,4 @@ first viewer PR.
 - 2026-12-14: Added a Bottom view beside Top (owner's request), straight up at the belly with the nose up the screen, as in the top view (so left and right swap sides). Flights between views now swing around the target the short way (`viewBetween`) instead of moving in a straight line, which from top to bottom went through the aircraft.
 - 2026-12-14: The dimensions overlay's extension lines (aircraft to measured line) are dotted, to set them apart from the measured lines (owner's request).
 - 2026-12-14: Step 6 item 1: `pnpm model:check` compares each GLB with its bundle. It loads the model with three's GLTFLoader and reuses `resolveNodeId` and `applyOptions`, so it matches meshes to nodes as the viewer does. Slightly stricter than ADR 0005 §3: an ID-named object with no mesh of its own counts as missing, because nothing could be clicked. An aircraft with data but no GLB, or the reverse, also fails.
+- 2026-12-14: Step 6 item 2: unit tests for each rule of the check, and `pnpm model:check` runs in `frontend.yml` after the tests. Step 6 is complete.

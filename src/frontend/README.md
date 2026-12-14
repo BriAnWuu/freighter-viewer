@@ -40,7 +40,7 @@ cd ../../scripts/data-processing && aircraft-research build
 | `pnpm typecheck`                | `tsc -b` over the app, the config and `scripts/`                                                                                                       |
 | `pnpm test` / `pnpm test:watch` | Vitest, with Testing Library and jsdom                                                                                                                 |
 
-CI runs `gen:schema:check`, `lint`, `typecheck`, `test` and `build` in
+CI runs `gen:schema:check`, `lint`, `typecheck`, `test`, `model:check` and `build` in
 `.github/workflows/frontend.yml`.
 
 ## Layout

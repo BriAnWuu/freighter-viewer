@@ -180,7 +180,3 @@ The gate is a milestone, so CI does not enforce it.
 
 - OCR for scanned PDFs (CLAUDE.md §8). `extract` gives empty pages for them.
 - Glossary records (Phase 2).
-- Checking the GLB itself against the data, i.e. that every GLB node has a
-  record and every geometry-bearing record has a mesh (Phase 1 step 6).
-  `model-layout` already enforces this for the placeholder's layout, and a
-  frontend test does for the committed GLB.
