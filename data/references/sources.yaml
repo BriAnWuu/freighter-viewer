@@ -24,6 +24,18 @@ sources:
       redistribute the document or reproduce its figures.
     appliesTo: [a330-200f]
 
+  - id: airbus-a330-200f-web
+    title: "A330-200F (Airbus website)"
+    publisher: Airbus
+    tier: manufacturer
+    documentType: website
+    url: "https://www.aircraft.airbus.com/en/aircraft/freighters/a330-200f"
+    revision: "As shown on 2026-12-14"
+    retrieved: 2026-12-14
+    license: Airbus web page. Cite and link only.
+    usageNotes: Product page with headline figures; prefer airbus-a330-ac where both give a value.
+    appliesTo: [a330-200f]
+
   - id: easa-tcds-a004
     title: "EASA Type-Certificate Data Sheet A.004 (Airbus A330)"
     publisher: European Union Aviation Safety Agency

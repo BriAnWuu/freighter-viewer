@@ -1,5 +1,5 @@
 // The dimensions overlay (CLAUDE.md §3.1): overall length, wingspan, height,
-// wheelbase and track as drafting-style dimension lines.
+// fuselage width, wheelbase and track as drafting-style dimension lines.
 //
 // Every measured length comes from a specification in the bundle, in the
 // ADR 0005 frame, so it stays correct if the mesh is coarse. The mesh only
@@ -9,7 +9,7 @@ import type { AircraftLookups } from '../data/lookups.ts'
 import type { Specification } from '../data/schema.ts'
 
 export type DimensionId =
-  'length' | 'wingspan' | 'height' | 'wheelbase' | 'track'
+  'length' | 'wingspan' | 'height' | 'fuselageWidth' | 'wheelbase' | 'track'
 
 /** The specifications the overlay draws, in metres; missing ones are left out. */
 export interface Measures {
@@ -22,6 +22,7 @@ const SPEC_KEYS: Readonly<Record<DimensionId, string>> = {
   length: 'overall-length',
   wingspan: 'wingspan',
   height: 'overall-height',
+  fuselageWidth: 'fuselage-width',
   wheelbase: 'wheelbase',
   track: 'main-gear-track',
 }
@@ -30,6 +31,7 @@ const NAMES: Readonly<Record<DimensionId, string>> = {
   length: 'Length',
   wingspan: 'Wingspan',
   height: 'Height',
+  fuselageWidth: 'Fuselage width',
   wheelbase: 'Wheelbase',
   track: 'Track',
 }
@@ -55,7 +57,12 @@ export function readMeasures(lookups: AircraftLookups): Measures {
     if ((id === 'wheelbase' || id === 'track') && noseToNoseGear === null) {
       continue
     }
-    const spec = aircraft.specifications.find((s) => s.key === SPEC_KEYS[id])
+    // The fuselage's own width is recorded on its node, the rest on the aircraft.
+    const { specifications } =
+      id === 'fuselageWidth'
+        ? (lookups.node(`${aircraft.id}.fuselage`) ?? { specifications: [] })
+        : aircraft
+    const spec = specifications.find((s) => s.key === SPEC_KEYS[id])
     const metres = metresOf(spec)
     if (spec && metres !== null) specs[id] = { spec, metres }
   }
@@ -83,7 +90,7 @@ const OVERRUN = 0.8
 
 /**
  * Places the dimension lines around a model with these vertices: length and
- * wingspan above it, height behind the tail, wheelbase and track on the ground.
+ * wingspan above it, height behind the tail, fuselage width ahead of the nose, wheelbase and track on the ground.
  */
 export function dimensionLines(
   { specs, noseToNoseGear }: Measures,
@@ -164,6 +171,22 @@ export function dimensionLines(
       [v(0, h, z), v(x + OVERRUN, h, z)],
       [v(x - OVERRUN, 0, z), v(x + OVERRUN, 0, z)],
     ])
+  }
+  if (specs.fuselageWidth) {
+    const w = specs.fuselageWidth.metres
+    add(
+      'fuselageWidth',
+      v(w / 2, nose.y, GAP),
+      v(-w / 2, nose.y, GAP),
+      // Back to about two widths behind the nose, where the body is full width.
+      [w / 2, -w / 2].map((x) => [
+        v(x, nose.y, -2 * w),
+        v(x, nose.y, GAP + OVERRUN),
+      ]),
+    )
+    // Above the line, clear of the track label seen from ahead.
+    const width = lines.find((line) => line.id === 'fuselageWidth')
+    if (width) width.label.y += 3
   }
   if (specs.wheelbase && noseToNoseGear !== null) {
     const noseGear = -noseToNoseGear
