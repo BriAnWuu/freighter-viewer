@@ -23,6 +23,7 @@ Pass a third path to also save the .blend, for refining by hand.
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -79,6 +80,8 @@ def make_object(obj: dict, parent: bpy.types.Object | None, parent_origin) -> bp
         data.materials.append(mat)
         for poly in data.polygons:
             poly.use_smooth = shapes.is_smooth(part["shape"], list(poly.vertices))
+        # Keep real edges crisp, such as a wing's trailing edge.
+        data.set_sharp_from_angle(angle=math.radians(40))
         mesh = bpy.data.objects.new(name, data)
         bpy.context.scene.collection.objects.link(mesh)
         mesh.parent = empty

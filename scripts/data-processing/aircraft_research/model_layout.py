@@ -30,6 +30,7 @@ import yaml
 
 from .loader import Paths
 from .models import Bundle, Confidence
+from .shapes import foil_half_thickness
 
 LAYOUT_FILE = "layout.json"
 GEOMETRY_FILE = "geometry.yaml"
@@ -203,6 +204,12 @@ class Profile:
                        + (-2 * t**3 + 3 * t**2) * y[i + 1] + (t**3 - t**2) * h * m[i + 1])
         return out
 
+    def linear(self, x: float) -> list[float]:
+        """Every column's value at ``x``, with straight lines between the rows."""
+        i = min(max(bisect.bisect_right(self.x, x) - 1, 0), len(self.x) - 2)
+        t = (x - self.x[i]) / (self.x[i + 1] - self.x[i])
+        return [_lerp(c[i], c[i + 1], t) for c in self.columns]
+
     def stations(self) -> list[float]:
         """The rows' positions and the midpoints between them."""
         mids = [(a + b) / 2 for a, b in zip(self.x, self.x[1:])]
@@ -339,8 +346,66 @@ def _frustum(start: Vec, end: Vec, r0: float, r1: float, segments: int) -> dict:
             "endRadius": r1, "segments": int(segments)}
 
 
-def _loft(sections: list[Vec], segments: int, exponent: float = 2) -> dict:
-    return {"type": "loft", "segments": int(segments), "exponent": exponent, "sections": sections}
+def _loft(sections: list[Vec], segments: int, exponent: float = 2, x: float = 0.0) -> dict:
+    return {"type": "loft", "segments": int(segments), "exponent": exponent, "x": x,
+            "sections": sections}
+
+
+@dataclass
+class Wing:
+    """The left wing: straight lines between stations across the span.
+
+    A station is ``[x, leading edge, trailing edge, height, thickness]``, with the
+    edges in metres from the nose. Panels are cut at the same stations, so they
+    lie exactly on the wing.
+    """
+
+    stations: list[list[float]]
+    chordwise: int
+
+    def at(self, x: float) -> list[float]:
+        """Leading edge, trailing edge, height and thickness at ``x``."""
+        xs = [s[0] for s in self.stations]
+        _check(xs[0] <= x <= xs[-1], f"x = {x} is not on the wing")
+        i = min(bisect.bisect_right(xs, x) - 1, len(xs) - 2)
+        a, b = self.stations[i], self.stations[i + 1]
+        t = (x - a[0]) / (b[0] - a[0])
+        return [_lerp(a[k], b[k], t) for k in range(1, 5)]
+
+    def lower(self, x: float, d: float) -> float:
+        """Height of the underside at ``x``, ``d`` metres from the nose."""
+        le, te, y, t = self.at(x)
+        return y - t * foil_half_thickness(min(max((d - le) / (te - le), 0.0), 1.0))
+
+    def _shape(self, side: str, sections: list, **extra: Any) -> dict:
+        s = _side_sign(side)
+        return {"type": "foil", "normal": [0, 1, 0], "chordwise": self.chordwise, **extra,
+                "sections": [[[s * x, y, -le], [s * x, y, -te], t, c0, c1]
+                             for x, le, te, y, t, c0, c1 in sections]}
+
+    def shape(self, side: str) -> dict:
+        return self._shape(side, [[*st, 0, 1] for st in self.stations])
+
+    def panel(self, side: str, span: tuple[float, float], front: tuple[float, float] | None,
+              rear: tuple[float, float] | None, gap: float, proud: float,
+              upper_only: bool = False) -> dict:
+        """A panel on the wing between two span positions.
+
+        ``front`` and ``rear`` are its edges at the two ends, in metres from the
+        nose; None means the wing's own edge. ``gap`` is left around it so that
+        neighbouring panels can be told apart.
+        """
+        x0, x1 = span[0] + gap, span[1] - gap
+        xs = [x0, *(st[0] for st in self.stations if x0 < st[0] < x1), x1]
+        sections = []
+        for x in xs:
+            le, te, y, t = self.at(x)
+            u = (x - span[0]) / (span[1] - span[0])
+            c0 = (_lerp(*front, u) + gap - le) / (te - le) if front else 0
+            c1 = (_lerp(*rear, u) - gap - le) / (te - le) if rear else 1
+            _check(0 <= c0 < c1 <= 1, f"a panel edge at x = {x:.2f} is off the wing")
+            sections.append([x, le, te, y, t, c0, c1])
+        return self._shape(side, sections, proud=proud, upperOnly=upper_only)
 
 
 def _part(name: str, shape: dict) -> dict:
@@ -445,33 +510,70 @@ def twin_jet(g: Inputs) -> list[dict]:
         _part("blister", _loft(blister_sections, g.prop("nose-gear-fairing-segments"))),
     ]))
 
-    # Wings: one panel per side from the fuselage side up to the tip height.
+    # Wings: an aerofoil skin per side, from inside the fuselage to the winglet.
     semi = g.spec(a, "wingspan") / 2
-    root_le = -g.dim("wing-root-le-from-nose")
-    root_te = root_le - g.dim("wing-root-chord")
-    tip_le, tip_te = -g.dim("wing-tip-le-from-nose"), -g.dim("wing-tip-te-from-nose")
-    y_root = keel + g.prop("wing-root-above-keel")
-    y_tip = g.dim("wing-tip-height")
-    wing = Panel(
-        [[r, y_root, root_le], [r, y_root, root_te], [semi, y_tip, tip_te], [semi, y_tip, tip_le]],
-        (g.dim("wing-thickness-root"), g.prop("wing-thickness-tip")), "y",
-    )
-    wings = {"left": wing, "right": wing.mirrored()}
+    planform = g.profile("wing-planform")  # leading edge, trailing edge
+    front_view = g.profile("wing-front-view")  # height, thickness
+    x_tip, y_tip = planform.x[-1], front_view.columns[0][-1]
+    _check(planform.x[0] == front_view.x[0] and x_tip == front_view.x[-1],
+           "wing-planform and wing-front-view must cover the same span")
+    _check(math.isclose(planform.columns[0][-1], g.dim("wing-tip-le-from-nose"), abs_tol=0.01)
+           and math.isclose(planform.columns[1][-1], g.dim("wing-tip-te-from-nose"), abs_tol=0.01),
+           "wing-planform does not end at the sourced wing tip")
+    _check(math.isclose(y_tip, g.dim("wing-tip-height")),
+           "wing-front-view does not end at wing-tip-height")
+    wing = Wing([[x, *planform.linear(x), *front_view.at(x)]
+                 for x in sorted({*planform.x, *front_view.x})], int(g.prop("wing-chordwise")))
 
-    def wing_station(x: float) -> float:
-        """Span fraction of the wing at lateral distance |x| from the centreline."""
-        s = (abs(x) - r) / (semi - r)
-        _check(0 <= s <= 1, f"x = {x} is not under the wing")
-        return s
+    # Winglets: canted out from just inside the tip to the full span and height.
+    wl_base, wl_top = g.prop("winglet-base-edges"), g.prop("winglet-top-edges")
+    wl_t = g.prop("winglet-thickness")
+    y_top = g.dim("winglet-top-height")
+    out, up = semi - x_tip, y_top - y_tip
+    _check(out > 0 and up > 0, "the winglet must rise outward from the wing tip")
 
-    obj.append(_obj(f"{a}.wings", [0, y_root, root_le], "structure",
-                    [_part(side, p.shape()) for side, p in wings.items()]))
+    def winglet(side: str) -> dict:
+        s = _side_sign(side)
+        inset = 0.1  # fraction of the winglet buried in the wing tip
+        ends = [(x_tip - out * inset, y_tip - up * inset, wl_base, wl_t[0]),
+                (semi, y_top, wl_top, wl_t[1])]
+        return {"type": "foil", "normal": [-s * up, out, 0], "chordwise": wing.chordwise,
+                "sections": [[[s * x, y, -e[0]], [s * x, y, -e[1]], t, 0, 1] for x, y, e, t in ends]}
 
-    overlay = g.prop("surface-overlay-thickness")
+    # Flap-track fairings: pods under the trailing edge, reaching aft of it.
+    pod_ahead, pod_aft = g.prop("flap-track-fairing-reach")
+    pod_w, pod_h = g.prop("flap-track-fairing-width"), g.prop("flap-track-fairing-depth")
+
+    def pod(side: str, x: float) -> dict:
+        te = wing.at(x)[1]
+        sections = []
+        for u, size in ((0, 0), (0.12, 0.55), (0.3, 0.9), (0.5, 1), (0.75, 0.75), (0.92, 0.35), (1, 0)):
+            d = te - pod_ahead + u * (pod_ahead + pod_aft)
+            y = wing.lower(x, d)
+            sections.append([-d, y, size * pod_w / 2, size * 0.1, size * pod_h])
+        return _loft(sections, g.prop("flap-track-fairing-segments"), x=_side_sign(side) * x)
+
+    sides = ("left", "right")
+    root_le, _, y_root, _ = wing.at(wing.stations[0][0])
+    origin = [0, y_root, -root_le]
+    obj.append(_obj(f"{a}.wings", origin, "structure", [
+        *(_part(side, wing.shape(side)) for side in sides),
+        *(_part(f"winglet-{side}", winglet(side)) for side in sides),
+        *(_part(f"flap-track-fairing-{i}-{side}", pod(side, x)) for side in sides
+          for i, x in enumerate(g.dim("flap-track-fairing-positions"), 1)),
+    ]))
+
+    # Control surfaces: one panel for each in the plan view, numbered from the root.
+    gap, proud = g.prop("panel-gap"), g.prop("panel-proud")
     for name in ("slats", "spoilers", "flaps", "ailerons"):
-        span, chord = g.prop(f"{name}-span"), g.prop(f"{name}-chord")
-        parts = [_part(side, p.patch(span, chord, overlay)) for side, p in wings.items()]
-        obj.append(_obj(f"{a}.{name}", [0, y_root, root_le], "control", parts))
+        parts = []
+        for side in sides:
+            for i, (x0, x1, *edges) in enumerate(g.profile(f"{name}-panels").rows, 1):
+                first, second = tuple(edges[:2]), tuple(edges[2:]) or None
+                front, rear = (None, first) if name == "slats" else (first, second)
+                parts.append(_part(f"{side}-{i}", wing.panel(
+                    side, (x0, x1), front, rear, gap, proud, upper_only=name == "spoilers")))
+        obj.append(_obj(f"{a}.{name}", origin, "control", parts))
 
     # Engines: every engine node of every option, each under its wing.
     x_eng = g.dim("engine-centreline-spacing") / 2
@@ -505,11 +607,10 @@ def twin_jet(g: Inputs) -> list[dict]:
     for side in ("left", "right"):
         _check(bool(nacelle_tops[side]), f"no {side} engine for the {side} pylon")
         x = _side_sign(side) * x_eng
-        st = wing_station(x)
-        y_wing = wing.point(st, 0)[1]
+        w_le, w_te, y_wing, _ = wing.at(x_eng)
         y_low = max(nacelle_tops[side]) - 0.5
         z_front = sum(intakes[side]) / len(intakes[side]) - 1.0
-        z_back = wing.point(st, 0.4)[2]
+        z_back = -_lerp(w_le, w_te, 0.4)
         obj.append(_obj(f"{a}.pylon-{side}", [x, y_wing, z_front], "structure", [
             _part("pylon", _box([x, (y_low + y_wing) / 2, (z_front + z_back) / 2],
                                 [pylon_w, y_wing - y_low, z_front - z_back])),
@@ -525,7 +626,7 @@ def twin_jet(g: Inputs) -> list[dict]:
         wb = g.mirrored_spec(gid, "bogie-wheelbase")
         axle = g.mirrored_spec(gid, "axle-wheel-spacing")
         x_g = s * track / 2
-        y_top = wing.point(wing_station(x_g), 0)[1]
+        y_leg = wing.at(track / 2)[2]
         wheels = []
         for fa, dz in (("fwd", wb / 2), ("aft", -wb / 2)):
             for io, dx in (("inner", -axle / 2), ("outer", axle / 2)):
@@ -533,8 +634,8 @@ def twin_jet(g: Inputs) -> list[dict]:
                 wheels.append(_part(f"wheel-{fa}-{io}", _frustum(
                     [xw - mw_w / 2, mw_d / 2, z_g + dz], [xw + mw_w / 2, mw_d / 2, z_g + dz],
                     mw_d / 2, mw_d / 2, wheel_segs)))
-        obj.append(_obj(gid, [x_g, y_top, z_g], "gear", [
-            _part("leg", _box([x_g, (mw_d / 2 + y_top) / 2, z_g], [leg, y_top - mw_d / 2, leg])),
+        obj.append(_obj(gid, [x_g, y_leg, z_g], "gear", [
+            _part("leg", _box([x_g, (mw_d / 2 + y_leg) / 2, z_g], [leg, y_leg - mw_d / 2, leg])),
             _part("bogie", _box([x_g, mw_d / 2, z_g], [leg, leg, wb + leg])),
             *wheels,
         ]))
@@ -561,6 +662,7 @@ def twin_jet(g: Inputs) -> list[dict]:
     tailplanes = {"left": hs, "right": hs.mirrored()}
     obj.append(_obj(f"{a}.horizontal-stabilizer", [0, y_hs, hs_root_le], "structure",
                     [_part(side, p.shape()) for side, p in tailplanes.items()]))
+    overlay = g.prop("surface-overlay-thickness")
     obj.append(_obj(f"{a}.elevators", [0, y_hs, hs_root_te], "control", [
         _part(side, p.patch(g.prop("elevators-span"), g.prop("elevators-chord"), overlay))
         for side, p in tailplanes.items()

@@ -39,6 +39,20 @@ SHAPES = {
 }
 
 
+def _foil(start: float, end: float, **extra) -> dict:
+    """A 4 m chord, 1 m thick surface, 3 m across; the leading edge is at z = 0."""
+    return {"type": "foil", "normal": [0, 1, 0], "chordwise": 16, **extra,
+            "sections": [[[x, 0, 0], [x, 0, -4], 1, start, end] for x in (0, 3)]}
+
+
+FOILS = {
+    "whole": _foil(0, 1),
+    "leading edge panel": _foil(0, 0.2, proud=0.03),
+    "trailing edge panel": _foil(0.7, 1, proud=0.03),
+    "upper panel": _foil(0.5, 0.7, proud=0.03, upperOnly=True),
+}
+
+
 def _sub(a, b):
     return [a[i] - b[i] for i in range(3)]
 
@@ -62,6 +76,31 @@ def test_shapes_are_closed_and_face_outward(name: str) -> None:
     # Closed and consistently wound: every edge is used once in each direction.
     assert all(edges.get((b, a)) == 1 for (a, b) in edges)
     assert all(n == 1 for n in edges.values())
+
+
+@pytest.mark.parametrize("name", FOILS)
+def test_foils_are_closed_and_face_outward(name: str) -> None:
+    # A foil is not convex, so check its volume and edges, not each face.
+    verts, faces = shapes.mesh(FOILS[name])
+    assert shapes.signed_volume(verts, faces) > 0
+    edges = [(a, b) for f in faces for a, b in zip(f, f[1:] + f[:1])]
+    assert len(set(edges)) == len(edges)
+    assert all((b, a) in set(edges) for a, b in edges)
+
+
+def test_foil_has_its_chord_and_thickness() -> None:
+    lo, hi = shapes.bounds(FOILS["whole"])
+    assert (lo[0], lo[2], hi[0], hi[2]) == pytest.approx((0, -4, 3, 0))
+    assert hi[1] - lo[1] == pytest.approx(1, abs=0.01)
+
+
+def test_panels_lie_on_the_surface_they_cover() -> None:
+    lo, hi = shapes.bounds(FOILS["leading edge panel"])
+    assert hi[2] == pytest.approx(0.03)  # stands proud ahead of the leading edge
+    assert lo[2] == pytest.approx(-0.8)
+    lo, hi = shapes.bounds(FOILS["upper panel"])
+    assert lo[1] > 0  # on the upper side only
+    assert hi[1] == pytest.approx(shapes.foil_half_thickness(0.5) + 0.03)
 
 
 def test_box_bounds() -> None:
@@ -170,7 +209,8 @@ def test_overall_dimensions_match_the_data(inputs, layout: dict) -> None:
     assert lo[2] == pytest.approx(-_spec(bundle, AIRCRAFT, "overall-length"))
     lo, hi = _bounds(layout, f"{AIRCRAFT}.wings")
     span = _spec(bundle, AIRCRAFT, "wingspan")
-    assert (lo[0], hi[0]) == (pytest.approx(-span / 2), pytest.approx(span / 2))
+    # The winglet tips are 5 cm thick and reach slightly past the span.
+    assert (lo[0], hi[0]) == (pytest.approx(-span / 2, abs=0.03), pytest.approx(span / 2, abs=0.03))
     lo, hi = _bounds(layout, f"{AIRCRAFT}.vertical-stabilizer")
     assert hi[1] == pytest.approx(_spec(bundle, AIRCRAFT, "overall-height"), abs=0.3)
 
@@ -183,6 +223,41 @@ def test_fairings_reach_their_sourced_clearance(inputs, layout: dict) -> None:
         assert lo[1] == pytest.approx(dimensions[key]["value"], abs=0.01)
 
 
+def test_winglets_rise_from_the_wing_tip_to_their_sourced_height(inputs, layout: dict) -> None:
+    dimensions = inputs[0].dimensions
+    for side in ("left", "right"):
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.wings", f"winglet-{side}")
+        assert hi[1] == pytest.approx(dimensions["winglet-top-height"]["value"], abs=0.03)
+        assert lo[1] < dimensions["wing-tip-height"]["value"]  # set into the tip
+
+
+def test_wing_root_chord_matches_the_sourced_one(inputs) -> None:
+    # The fillet hides the root leading edge, so extend the straight part of the
+    # leading edge to the fuselage side, as the drawing's dimension does.
+    geometry = inputs[0]
+    rows = {r[0]: r for r in geometry.profiles["wing-planform"]["rows"]}
+    inner, tip = rows[4.32], rows[28.73]
+    side = geometry.dimensions["fuselage-width"]["value"] / 2
+    leading = inner[1] + (tip[1] - inner[1]) * (side - inner[0]) / (tip[0] - inner[0])
+    assert rows[2.85][2] - leading == pytest.approx(
+        geometry.dimensions["wing-root-chord"]["value"], abs=0.12)
+
+
+def test_wing_has_the_drawn_panels(layout: dict) -> None:
+    counts = {"slats": 7, "spoilers": 6, "flaps": 2, "ailerons": 2}
+    for node, count in counts.items():
+        names = [p["name"] for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.{node}"
+                 for p in o["parts"]]
+        assert sorted(names) == sorted(f"{s}-{i}" for s in ("left", "right")
+                                       for i in range(1, count + 1))
+
+
+def test_the_wing_is_symmetric(layout: dict) -> None:
+    for node in ("wings", "slats", "spoilers", "flaps", "ailerons"):
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}")
+        assert lo[0] == pytest.approx(-hi[0])
+
+
 def test_outline_must_match_the_sourced_dimensions(inputs) -> None:
     geometry, bundle, _ = inputs
     for key, value, message in (
@@ -190,6 +265,8 @@ def test_outline_must_match_the_sourced_dimensions(inputs) -> None:
         ("fuselage-height", 5.5, "does not reach fuselage-height"),
         ("belly-fairing-ground-clearance", 1.5, "does not reach belly-fairing"),
         ("nose-gear-fairing-ground-clearance", 1.5, "does not reach nose-gear-fairing"),
+        ("wing-tip-le-from-nose", 35.0, "does not end at the sourced wing tip"),
+        ("wing-tip-height", 7.0, "does not end at wing-tip-height"),
     ):
         changed = copy.deepcopy(geometry)
         changed.dimensions[key]["value"] = value
@@ -242,7 +319,7 @@ def test_layout_records_its_inputs(layout: dict) -> None:
     assert used["specifications"][f"{AIRCRAFT}#overall-length"] == 58.82
     assert used["dimensions"]["fuselage-height"]["confidence"] == "manufacturer"
     assert used["dimensions"]["fuselage-width"]["confidence"] == "estimated"
-    assert "slats-span" in used["proportions"]
+    assert "elevators-span" in used["proportions"]
 
 
 def test_missing_mesh_object_is_an_error(inputs) -> None:
@@ -311,8 +388,8 @@ def test_repository_geometry_is_valid(tmp_path: Path, inputs) -> None:
      "dimension 'fuselage-height': confidence must be one of"),
     (lambda r: r.update(extra=1), "unknown top-level key 'extra'"),
     (lambda r: r.update(layout="quad-jet"), "layout 'quad-jet' is not one of"),
-    (lambda r: r["proportions"].update({"slats-span": "most"}),
-     "proportion 'slats-span' must be a number or a [from, to] pair"),
+    (lambda r: r["proportions"].update({"rudder-span": "most"}),
+     "proportion 'rudder-span' must be a number or a [from, to] pair"),
     (lambda r: r["profiles"]["fuselage-outline"].pop("basis"),
      "profile 'fuselage-outline': needs a basis"),
     (lambda r: r["profiles"]["fuselage-outline"]["rows"][3].pop(),

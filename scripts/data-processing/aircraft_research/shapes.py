@@ -19,6 +19,13 @@ ADR 0005 frame (metres; +Y up, +Z toward the nose, +X to the left):
   point is at height ``y``, reaching ``up`` above it and ``down`` below it. A
   first or last section with no width closes to a point. ``exponent`` 2 gives
   ellipses; larger values give squarer sections. ``segments`` around it.
+  ``x`` moves the whole loft sideways.
+- ``foil``: a lifting surface with an aerofoil section, or a panel lying on
+  one. Each of ``sections`` is ``[leading edge, trailing edge, thickness, from,
+  to]``: two points, the greatest thickness there, and the part of the chord it
+  covers (0 to 1 for the whole surface). It is thickened along the ``normal``
+  vector. ``proud`` lifts a panel off the surface it covers, and ``upperOnly``
+  keeps it on the side the normal points to. ``chordwise`` steps along the chord.
 
 ``mesh(shape)`` returns ``(vertices, faces)``. Faces are vertex-index lists
 wound so their normals point outward.
@@ -113,31 +120,9 @@ def _slab(shape: dict) -> Mesh:
     return verts, faces
 
 
-def _loft(shape: dict) -> Mesh:
-    sections, n = shape["sections"], int(shape["segments"])
-    power = 2 / shape.get("exponent", 2)
-    if len(sections) < 2:
-        raise ValueError("a loft needs at least two sections")
-    if any(s[2] <= 0 for s in sections[1:-1]):
-        raise ValueError("only the ends of a loft can have no width")
-
-    def oval(t: float) -> float:
-        return math.copysign(abs(t) ** power, t)
-
-    verts: list[Vec] = []
-    rings: list[list[int]] = []  # one vertex for an end that closes to a point
-    for z, y, half_width, up, down in sections:
-        first = len(verts)
-        if half_width <= 0:
-            verts.append((0.0, y, z))
-        else:
-            for i in range(n):
-                a = 2 * math.pi * i / n
-                # Rounded so that the sides at the widest point do not depend on sin(pi).
-                c, s = round(math.cos(a), 12), round(math.sin(a), 12)
-                verts.append((half_width * oval(c), y + (up if s > 0 else down) * oval(s), z))
-        rings.append(list(range(first, len(verts))))
-
+def _skin(verts: list[Vec], rings: list[list[int]]) -> Mesh:
+    """Join rings of vertices into a closed skin; a one-vertex ring is a point."""
+    n = max(len(r) for r in rings)
     faces: list[list[int]] = []
     for a, b in zip(rings, rings[1:]):
         for i in range(n):
@@ -155,12 +140,81 @@ def _loft(shape: dict) -> Mesh:
     return verts, faces
 
 
-_BUILDERS = {"box": _box, "frustum": _frustum, "slab": _slab, "loft": _loft}
+def foil_half_thickness(c: float) -> float:
+    """Half-thickness at chord fraction ``c`` for a greatest thickness of 1.
+
+    The NACA four-digit thickness curve with a closed trailing edge: a generic
+    aerofoil, not the aircraft's own section.
+    """
+    return 5 * (0.2969 * math.sqrt(c) - 0.1260 * c - 0.3516 * c**2 + 0.2843 * c**3 - 0.1036 * c**4)
+
+
+def _foil(shape: dict) -> Mesh:
+    normal, n = _unit(tuple(shape["normal"])), int(shape["chordwise"])
+    proud, upper_only = shape.get("proud", 0.0), shape.get("upperOnly", False)
+    verts: list[Vec] = []
+    rings: list[list[int]] = []
+    for leading, trailing, thickness, start, end in shape["sections"]:
+        chord = _sub(tuple(trailing), tuple(leading))
+        extra = proud / math.sqrt(_dot(chord, chord))
+
+        def at(c: float, off: float) -> Vec:
+            return _add(_add(tuple(leading), _scale(chord, c)), _scale(normal, off))
+
+        # Closer together at the leading edge, where the section curves most.
+        steps = [(1 - math.cos(math.pi / 2 * i / n)) if start == 0 else i / n for i in range(n + 1)]
+        upper, lower = [], []
+        for c in (start + (end - start) * u for u in steps):
+            half = thickness * foil_half_thickness(c)
+            upper.append(at(c, half + proud))
+            lower.append(at(c, half * 0.3 if upper_only else -half - proud))
+        ring = [*reversed(upper), *lower]
+        if end == 1:  # the two sides meet at the trailing edge
+            ring = [at(1 + extra, 0), *ring[1:-1]]
+        if start == 0:  # and at the leading edge
+            k = len(ring) // 2 if end == 1 else n
+            del ring[k:k + 2]
+            ring.insert(k, at(-extra, 0))
+        rings.append(list(range(len(verts), len(verts) + len(ring))))
+        verts += ring
+    return _skin(verts, rings)
+
+
+def _loft(shape: dict) -> Mesh:
+    sections, n = shape["sections"], int(shape["segments"])
+    power = 2 / shape.get("exponent", 2)
+    if len(sections) < 2:
+        raise ValueError("a loft needs at least two sections")
+    if any(s[2] <= 0 for s in sections[1:-1]):
+        raise ValueError("only the ends of a loft can have no width")
+
+    def oval(t: float) -> float:
+        return math.copysign(abs(t) ** power, t)
+
+    x0 = shape.get("x", 0.0)
+    verts: list[Vec] = []
+    rings: list[list[int]] = []  # one vertex for an end that closes to a point
+    for z, y, half_width, up, down in sections:
+        first = len(verts)
+        if half_width <= 0:
+            verts.append((x0, y, z))
+        else:
+            for i in range(n):
+                a = 2 * math.pi * i / n
+                # Rounded so that the sides at the widest point do not depend on sin(pi).
+                c, s = round(math.cos(a), 12), round(math.sin(a), 12)
+                verts.append((x0 + half_width * oval(c), y + (up if s > 0 else down) * oval(s), z))
+        rings.append(list(range(first, len(verts))))
+    return _skin(verts, rings)
+
+
+_BUILDERS = {"box": _box, "frustum": _frustum, "slab": _slab, "loft": _loft,
+             "foil": _foil}
 
 
 def is_smooth(shape: dict, face: list[int]) -> bool:
-    """Whether a face is shaded smoothly: the skin of a loft, but not its flat end caps."""
-    return shape["type"] == "loft" and len(face) <= 4
+    """Whether a face is shaded smoothly: the skin of a loft or foil, not its flat end caps."""
+    return shape["type"] in ("loft", "foil") and len(face) <= 4
 
 
 def signed_volume(verts: list[Vec], faces: list[list[int]]) -> float:
