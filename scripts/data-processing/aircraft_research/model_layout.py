@@ -779,58 +779,113 @@ def twin_jet(g: Inputs) -> list[dict]:
         _part("surface", fin.panel("left", (crown + h0, crown + h1), (f0, f1), None, gap, proud)),
     ]))
 
-    # Cargo doors: panels on the fuselage skin with rounded corners. All four are
-    # hinged along their top edge, so each door's origin is the middle of that edge.
-    corner, inset = g.prop("door-corner-radius"), g.prop("door-inset")
+    # Doors and windows: panels on the fuselage skin. A point on the skin is given by
+    # its z and its angle round the section, from the widest point up.
+    inset = g.prop("door-inset")
+
+    def skin_angle(node: str, z: float, y: float) -> float:
+        y_c, h, _ = section(z)
+        _check(abs(y - y_c) < h, f"{node} is not on the fuselage side")
+        return math.asin((y - y_c) / h)
+
+    def skin_arc(z: float, t: float) -> float:
+        """Metres along the skin per radian at angle t."""
+        _, h, w = section(z)
+        return math.hypot(w * math.sin(t), h * math.cos(t))
+
+    def skin_point(z: float, t: float, out: float) -> Vec:
+        y_c, h, w = section(z)
+        nx, ny = math.cos(t) / w, math.sin(t) / h
+        n = math.hypot(nx, ny)
+        return [w * math.cos(t) + out * nx / n, y_c + h * math.sin(t) + out * ny / n, z]
+
+    def skin_panel(columns: list, side: str, out: float, rows: int = 12) -> dict:
+        """A panel from columns, front to rear, each ``[(z, angle) low, (z, angle) high]``."""
+        grid = [[(_lerp(z0, z1, k / rows), _lerp(t0, t1, k / rows)) for k in range(rows + 1)]
+                for (z0, t0), (z1, t1) in columns]
+        shape = {"type": "shell",
+                 "outer": [[skin_point(z, t, out) for z, t in col] for col in grid],
+                 "inner": [[skin_point(z, t, -inset) for z, t in col] for col in grid]}
+        return {**shape, "mirror": True} if side == "right" else shape
+
+    def rounded(node: str, d: float, width: float, bottom: float, top: float,
+                corner: float) -> list:
+        """Columns of a panel centred ``d`` from the nose, with rounded corners."""
+        # Columns are closer together in the rounded corners.
+        curve = [corner * (1 - math.cos(math.radians(q))) for q in (0, 22.5, 45, 67.5, 90)]
+        flat = width - 2 * corner
+        middle = [corner + flat * i / 8 for i in range(1, 9)] if flat > 1e-6 else []
+        columns = []
+        for x in [*curve, *middle, *(width - c for c in reversed(curve[:-1]))]:
+            z, edge = -d + width / 2 - x, min(x, width - x)
+            cut = 0.0 if edge >= corner else corner - math.sqrt(corner**2 - (corner - edge) ** 2)
+            t0, t1 = skin_angle(node, z, bottom), skin_angle(node, z, top)
+            columns.append([(z, t0 + cut / skin_arc(z, t0)), (z, t1 - cut / skin_arc(z, t1))])
+        return columns
+
+    def skin_origin(side: str, z: float, y: float, node: str) -> Vec:
+        x, y, z = skin_point(z, skin_angle(node, z, y), 0)
+        return [_side_sign(side) * x, y, z]
 
     def door(node: str, side: str, d: float, width: float, bottom: float,
              top: float | None = None, along_skin: float | None = None) -> dict:
-        """A door centred ``d`` from the nose, up to height ``top`` or ``along_skin`` metres
-        round the skin from its sill."""
-
-        def angle(z: float, y: float) -> float:
-            """The angle round the fuselage section at height y, from its widest point."""
-            y_c, h, _ = section(z)
-            _check(abs(y - y_c) < h, f"{node} is not on the fuselage side")
-            return math.asin((y - y_c) / h)
-
-        def arc(z: float, t: float) -> float:
-            """Metres along the skin per radian at angle t."""
-            _, h, w = section(z)
-            return math.hypot(w * math.sin(t), h * math.cos(t))
-
-        def skin(z: float, t: float, out: float) -> Vec:
-            y_c, h, w = section(z)
-            nx, ny = math.cos(t) / w, math.sin(t) / h
-            n = math.hypot(nx, ny)
-            return [w * math.cos(t) + out * nx / n, y_c + h * math.sin(t) + out * ny / n, z]
-
-        z_mid = -d
+        """A cargo door centred ``d`` from the nose, up to height ``top`` or ``along_skin``
+        metres round the skin from its sill. All four are hinged along their top edge, so
+        each one's origin is the middle of that edge."""
         if along_skin is not None:
-            t, steps = angle(z_mid, bottom), 100
+            t, steps = skin_angle(node, -d, bottom), 100
             for _ in range(steps):
-                t += along_skin / steps / arc(z_mid, t)
-            y_c, h, _ = section(z_mid)
+                t += along_skin / steps / skin_arc(-d, t)
+            y_c, h, _ = section(-d)
             top = y_c + h * math.sin(t)
         _check(top is not None and top > bottom, f"{node} has no height")
-        # Columns are closer together in the rounded corners.
-        curve = [corner * (1 - math.cos(math.radians(a))) for a in (0, 22.5, 45, 67.5, 90)]
-        middle = [corner + (width - 2 * corner) * i / 8 for i in range(1, 8)]
-        outer, inner = [], []
-        for x in [*curve, *middle, *(width - c for c in reversed(curve))]:
-            z, edge = z_mid + width / 2 - x, min(x, width - x)
-            cut = 0.0 if edge >= corner else corner - math.sqrt(corner**2 - (corner - edge) ** 2)
-            t0, t1 = angle(z, bottom), angle(z, top)
-            t0, t1 = t0 + cut / arc(z, t0), t1 - cut / arc(z, t1)
-            angles = [_lerp(t0, t1, k / 12) for k in range(13)]
-            outer.append([skin(z, t, proud) for t in angles])
-            inner.append([skin(z, t, -inset) for t in angles])
-        hinge = skin(z_mid, angle(z_mid, top), 0)
-        shape = {"type": "shell", "outer": outer, "inner": inner}
-        if side == "right":
-            hinge[0], shape["mirror"] = -hinge[0], True
-        return _obj(node, hinge, "door", [_part("panel", shape)])
+        columns = rounded(node, d, width, bottom, top, g.prop("door-corner-radius"))
+        return _obj(node, skin_origin(side, -d, top, node), "door",
+                    [_part("panel", skin_panel(columns, side, proud))])
 
+    # Crew doors 1L and 1R, each with a round window. They open out and forward, so the
+    # origin is the middle of the front edge.
+    for side in sides:
+        node = f"{a}.crew-door-{side}"
+        d, bottom = g.mirrored_spec(node, "nose-to-door"), g.mirrored_spec(node, "sill-height")
+        width = g.mirrored_spec(node, "clear-opening-width")
+        top = bottom + g.mirrored_spec(node, "clear-opening-height")
+        size, y = g.prop("crew-door-window-size"), top - g.prop("crew-door-window-below-top")
+        obj.append(_obj(node, skin_origin(side, -d + width / 2, (bottom + top) / 2, node), "door", [
+            _part("panel", skin_panel(rounded(node, d, width, bottom, top,
+                                              g.prop("door-corner-radius")), side, proud)),
+            _part("window", skin_panel(
+                rounded(node, d, size, y - size / 2, y + size / 2, size / 2),
+                side, proud * 1.5, 6), "glass"),
+        ]))
+
+    # Cockpit windows: the windshield from its four corners, the others from columns.
+    node = f"{a}.cockpit-windows"
+    corners = [(-d, math.acos(x / section(-d)[2])) for d, x in g.panels("windshield-corners")]
+    inner_low, inner_high, outer_low, outer_high = corners
+    windshield = [
+        [tuple(_lerp(p, q, k / 8) for p, q in zip(inner_low, outer_low)),
+         tuple(_lerp(p, q, k / 8) for p, q in zip(inner_high, outer_high))] for k in range(9)]
+    panes = {"windshield": windshield}
+    for name in ("sliding", "fixed"):
+        panes[name] = [
+            [(-d, skin_angle(node, -d, crown - low)), (-d, skin_angle(node, -d, crown - high))]
+            for d, high, low in g.panels(f"{name}-window-outline")]
+    obj.append(_obj(node, [0, *skin_point(*inner_low, 0)[1:]], "glass", [
+        _part(f"{name}-{side}", skin_panel(columns, side, proud, 6))
+        for name, columns in panes.items() for side in sides]))
+
+    # Cabin windows: the same small ovals on both sides.
+    node = f"{a}.cabin-windows"
+    width, height = g.prop("cabin-window-width"), g.prop("cabin-window-height")
+    places = g.panels("cabin-window-positions")
+    obj.append(_obj(node, [0, crown - places[0][1], -places[0][0]], "glass", [
+        _part(f"window-{i}-{side}", skin_panel(
+            rounded(node, d, width, crown - down - height / 2, crown - down + height / 2, width / 2),
+            side, proud, 6))
+        for i, (d, down) in enumerate(places, 1) for side in sides]))
+
+    # Cargo doors.
     sill = g.spec(f"{a}.main-deck-cargo-door", "sill-height")
     hinge_y = crown - g.dim("main-deck-cargo-door-hinge-below-crown")
     _check(hinge_y - sill >= g.dim("main-deck-cargo-door-height"),

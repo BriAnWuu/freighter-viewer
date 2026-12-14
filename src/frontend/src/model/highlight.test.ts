@@ -58,7 +58,7 @@ describe.skipIf(!existsSync(bundlePath))('highlight on the A330-200F', () => {
     expect(all[0].material).toBe(first)
   })
 
-  it('lights a selected node and the node nested under it', () => {
+  it('lights a selected node and the nodes nested under it', () => {
     applyHighlight(
       gltf.scene,
       isNodeId,
@@ -66,6 +66,8 @@ describe.skipIf(!existsSync(bundlePath))('highlight on the A330-200F', () => {
       new Set(),
     )
     expect(lit('selected')).toEqual([
+      'a330-200f.cabin-windows',
+      'a330-200f.cockpit-windows',
       'a330-200f.fuselage',
       'a330-200f.nose-gear-fairing',
     ])

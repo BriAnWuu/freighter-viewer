@@ -422,6 +422,43 @@ def test_doors_follow_the_skin_and_pivot_on_their_top_edge(inputs, layout: dict)
         assert abs(x) < max(abs(lo[0]), abs(hi[0]))
 
 
+def test_crew_doors_match_the_data_on_both_sides(inputs, layout: dict) -> None:
+    _, bundle, _ = inputs
+    left, right = (f"{AIRCRAFT}.crew-door-{side}" for side in ("left", "right"))
+    lo, hi = _bounds(layout, left, "panel")
+    assert lo[0] > 0
+    assert hi[2] - lo[2] == pytest.approx(_spec(bundle, left, "clear-opening-width"))
+    assert (lo[2] + hi[2]) / 2 == pytest.approx(-_spec(bundle, left, "nose-to-door"))
+    assert lo[1] == pytest.approx(_spec(bundle, left, "sill-height"), abs=0.05)
+    assert hi[1] - lo[1] == pytest.approx(_spec(bundle, left, "clear-opening-height"), abs=0.05)
+    origins = {o["id"]: o["origin"] for o in layout["objects"]}
+    assert origins[left][2] == pytest.approx(hi[2])  # on the front edge
+    r_lo, r_hi = _bounds(layout, right, "panel")
+    assert (-r_hi[0], *r_lo[1:]) == pytest.approx(lo)
+    assert (-r_lo[0], *r_hi[1:]) == pytest.approx(hi)
+
+
+def test_windows_are_paired_and_clear_of_the_doors(layout: dict) -> None:
+    objects = {o["id"]: o for o in layout["objects"]}
+    for node, pairs in (("cockpit-windows", 3), ("cabin-windows", 3)):
+        assert objects[f"{AIRCRAFT}.{node}"]["parent"] == f"{AIRCRAFT}.fuselage"
+        names = [p["name"] for p in objects[f"{AIRCRAFT}.{node}"]["parts"]]
+        assert len(names) == 2 * pairs
+        for name in (n for n in names if n.endswith("-left")):
+            lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}", name)
+            assert lo[0] > 0
+            r_lo, _ = _bounds(layout, f"{AIRCRAFT}.{node}", name.replace("-left", "-right"))
+            assert -r_lo[0] == pytest.approx(hi[0])
+            for door in ("crew-door-left", "main-deck-cargo-door"):
+                d_lo, d_hi = _bounds(layout, f"{AIRCRAFT}.{door}")
+                assert hi[2] < d_lo[2] or lo[2] > d_hi[2]
+
+
+def test_windshield_panes_meet_near_the_centreline(layout: dict) -> None:
+    lo, _ = _bounds(layout, f"{AIRCRAFT}.cockpit-windows", "windshield-left")
+    assert 0.05 < lo[0] < 0.15
+
+
 def test_layout_records_its_inputs(layout: dict) -> None:
     used = layout["inputs"]
     assert used["specifications"][f"{AIRCRAFT}#overall-length"] == 58.82
