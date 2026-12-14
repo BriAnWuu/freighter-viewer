@@ -78,7 +78,7 @@ def make_object(obj: dict, parent: bpy.types.Object | None, parent_origin) -> bp
         data.validate()
         data.materials.append(mat)
         for poly in data.polygons:
-            poly.use_smooth = False
+            poly.use_smooth = shapes.is_smooth(part["shape"], list(poly.vertices))
         mesh = bpy.data.objects.new(name, data)
         bpy.context.scene.collection.objects.link(mesh)
         mesh.parent = empty

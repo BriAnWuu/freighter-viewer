@@ -2,8 +2,8 @@
 
 Reads ``assets/3d-models/<aircraft-id>/geometry.yaml`` and the research data,
 and writes ``layout.json`` next to it: one object per ``geometry: mesh`` node,
-named with the node's ID, holding simple shapes (boxes, cylinders and flat
-panels, see ``shapes.py``) in the ADR 0005 frame. The Blender script
+named with the node's ID, holding simple shapes (boxes, cylinders, flat
+panels and smooth lofts, see ``shapes.py``) in the ADR 0005 frame. The Blender script
 (``assets/3d-models/build_placeholder.py``) turns the layout into the GLB.
 
 Keeping the placement here, in plain Python, means it is tested without
@@ -17,6 +17,7 @@ Origin on the ground, on the centreline, below the nose tip.
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import math
@@ -34,7 +35,7 @@ LAYOUT_FILE = "layout.json"
 GEOMETRY_FILE = "geometry.yaml"
 LAYOUT_FORMAT = 1
 
-_TOP_KEYS = {"aircraft", "layout", "fromData", "dimensions", "proportions", "open"}
+_TOP_KEYS = {"aircraft", "layout", "fromData", "dimensions", "profiles", "proportions", "open"}
 _DIMENSION_KEYS = {"value", "unit", "measures", "confirm", "confidence", "citations", "basis"}
 _SOURCED = {Confidence.MANUFACTURER, Confidence.REGULATORY}
 
@@ -60,6 +61,7 @@ class Geometry:
     from_data: dict[str, list[str]]
     dimensions: dict[str, dict[str, Any]]
     proportions: dict[str, float | list[float]]
+    profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
     file: Path | None = None
 
 
@@ -97,13 +99,37 @@ def read_geometry(path: Path, aircraft_id: str, source_ids: set[str]) -> Geometr
         if not ok:
             problems.append(f"proportion '{key}' must be a number or a [from, to] pair")
 
+    profiles = raw.get("profiles") or {}
+    for key, profile in profiles.items():
+        problems += [f"profile '{key}': {p}" for p in _profile_problems(profile)]
+
     clash = set(dimensions) & set(proportions)
     for key in sorted(clash):
         problems.append(f"'{key}' is both a dimension and a proportion")
 
     if problems:
         raise LayoutError(problems, path)
-    return Geometry(aircraft_id, layout, from_data, dimensions, proportions, path)
+    return Geometry(aircraft_id, layout, from_data, dimensions, proportions, profiles, path)
+
+
+def _profile_problems(profile: object) -> list[str]:
+    """A profile is an estimated outline: a table with one row per station."""
+    if not isinstance(profile, dict):
+        return ["must be a mapping with basis, columns and rows"]
+    out = [f"unknown field '{k}'" for k in sorted(set(profile) - {"basis", "columns", "rows"})]
+    if not profile.get("basis"):
+        out.append("needs a basis")
+    columns, rows = profile.get("columns"), profile.get("rows")
+    if not isinstance(columns, list) or len(columns) < 2:
+        return [*out, "needs at least two columns"]
+    if not isinstance(rows, list) or len(rows) < 2:
+        return [*out, "needs at least two rows"]
+    if not all(isinstance(r, list) and len(r) == len(columns) and all(map(_is_number, r))
+               for r in rows):
+        return [*out, f"every row needs {len(columns)} numbers"]
+    if any(b[0] <= a[0] for a, b in zip(rows, rows[1:])):
+        out.append(f"'{columns[0]}' must increase from row to row")
+    return out
 
 
 def _is_number(v: object) -> bool:
@@ -135,6 +161,54 @@ def _dimension_problems(dim: object, source_ids: set[str]) -> list[str]:
     return out
 
 
+# --- profiles ----------------------------------------------------------------------
+
+
+class Profile:
+    """Smooth curves through a table's rows; the first column is the position.
+
+    Monotone cubic interpolation (Fritsch-Carlson): it passes through every row
+    and never overshoots, so a level crown stays level.
+    """
+
+    def __init__(self, rows: list[list[float]]) -> None:
+        self.rows = rows
+        self.x = [r[0] for r in rows]
+        self.columns = [[r[i] for r in rows] for i in range(1, len(rows[0]))]
+        self._slopes = [self._tangents(c) for c in self.columns]
+
+    def _tangents(self, y: list[float]) -> list[float]:
+        x, n = self.x, len(self.x)
+        h = [x[i + 1] - x[i] for i in range(n - 1)]
+        d = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
+        inner = []
+        for i in range(1, n - 1):
+            if d[i - 1] * d[i] <= 0:
+                inner.append(0.0)
+            else:
+                w0, w1 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+                inner.append((w0 + w1) / (w0 / d[i - 1] + w1 / d[i]))
+        return [d[0], *inner, d[-1]]
+
+    def at(self, x: float) -> list[float]:
+        """Every column's value at ``x``."""
+        if not self.x[0] <= x <= self.x[-1]:
+            raise LayoutError(f"{x} is outside the profile ({self.x[0]} to {self.x[-1]})")
+        i = min(max(bisect.bisect_right(self.x, x) - 1, 0), len(self.x) - 2)
+        h = self.x[i + 1] - self.x[i]
+        t = (x - self.x[i]) / h
+        out = []
+        for y, m in zip(self.columns, self._slopes):
+            out.append((2 * t**3 - 3 * t**2 + 1) * y[i] + (t**3 - 2 * t**2 + t) * h * m[i]
+                       + (-2 * t**3 + 3 * t**2) * y[i + 1] + (t**3 - t**2) * h * m[i + 1])
+        return out
+
+    def stations(self) -> list[float]:
+        """The rows' positions and the midpoints between them."""
+        mids = [(a + b) / 2 for a, b in zip(self.x, self.x[1:])]
+        return sorted([*self.x, *mids])
+
+
 # --- inputs ------------------------------------------------------------------------
 
 
@@ -147,6 +221,14 @@ class Inputs:
     used_dimensions: dict[str, Any] = field(default_factory=dict)
     used_specs: dict[str, Any] = field(default_factory=dict)
     used_proportions: dict[str, Any] = field(default_factory=dict)
+
+    def profile(self, key: str) -> Profile:
+        # Not recorded as an input: its sections are in the layout's shapes.
+        try:
+            p = self.geometry.profiles[key]
+        except KeyError:
+            raise LayoutError(f"geometry.yaml has no profile '{key}'", self.geometry.file) from None
+        return Profile([[float(v) for v in row] for row in p["rows"]])
 
     def dim(self, key: str) -> Any:
         try:
@@ -257,6 +339,10 @@ def _frustum(start: Vec, end: Vec, r0: float, r1: float, segments: int) -> dict:
             "endRadius": r1, "segments": int(segments)}
 
 
+def _loft(sections: list[Vec], segments: int, exponent: float = 2) -> dict:
+    return {"type": "loft", "segments": int(segments), "exponent": exponent, "sections": sections}
+
+
 def _part(name: str, shape: dict) -> dict:
     return {"name": name, "shape": shape}
 
@@ -275,46 +361,54 @@ def _side_sign(side: str) -> float:
 
 
 def twin_jet(g: Inputs) -> list[dict]:
-    """A low-wing twin with a conventional tail, built from boxes, cylinders and panels."""
+    """A low-wing twin with a conventional tail."""
     a = g.bundle.aircraft.id
     obj: list[dict] = []
 
-    # Fuselage: nose taper, constant section, tail cone with a level crown.
-    length = g.dim("fuselage-length")
-    height = g.dim("fuselage-height")
-    _check(math.isclose(g.dim("fuselage-width"), height),
-           "the placeholder fuselage is circular: fuselage-width must equal fuselage-height")
-    r = height / 2
+    # Fuselage: one smooth skin along the outline in geometry.yaml.
+    height, width = g.dim("fuselage-height"), g.dim("fuselage-width")
+    r = width / 2
     # Level attitude (ADR 0005): the mean of the crown heights fore and aft.
     crown = (g.dim("fuselage-crown-height-fwd") + g.dim("fuselage-crown-height-aft")) / 2
     keel = crown - height
-    yc = keel + r
-    nose_len, tail_len = g.prop("fuselage-nose-length"), g.prop("fuselage-tailcone-length")
-    r_tip, r_end = g.prop("fuselage-nose-tip-radius"), g.prop("fuselage-tail-end-radius")
+    outline = g.profile("fuselage-outline")  # top, bottom, half-width
+    tops, bottoms, half_widths = outline.columns
+    _check(outline.x[0] == 0 and outline.x[-1] == g.dim("fuselage-length"),
+           "fuselage-outline must run from the nose (0) to fuselage-length")
+    _check(math.isclose(max(b - t for t, b in zip(tops, bottoms)), height)
+           and math.isclose(max(half_widths), r),
+           "fuselage-outline does not reach fuselage-height and fuselage-width")
     segs = g.prop("fuselage-segments")
-    z_tail = -(length - tail_len)
-    _check(-nose_len > z_tail, "nose and tail cone overlap")
-    y_end = crown - r_end  # the crown stays level along the tail cone
 
-    def section(z: float) -> tuple[float, float]:
-        """Centre height and radius of the fuselage at z."""
-        if z >= -nose_len:
-            return yc, _lerp(r_tip, r, -z / nose_len)
-        if z >= z_tail:
-            return yc, r
-        u = min(1.0, (z_tail - z) / tail_len)
-        return _lerp(yc, y_end, u), _lerp(r, r_end, u)
+    def section(z: float) -> tuple[float, float, float]:
+        """Centre height, half-height and half-width of the fuselage at z."""
+        top, bottom, half_width = outline.at(-z)
+        return crown - (top + bottom) / 2, (bottom - top) / 2, half_width
 
-    # The tail cone's axis tilts up, so its end cap leans back by r_end * sin(tilt).
-    # Pull the end in by that much so the tip of the cap is at the fuselage length.
-    z_end = -length
-    for _ in range(4):
-        z_end = -length + r_end * (y_end - yc) / math.hypot(y_end - yc, z_end - z_tail)
+    def half_width_at(z: float, y: float) -> float:
+        """Half-width of the fuselage at z and height y; 0 above or below it."""
+        y_c, h, w = section(z)
+        return w * math.sqrt(max(0.0, 1 - ((y - y_c) / h) ** 2)) if h > 0 else 0.0
+
+    body = []
+    for d in outline.stations():
+        y_c, h, w = section(-d)
+        body.append([-d, y_c, w, h, h])
+
+    # The belly fairing around the wing root is part of the fuselage.
+    belly = g.profile("belly-fairing-outline")  # top, bottom, half-width
+    _check(math.isclose(crown - max(belly.columns[1]), g.dim("belly-fairing-ground-clearance"),
+                        abs_tol=0.01),
+           "belly-fairing-outline does not reach belly-fairing-ground-clearance")
+    belly_sections = []
+    for d in belly.stations():
+        top, bottom, half_width = belly.at(d)
+        h = (bottom - top) / 2
+        belly_sections.append([-d, crown - (top + bottom) / 2, half_width, h, h])
 
     obj.append(_obj(f"{a}.fuselage", [0, 0, 0], "structure", [
-        _part("nose", _frustum([0, yc, 0], [0, yc, -nose_len], r_tip, r, segs)),
-        _part("barrel", _frustum([0, yc, -nose_len], [0, yc, z_tail], r, r, segs)),
-        _part("tail-cone", _frustum([0, yc, z_tail], [0, y_end, z_end], r, r_end, segs)),
+        _part("body", _loft(body, segs)),
+        _part("belly-fairing", _loft(belly_sections, segs, g.prop("belly-fairing-squareness"))),
     ]))
 
     # Nose landing gear and the fairing over it.
@@ -334,11 +428,21 @@ def twin_jet(g: Inputs) -> list[dict]:
         _part("leg", _box([0, (nw_d / 2 + keel) / 2, z_nlg], [leg, keel - nw_d / 2, leg])),
         *nose_wheels,
     ]))
-    f_len, f_w = g.prop("nose-gear-fairing-length"), g.prop("nose-gear-fairing-width")
-    f_d = keel - g.dim("nose-gear-fairing-ground-clearance")
-    _check(f_d > 0, "the nose-gear fairing is above the keel")
+
+    # The fairing is a blister: its edges lie on the fuselage skin, and it bulges
+    # below the keel. The sections reach a little way inside the fuselage.
+    blister = g.profile("nose-gear-fairing-outline")  # edge, bottom
+    _check(math.isclose(crown - max(blister.columns[1]),
+                        g.dim("nose-gear-fairing-ground-clearance"), abs_tol=0.01),
+           "nose-gear-fairing-outline does not reach nose-gear-fairing-ground-clearance")
+    blister_sections = []
+    for d in blister.stations():
+        edge, bottom = blister.at(d)
+        y_edge, closed = crown - edge, d in (blister.x[0], blister.x[-1])
+        w = 0.0 if closed else half_width_at(-d, y_edge)
+        blister_sections.append([-d, y_edge, w, 0.0 if closed else 0.2, bottom - edge])
     obj.append(_obj(f"{a}.nose-gear-fairing", [0, keel, z_nlg], "structure", [
-        _part("blister", _box([0, keel - f_d / 2 + 0.2, z_nlg], [f_w, f_d + 0.4, f_len])),
+        _part("blister", _loft(blister_sections, g.prop("nose-gear-fairing-segments"))),
     ]))
 
     # Wings: one panel per side from the fuselage side up to the tip height.
@@ -478,8 +582,9 @@ def twin_jet(g: Inputs) -> list[dict]:
          [0, fin_top, fin_tip_le]],
         (g.prop("fin-thickness-root"), g.prop("fin-thickness-tip")), "x",
     )
+    # Extended a little below the crown, which drops slightly towards the tail.
     obj.append(_obj(f"{a}.vertical-stabilizer", [0, crown, fin_root_le], "structure",
-                    [_part("fin", fin.shape())]))
+                    [_part("fin", fin.patch((-0.03, 1.0), (0.0, 1.0)))]))
     rudder_span, rudder_chord = g.prop("rudder-span"), g.prop("rudder-chord")
     obj.append(_obj(f"{a}.rudder", fin.point(rudder_span[0], rudder_chord[0]), "control",
                     [_part("surface", fin.patch(rudder_span, rudder_chord, overlay))]))
@@ -488,10 +593,10 @@ def twin_jet(g: Inputs) -> list[dict]:
     door_t = g.prop("door-thickness")
 
     def door(node: str, side: str, z: float, width: float, bottom: float, door_h: float) -> dict:
-        y_c, r_z = section(z)
         y_mid = bottom + door_h / 2
-        _check(abs(y_mid - y_c) < r_z, f"{node} is not on the fuselage side")
-        x = _side_sign(side) * (math.sqrt(r_z**2 - (y_mid - y_c) ** 2) + door_t / 2)
+        skin = half_width_at(z, y_mid)
+        _check(skin > 0, f"{node} is not on the fuselage side")
+        x = _side_sign(side) * (skin + door_t / 2)
         centre = [x, y_mid, z]
         return _obj(node, centre, "door", [_part("panel", _box(centre, [door_t, door_h, width]))])
 

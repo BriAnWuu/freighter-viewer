@@ -14,6 +14,11 @@ ADR 0005 frame (metres; +Y up, +Z toward the nose, +X to the left):
   ``corners`` (root leading edge, root trailing edge, tip trailing edge, tip
   leading edge), thickened along the ``normal`` axis (``x`` or ``y``) by
   ``thickness`` (root, tip).
+- ``loft``: a smooth skin through cross-sections along z (fuselage, fairings).
+  Each of ``sections`` is ``[z, y, halfWidth, up, down]``: an oval whose widest
+  point is at height ``y``, reaching ``up`` above it and ``down`` below it. A
+  first or last section with no width closes to a point. ``exponent`` 2 gives
+  ellipses; larger values give squarer sections. ``segments`` around it.
 
 ``mesh(shape)`` returns ``(vertices, faces)``. Faces are vertex-index lists
 wound so their normals point outward.
@@ -108,7 +113,54 @@ def _slab(shape: dict) -> Mesh:
     return verts, faces
 
 
-_BUILDERS = {"box": _box, "frustum": _frustum, "slab": _slab}
+def _loft(shape: dict) -> Mesh:
+    sections, n = shape["sections"], int(shape["segments"])
+    power = 2 / shape.get("exponent", 2)
+    if len(sections) < 2:
+        raise ValueError("a loft needs at least two sections")
+    if any(s[2] <= 0 for s in sections[1:-1]):
+        raise ValueError("only the ends of a loft can have no width")
+
+    def oval(t: float) -> float:
+        return math.copysign(abs(t) ** power, t)
+
+    verts: list[Vec] = []
+    rings: list[list[int]] = []  # one vertex for an end that closes to a point
+    for z, y, half_width, up, down in sections:
+        first = len(verts)
+        if half_width <= 0:
+            verts.append((0.0, y, z))
+        else:
+            for i in range(n):
+                a = 2 * math.pi * i / n
+                # Rounded so that the sides at the widest point do not depend on sin(pi).
+                c, s = round(math.cos(a), 12), round(math.sin(a), 12)
+                verts.append((half_width * oval(c), y + (up if s > 0 else down) * oval(s), z))
+        rings.append(list(range(first, len(verts))))
+
+    faces: list[list[int]] = []
+    for a, b in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            if len(a) == 1:
+                faces.append([a[0], b[j], b[i]])
+            elif len(b) == 1:
+                faces.append([a[i], a[j], b[0]])
+            else:
+                faces.append([a[i], a[j], b[j], b[i]])
+    if len(rings[0]) > 1:
+        faces.append(list(reversed(rings[0])))
+    if len(rings[-1]) > 1:
+        faces.append(list(rings[-1]))
+    return verts, faces
+
+
+_BUILDERS = {"box": _box, "frustum": _frustum, "slab": _slab, "loft": _loft}
+
+
+def is_smooth(shape: dict, face: list[int]) -> bool:
+    """Whether a face is shaded smoothly: the skin of a loft, but not its flat end caps."""
+    return shape["type"] == "loft" and len(face) <= 4
 
 
 def signed_volume(verts: list[Vec], faces: list[list[int]]) -> float:

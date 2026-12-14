@@ -93,10 +93,11 @@ describe.skipIf(!existsSync(bundlePath))('picking on the A330-200F', () => {
     ).toBe('a330-200f.wings')
   })
 
-  // From below, beside the nose gear leg and wheels (|x| <= 0.56 m).
+  // From below, beside the nose gear wheels (|x| <= 0.56 m) and inside the
+  // fairing's edge (about 0.8 m there).
   it('picks the nested fairing, not the fuselage around it', () => {
     expect(
-      pickAlong('pw4000', new Vector3(0.9, -5, -6.67), new Vector3(0, 1, 0)),
+      pickAlong('pw4000', new Vector3(0.65, -5, -6.67), new Vector3(0, 1, 0)),
     ).toBe('a330-200f.nose-gear-fairing')
   })
 })
