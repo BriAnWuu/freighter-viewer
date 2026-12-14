@@ -28,11 +28,18 @@ describe('ViewPresets', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('offers the five views', () => {
+  it('offers the six views', () => {
     render(<ViewPresets />)
     setReady()
     const names = screen.getAllByRole('button').map((b) => b.textContent)
-    expect(names).toEqual(['3/4', 'Front', 'Side', 'Top', 'Landing gear'])
+    expect(names).toEqual([
+      '3/4',
+      'Front',
+      'Side',
+      'Top',
+      'Bottom',
+      'Landing gear',
+    ])
     expect(screen.getByRole('toolbar', { name: 'Camera views' })).toBeVisible()
   })
 

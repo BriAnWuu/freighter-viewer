@@ -17,6 +17,7 @@ import type { AircraftBundle } from '../data/schema.ts'
 import {
   fitView,
   presetView,
+  viewBetween,
   VIEW_PRESETS,
   viewPreset,
   visiblePoints,
@@ -112,21 +113,23 @@ describe('visiblePoints', () => {
 })
 
 describe('VIEW_PRESETS', () => {
-  it('has the five views', () => {
+  it('has the six views', () => {
     expect(VIEW_PRESETS.map((p) => p.id)).toEqual([
       'three-quarter',
       'front',
       'side',
       'top',
+      'bottom',
       'landing-gear',
     ])
   })
 
-  it('keeps every view above the orbit limit of 0.495π', () => {
-    for (const { direction } of VIEW_PRESETS) {
+  it('looks from slightly above in every view but the bottom one', () => {
+    for (const { id, direction } of VIEW_PRESETS) {
+      if (id === 'bottom') continue
       const d = new Vector3(...direction).normalize()
       const polar = Math.acos(d.y)
-      expect(polar).toBeLessThan(Math.PI * 0.495)
+      expect(polar).toBeLessThan(Math.PI / 2)
     }
   })
 
@@ -198,7 +201,45 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F preset views', () => {
     }
     expect(offset('side').x).toBeGreaterThan(0) // +X is the aircraft's left
     expect(offset('top').y).toBeGreaterThan(0)
+    expect(offset('bottom').y).toBeLessThan(0)
     expect(offset('front').z).toBeGreaterThan(0) // +Z is toward the nose
+  })
+
+  it.each(['top', 'bottom'] as const)('%s has the nose up the screen', (id) => {
+    const [nose, tail] = project(
+      viewOf(id),
+      [new Vector3(0, 5, 0), new Vector3(0, 5, -58)],
+      fov,
+      aspect,
+    )
+    expect(nose!.y).toBeGreaterThan(tail!.y + 1)
+    expect(nose!.x).toBeCloseTo(0)
+  })
+
+  it('swings around the aircraft from top to bottom, not through it', () => {
+    const top = viewOf('top')
+    const bottom = viewOf('bottom')
+    for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      const view = viewBetween(top, bottom, k)
+      expect(view.position.distanceTo(view.target)).toBeGreaterThan(60)
+    }
+    const end = viewBetween(top, bottom, 1)
+    expect(end.position.distanceTo(bottom.position)).toBeLessThan(1e-6)
+    expect(end.target.distanceTo(bottom.target)).toBeLessThan(1e-6)
+  })
+
+  it('turns the short way between views', () => {
+    const at = (degrees: number) => ({
+      position: new Vector3().setFromSphericalCoords(
+        10,
+        Math.PI / 2,
+        (degrees * Math.PI) / 180,
+      ),
+      target: new Vector3(),
+    })
+    // From 170° to -170° passes 180°, not 0°.
+    const middle = viewBetween(at(170), at(-170), 0.5)
+    expect(middle.position.z).toBeCloseTo(-10)
   })
 
   it('frames the landing gear closer, low and under the fuselage', () => {

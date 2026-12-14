@@ -9,6 +9,15 @@ import { ViewPresets } from '../ui/ViewPresets.tsx'
 import { AircraftModel } from './AircraftModel.tsx'
 
 /**
+ * How far the floor grid is drawn below the wheels, in metres, so the aircraft
+ * stands clear of it and the belly can be seen. The floor moves rather than the
+ * model, which keeps the ADR 0005 frame (y = 0 is the ground the wheels stand
+ * on) for dimensions, views and picking. The grid is one-sided: from under it,
+ * it disappears and leaves the belly in plain view.
+ */
+const FLOOR_DROP = 12
+
+/**
  * 3D view. Units are metres in the ADR 0005 frame (+Y up, +Z toward the nose).
  *
  * The canvas throws when the browser cannot start WebGL (no GPU, WebGL turned
@@ -75,11 +84,13 @@ function Scene() {
         <hemisphereLight args={['#ffffff', '#8a8780', 1.4]} />
         <directionalLight position={[40, 70, 50]} intensity={1.8} />
         <directionalLight position={[-50, 30, -40]} intensity={0.5} />
+        {/* From below, so the belly can be read. */}
+        <directionalLight position={[5, -60, 5]} intensity={0.6} />
         <Grid
           args={[200, 200]}
           cellSize={1}
           sectionSize={10}
-          position={[0, 0, -30]}
+          position={[0, -FLOOR_DROP, -30]}
           infiniteGrid
           fadeDistance={250}
           cellColor="#c9c9cc"
@@ -103,7 +114,6 @@ function Scene() {
           target={[0, 4, -29]}
           minDistance={3}
           maxDistance={400}
-          maxPolarAngle={Math.PI * 0.495}
         />
       </Canvas>
       {failed ? (
