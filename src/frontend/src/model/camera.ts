@@ -21,10 +21,8 @@ export interface ViewPreset {
 }
 
 /**
- * Orbit control stops just above the ground plane (maxPolarAngle 0.495π), so
- * the level views sit slightly above it; a view below the limit would be
- * clamped on the first update. The top view leans a hair toward the tail so
- * that the nose points up the screen.
+ * The level views look from slightly above, which shows the floor grid. The top
+ * view leans a hair toward the tail so that the nose points up the screen.
  */
 export const VIEW_PRESETS: readonly ViewPreset[] = [
   {

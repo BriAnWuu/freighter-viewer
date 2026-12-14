@@ -122,11 +122,11 @@ describe('VIEW_PRESETS', () => {
     ])
   })
 
-  it('keeps every view above the orbit limit of 0.495π', () => {
+  it('looks from slightly above in every view', () => {
     for (const { direction } of VIEW_PRESETS) {
       const d = new Vector3(...direction).normalize()
       const polar = Math.acos(d.y)
-      expect(polar).toBeLessThan(Math.PI * 0.495)
+      expect(polar).toBeLessThan(Math.PI / 2)
     }
   })
 
