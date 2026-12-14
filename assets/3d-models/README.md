@@ -54,6 +54,8 @@ and commit `layout.json` and the GLB together.
 - The fuselage and its fairings are smooth lofts through the outlines in
   `profiles`. The wings and tail have a generic aerofoil section (the AC gives
   none), and their control surfaces have the panels drawn in the AC's views; the
-  panels lie on the surface, which is not cut out under them. The engines, landing
+  panels lie on the surface, which is not cut out under them. The two engine
+  types have their own nacelles, drawn through the AC's sections; the fan's depth
+  and blade count are not real data, and one pylon shape serves both. The landing
   gear and doors are still simple shapes. Phase 1 step 7 refines them one group at
   a time.

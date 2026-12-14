@@ -38,6 +38,7 @@ MATERIALS = {
     "structure": (0.82, 0.84, 0.86, 1.0),
     "control": (0.55, 0.64, 0.74, 1.0),
     "engine": (0.48, 0.50, 0.53, 1.0),
+    "engine-dark": (0.16, 0.17, 0.19, 1.0),
     "gear": (0.22, 0.23, 0.25, 1.0),
     "door": (0.70, 0.74, 0.78, 1.0),
 }
@@ -68,7 +69,6 @@ def make_object(obj: dict, parent: bpy.types.Object | None, parent_origin) -> bp
     empty.parent = parent
     empty.location = to_blender([origin[i] - parent_origin[i] for i in range(3)])
 
-    mat = material(obj["material"])
     for part in obj["parts"]:
         name = f"{obj['id']}/{part['name']}"
         verts, faces = shapes.mesh(part["shape"])
@@ -77,7 +77,7 @@ def make_object(obj: dict, parent: bpy.types.Object | None, parent_origin) -> bp
         data = bpy.data.meshes.new(name)
         data.from_pydata(local, [], faces)
         data.validate()
-        data.materials.append(mat)
+        data.materials.append(material(part.get("material", obj["material"])))
         for poly in data.polygons:
             poly.use_smooth = shapes.is_smooth(part["shape"], list(poly.vertices))
         # Keep real edges crisp, such as a wing's trailing edge.

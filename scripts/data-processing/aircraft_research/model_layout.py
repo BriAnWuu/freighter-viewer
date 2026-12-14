@@ -388,8 +388,15 @@ class Fin(Surface):
                              for y, le, te, _, t, c0, c1 in sections]}
 
 
-def _part(name: str, shape: dict) -> dict:
-    return {"name": name, "shape": shape}
+def _revolve(center: Vec, outline: list[Vec], segments: int, **extra: Any) -> dict:
+    return {"type": "revolve", "center": center, "outline": outline, "segments": int(segments),
+            **extra}
+
+
+def _part(name: str, shape: dict, material: str | None = None) -> dict:
+    """A part; ``material`` replaces its object's material."""
+    part = {"name": name, "shape": shape}
+    return {**part, "material": material} if material else part
 
 
 def _obj(node_id: str, origin: Vec, material: str, parts: list[dict]) -> dict:
@@ -555,45 +562,94 @@ def twin_jet(g: Inputs) -> list[dict]:
                     side, (x0, x1), front, rear, gap, proud, upper_only=name == "spoilers")))
         obj.append(_obj(f"{a}.{name}", origin, "control", parts))
 
-    # Engines: every engine node of every option, each under its wing.
+    # Engines: every engine node of every option, each under its wing. The nacelle
+    # is one solid with a hollow intake and a hollow nozzle.
     x_eng = g.dim("engine-centreline-spacing") / 2
-    plug_len = g.prop("engine-plug-length")
     nac_segs = g.prop("nacelle-segments")
+    fan_d, fan_r = g.prop("fan-face-distance"), g.prop("fan-diameter") / 2
+    hub_r, hub_len = g.prop("spinner-diameter") / 2, g.prop("spinner-length")
+    wall, depth = g.prop("nozzle-wall"), g.prop("nozzle-depth")
     engine_ids = [n.id for n in g.bundle.nodes
                   if n.geometry == "mesh" and n.id.startswith(f"{a}.engine-")]
     _check(bool(engine_ids), "no engine nodes with geometry: mesh")
-    nacelle_tops: dict[str, list[float]] = {"left": [], "right": []}
-    intakes: dict[str, list[float]] = {"left": [], "right": []}
+
+    def nozzle(end: Vec) -> list[Vec]:
+        """From the rim of a nozzle, forward along its inside and in to the axis."""
+        d, radius, _ = end
+        return [[d, radius - wall, 0], [d - depth, radius, 0], [d - depth, 0, 0]]
+
+    def outline_rows(profile: Profile) -> list[Vec]:
+        return [[d, *profile.at(d)] for d in profile.stations()]
+
+    def engine_parts(engine: str, center: Vec, cowl: Profile, core: Profile | None) -> list[dict]:
+        throat = g.dim(f"nacelle-intake-diameter-{engine}") / 2
+        lip = cowl.columns[0][0]
+        intake = [[fan_d, 0, 0], [fan_d, fan_r, 0], [0.35, throat, 0],
+                  [0.1, _lerp(throat, lip, 0.2), 0], [0.02, _lerp(throat, lip, 0.6), 0]]
+        skin = outline_rows(cowl)
+        raked = [i for i, (d, *_) in enumerate([*intake, *skin]) if i >= 2 and d <= 0.35]
+        parts = [
+            _part("nacelle", _revolve(center, [*intake, *skin, *nozzle(skin[-1])], nac_segs,
+                                      rake=g.prop("intake-rake"), raked=raked)),
+            _part("fan", {"type": "fan", "center": [*center[:2], center[2] - fan_d + 0.15],
+                          "hub": hub_r * 0.9, "tip": fan_r - 0.02, "chord": 0.25,
+                          "blades": int(g.prop("fan-blades"))}, "engine-dark"),
+            _part("spinner", _revolve(center, [
+                [fan_d - hub_len, 0, 0], [fan_d - hub_len * 0.95, hub_r * 0.25, 0],
+                [fan_d - hub_len * 0.65, hub_r * 0.65, 0], [fan_d - hub_len * 0.3, hub_r * 0.92, 0],
+                [fan_d, hub_r, 0], [fan_d, 0, 0]], nac_segs)),
+        ]
+        last = skin[-1]
+        if core:
+            rows = outline_rows(core)
+            last = rows[-1]
+            parts.append(_part("core", _revolve(
+                center, [[rows[0][0], 0, 0], *rows, *nozzle(last)], nac_segs), "engine-dark"))
+        # The exhaust plug ends level with the nozzle.
+        end, plug_r = last[0], last[1] * 0.5
+        parts.append(_part("plug", _revolve(center, [
+            [end - depth, 0, 0], [end - depth, plug_r, 0], [end - depth * 0.5, plug_r * 0.7, 0],
+            [end, 0, 0]], nac_segs), "engine-dark"))
+        return parts
+
     for eid in engine_ids:
         side = "left" if "-left" in eid else "right" if "-right" in eid else ""
         s = _side_sign(side)
         engine = eid.removeprefix(f"{a}.engine-{side}-")  # e.g. "trent-700"
-        nac_len, nac_d = g.dim(f"nacelle-length-{engine}"), g.dim(f"nacelle-height-{engine}")
-        exhaust_r = g.dim(f"nacelle-exhaust-diameter-{engine}") / 2
+        cowl = g.profile(f"nacelle-outline-{engine}")  # radius, extra below
+        # A core behind the cowl, if this engine's nacelle shows one.
+        core_key = f"core-outline-{engine}"
+        core = g.profile(core_key) if core_key in g.geometry.profiles else None
+        tail = core or cowl
+        _check(cowl.x[0] == 0 and tail.x[-1] == g.dim(f"nacelle-length-{engine}")
+               and math.isclose(2 * tail.columns[0][-1], g.dim(f"nacelle-exhaust-diameter-{engine}")),
+               f"the {engine} outline does not match its nacelle length and exhaust diameter")
+        rows = outline_rows(cowl)
+        _check(math.isclose(max(2 * r + e for _, r, e in rows), g.dim(f"nacelle-height-{engine}"),
+                            abs_tol=0.01), f"the {engine} outline does not reach its nacelle height")
+        for d, section_width in g.dim(f"nacelle-sections-{engine}"):
+            drawn = (cowl if d <= cowl.x[-1] else tail).at(d)[0]
+            _check(math.isclose(2 * drawn, section_width, abs_tol=0.01),
+                   f"the {engine} outline misses its section at {d} m")
         z_in = -g.mirrored_spec(eid, "nose-to-intake")
-        y_e = g.mirrored_spec(eid, "nacelle-ground-clearance") + nac_d / 2
-        nacelle_tops[side].append(y_e + nac_d / 2)
-        intakes[side].append(z_in)
-        z_out = z_in - nac_len
-        obj.append(_obj(eid, [s * x_eng, y_e, z_in], "engine", [
-            _part("nacelle", _frustum([s * x_eng, y_e, z_in], [s * x_eng, y_e, z_out],
-                                      nac_d / 2, exhaust_r, nac_segs)),
-            _part("plug", _frustum([s * x_eng, y_e, z_out], [s * x_eng, y_e, z_out - plug_len],
-                                   exhaust_r / 2, 0.1, nac_segs)),
-        ]))
+        y_e = g.mirrored_spec(eid, "nacelle-ground-clearance") + max(r + e for _, r, e in rows)
+        center = [s * x_eng, y_e, z_in]
+        obj.append(_obj(eid, center, "engine", engine_parts(engine, center, cowl, core)))
 
-    # Pylons: from inside the nacelle top up into the wing.
-    pylon_w = g.prop("pylon-width")
-    for side in ("left", "right"):
-        _check(bool(nacelle_tops[side]), f"no {side} engine for the {side} pylon")
+    # Pylons: one per side, shared by the engine types, from inside the nacelle into the wing.
+    pylon = g.profile("pylon-outline")  # top, bottom, half-width
+    pylon_sections = []
+    for d in pylon.stations():
+        top, bottom, w = pylon.at(d)
+        h = (top - bottom) / 2
+        pylon_sections.append([-d, (top + bottom) / 2, w, h, h])
+    for side in sides:
+        _check(any(f".engine-{side}-" in eid for eid in engine_ids),
+               f"no {side} engine for the {side} pylon")
         x = _side_sign(side) * x_eng
-        w_le, w_te, y_wing, _ = wing.at(x_eng)
-        y_low = max(nacelle_tops[side]) - 0.5
-        z_front = sum(intakes[side]) / len(intakes[side]) - 1.0
-        z_back = -_lerp(w_le, w_te, 0.4)
-        obj.append(_obj(f"{a}.pylon-{side}", [x, y_wing, z_front], "structure", [
-            _part("pylon", _box([x, (y_low + y_wing) / 2, (z_front + z_back) / 2],
-                                [pylon_w, y_wing - y_low, z_front - z_back])),
+        obj.append(_obj(f"{a}.pylon-{side}", [x, wing.at(x_eng)[2], -pylon.x[0]], "structure", [
+            _part("pylon", _loft(pylon_sections, g.prop("pylon-segments"),
+                                 g.prop("pylon-squareness"), x)),
         ]))
 
     # Main landing gear: leg from the wing down to a four-wheel bogie.
