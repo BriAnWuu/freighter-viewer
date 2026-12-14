@@ -184,6 +184,16 @@ dimensions:
     citations:
       - source: airbus-a330-ac
         locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+  nose-wheel-rim-diameter:
+    value: 0.406
+    unit: m
+    measures: >-
+      Nominal rim diameter, the last number of the nose gear tyre's size designation
+      (1050x395R16): 16 inches.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
   main-tyre-diameter:
     value: 1.40
     unit: m
@@ -199,6 +209,16 @@ dimensions:
       Nominal section width of the main gear tyre (1400x530R23). Agrees with
       main-gear-outer-width, main-gear-track and axle-wheel-spacing, which
       give 0.529 m.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+  main-wheel-rim-diameter:
+    value: 0.584
+    unit: m
+    measures: >-
+      Nominal rim diameter, the last number of the main gear tyre's size designation
+      (1400x530R23): 23 inches.
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
@@ -770,6 +790,49 @@ profiles:
       - [26.3, 4.65, 3.45, 0.18]
       - [27.2, 4.6, 3.8, 0.13]
       - [28.4, 4.5, 4.3, 0]
+  # Landing gear, from the side and front views. Heights are above the ground, read
+  # with the drawn tyres slightly flattened, so they are good to about 0.1 m.
+  nose-strut-outline:
+    basis: Measured from the front view, AC §2-2-0 p. 12 (PDF p. 71), as a round strut.
+    columns: [height, radius]
+    rows:
+      - [0.4, 0.17]
+      - [1.07, 0.17]
+      - [1.09, 0.25]
+      - [1.2, 0.25]
+      - [1.22, 0.3]
+      - [1.45, 0.3]
+      - [1.47, 0.2]
+      - [1.53, 0.2]
+      - [1.55, 0.25]
+      - [1.79, 0.25]
+      - [1.81, 0.18]
+  nose-torque-link:
+    basis: Measured from the side view, AC §2-2-0 p. 12 (PDF p. 71).
+    columns: [height, aft-of-strut]
+    rows:
+      - [1.05, 0.1]
+      - [1.33, 0.47]
+      - [1.58, 0.2]
+  nose-brace:
+    basis: >-
+      The V-shaped brace ahead of the strut, from the side and front views, AC §2-2-0
+      p. 12 (PDF p. 71). It is extended up into the fuselage.
+    columns: [height, ahead-of-strut]
+    rows:
+      - [1.85, 0.1]
+      - [2.5, 1.2]
+  main-strut-outline:
+    basis: >-
+      Measured from the front view, AC §2-2-0 p. 12 (PDF p. 71), as a round strut. It
+      stands upright here; any lean in the side view is not modelled.
+    columns: [height, radius]
+    rows:
+      - [0.65, 0.18]
+      - [1.6, 0.18]
+      - [1.62, 0.25]
+      - [1.9, 0.25]
+      - [1.92, 0.205]
 
 # Shape choices for the placeholder model: visual proportions, not
 # measurements of the aircraft, and treated as `estimated`. Lengths in metres;
@@ -800,8 +863,19 @@ proportions:
   nozzle-depth: 0.5
   pylon-squareness: 4
   pylon-segments: 24
-  gear-leg-width: 0.3
-  wheel-segments: 16
+  wheel-segments: 32
+  gear-rod-segments: 12
+  # Gear rods and braces, judged from the side and front views (AC PDF p. 71).
+  nose-strut-top: 2.5                # inside the fuselage
+  nose-axle-radius: 0.07
+  nose-torque-link-radius: 0.05
+  nose-brace-radius: 0.05
+  nose-brace-half-spread: 0.55
+  main-axle-radius: 0.09
+  main-bogie-radius: 0.17
+  main-brace-radius: 0.08
+  main-brace-foot-height: 1.8
+  main-brace-top-inboard: 1.3        # of the strut
   door-thickness: 0.1
 
 # Dimensions the model needs that have not been read from a source yet: none.

@@ -321,6 +321,41 @@ def _loft(sections: list[Vec], segments: int, exponent: float = 2, x: float = 0.
             "sections": sections}
 
 
+def _rod(start: Vec, end: Vec, radius: float, segments: int) -> dict:
+    return _frustum(start, end, radius, radius, segments)
+
+
+def _strut(foot: Vec, rows: list[Vec], top: float, segments: int) -> dict:
+    """An upright strut from ``[height, radius]`` rows, its last radius carried up to ``top``."""
+    _check(top > rows[-1][0], "a gear strut ends above the structure it hangs from")
+    rows = [*rows, [top, rows[-1][1]]]
+    return _revolve([foot[0], 0, foot[2]], [
+        [rows[0][0], 0, 0], *([h, radius, 0] for h, radius in rows), [top, 0, 0],
+    ], segments, axis="y")
+
+
+def _wheel(name: str, center: Vec, diameter: float, width: float, rim: float,
+           segments: int) -> list[dict]:
+    """A tyre with rounded shoulders, and the wheel dished into both of its sides."""
+    _check(rim < diameter, f"{name}: the rim is larger than its tyre")
+    w, big, small = width / 2, diameter / 2, rim / 2
+    wall = big - small
+
+    def both_sides(half: list[Vec]) -> list[Vec]:
+        return [*([-d, radius, 0] for d, radius in half),
+                *([d, radius, 0] for d, radius in reversed(half))]
+
+    tyre = [[w * 0.5, 0], [w * 0.5, small], [w * 0.82, small], [w * 0.96, small + wall * 0.2],
+            [w, small + wall * 0.45], [w * 0.95, small + wall * 0.72],
+            [w * 0.8, small + wall * 0.92], [w * 0.55, big]]
+    wheel = [[w * 0.85, 0], [w * 0.85, small * 0.3], [w * 0.6, small * 0.38],
+             [w * 0.6, small * 0.82], [w * 0.88, small * 0.92], [w * 0.88, small]]
+    return [
+        _part(name, _revolve(center, both_sides(tyre), segments, axis="x"), "tyre"),
+        _part(f"{name}-hub", _revolve(center, both_sides(wheel), segments, axis="x")),
+    ]
+
+
 @dataclass
 class Surface:
     """A wing or tailplane's left half: straight lines between stations across the span.
@@ -467,19 +502,29 @@ def twin_jet(g: Inputs) -> list[dict]:
     z_nlg = -g.spec(f"{a}.nose-landing-gear", "nose-to-gear")
     nw_d, nw_w = g.dim("nose-tyre-diameter"), g.dim("nose-tyre-width")
     nw_spacing = g.spec(f"{a}.nose-landing-gear", "wheel-spacing")
-    leg = g.prop("gear-leg-width")
-    wheel_segs = g.prop("wheel-segments")
+    wheel_segs, rod_segs = g.prop("wheel-segments"), g.prop("gear-rod-segments")
     _check(nw_spacing > nw_w, "nose wheels overlap")
-    nose_wheels = [
-        _part(f"wheel-{side}", _frustum(
-            [s * nw_spacing / 2 - nw_w / 2, nw_d / 2, z_nlg],
-            [s * nw_spacing / 2 + nw_w / 2, nw_d / 2, z_nlg], nw_d / 2, nw_d / 2, wheel_segs))
-        for side, s in (("left", 1.0), ("right", -1.0))
+    axle_r, link_r = g.prop("nose-axle-radius"), g.prop("nose-torque-link-radius")
+    nose_parts = [
+        _part("strut", _strut([0, 0, z_nlg], g.panels("nose-strut-outline"),
+                              g.prop("nose-strut-top"), wheel_segs)),
+        _part("axle", _rod([-nw_spacing / 2, nw_d / 2, z_nlg], [nw_spacing / 2, nw_d / 2, z_nlg],
+                           axle_r, rod_segs)),
     ]
-    obj.append(_obj(f"{a}.nose-landing-gear", [0, keel, z_nlg], "gear", [
-        _part("leg", _box([0, (nw_d / 2 + keel) / 2, z_nlg], [leg, keel - nw_d / 2, leg])),
-        *nose_wheels,
-    ]))
+    # The torque link: an elbow behind the strut.
+    link = [[0, y, z_nlg - aft] for y, aft in g.panels("nose-torque-link")]
+    for i, (p, q) in enumerate(zip(link, link[1:]), 1):
+        nose_parts.append(_part(f"torque-link-{i}", _rod(
+            p, q, link_r, rod_segs)))
+    (foot_y, foot_fwd), (top_y, top_fwd) = g.panels("nose-brace")
+    for side, s in (("left", 1.0), ("right", -1.0)):
+        nose_parts.append(_part(f"brace-{side}", _rod(
+            [0, foot_y, z_nlg + foot_fwd],
+            [s * g.prop("nose-brace-half-spread"), top_y, z_nlg + top_fwd],
+            g.prop("nose-brace-radius"), rod_segs)))
+        nose_parts += _wheel(f"wheel-{side}", [s * nw_spacing / 2, nw_d / 2, z_nlg], nw_d, nw_w,
+                             g.dim("nose-wheel-rim-diameter"), wheel_segs)
+    obj.append(_obj(f"{a}.nose-landing-gear", [0, keel, z_nlg], "gear", nose_parts))
 
     # The fairing is a blister: its edges lie on the fuselage skin, and it bulges
     # below the keel. The sections reach a little way inside the fuselage.
@@ -652,7 +697,8 @@ def twin_jet(g: Inputs) -> list[dict]:
                                  g.prop("pylon-squareness"), x)),
         ]))
 
-    # Main landing gear: leg from the wing down to a four-wheel bogie.
+    # Main landing gear: a strut from the wing down to a four-wheel bogie, with a
+    # brace running inboard and up to the wing.
     track = g.spec(a, "main-gear-track")
     mw_d, mw_w = g.dim("main-tyre-diameter"), g.dim("main-tyre-width")
     for side in ("left", "right"):
@@ -663,18 +709,29 @@ def twin_jet(g: Inputs) -> list[dict]:
         axle = g.mirrored_spec(gid, "axle-wheel-spacing")
         x_g = s * track / 2
         y_leg = wing.at(track / 2)[2]
-        wheels = []
+        y_axle = mw_d / 2
+        parts = [
+            _part("strut", _strut([x_g, 0, z_g], g.panels("main-strut-outline"), y_leg, wheel_segs)),
+            _part("bogie", _rod([x_g, y_axle, z_g - wb / 2 - 0.1], [x_g, y_axle, z_g + wb / 2 + 0.1],
+                                g.prop("main-bogie-radius"), rod_segs)),
+        ]
+        # The side brace ends inside the wing; the lock link holds its middle.
+        foot_y, top_in = g.prop("main-brace-foot-height"), g.prop("main-brace-top-inboard")
+        brace = [[x_g, foot_y, z_g], [x_g - s * top_in, wing.at(track / 2 - top_in)[2], z_g]]
+        middle = [_lerp(p, q, 0.6) for p, q in zip(*brace)]
+        brace_r = g.prop("main-brace-radius")
+        parts += [
+            _part("brace", _rod(*brace, brace_r, rod_segs)),
+            _part("lock-link", _rod(middle, [x_g, y_leg - 0.3, z_g], brace_r * 0.6, rod_segs)),
+        ]
         for fa, dz in (("fwd", wb / 2), ("aft", -wb / 2)):
+            parts.append(_part(f"axle-{fa}", _rod(
+                [x_g - axle / 2, y_axle, z_g + dz], [x_g + axle / 2, y_axle, z_g + dz],
+                g.prop("main-axle-radius"), rod_segs)))
             for io, dx in (("inner", -axle / 2), ("outer", axle / 2)):
-                xw = x_g + s * dx
-                wheels.append(_part(f"wheel-{fa}-{io}", _frustum(
-                    [xw - mw_w / 2, mw_d / 2, z_g + dz], [xw + mw_w / 2, mw_d / 2, z_g + dz],
-                    mw_d / 2, mw_d / 2, wheel_segs)))
-        obj.append(_obj(gid, [x_g, y_leg, z_g], "gear", [
-            _part("leg", _box([x_g, (mw_d / 2 + y_leg) / 2, z_g], [leg, y_leg - mw_d / 2, leg])),
-            _part("bogie", _box([x_g, mw_d / 2, z_g], [leg, leg, wb + leg])),
-            *wheels,
-        ]))
+                parts += _wheel(f"wheel-{fa}-{io}", [x_g + s * dx, y_axle, z_g + dz], mw_d, mw_w,
+                                g.dim("main-wheel-rim-diameter"), wheel_segs)
+        obj.append(_obj(gid, [x_g, y_leg, z_g], "gear", parts))
 
     # Cross-checks between the research data and geometry.yaml.
     z_mlg = -g.spec(f"{a}.main-landing-gear-left", "nose-to-gear")

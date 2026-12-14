@@ -22,8 +22,9 @@ ADR 0005 frame (metres; +Y up, +Z toward the nose, +X to the left):
   covers (0 to 1 for the whole surface). It is thickened along the ``normal``
   vector. ``proud`` lifts a panel off the surface it covers, and ``upperOnly``
   keeps it on the side the normal points to. ``chordwise`` steps along the chord.
-- ``revolve``: a solid turned around a fore-and-aft axis at ``center`` (x, y, z).
-  Each of ``outline`` is ``[distance aft, radius, extra]``, going round the solid
+- ``revolve``: a solid turned around an axis through ``center`` (x, y, z). The axis
+  is fore-and-aft, or ``axis`` ``x`` (across) or ``y`` (up); distances then run
+  along +x or +y instead of aft. Each of ``outline`` is ``[distance aft, radius, extra]``, going round the solid
   from one point on the axis to another; ``extra`` is added below the axis only.
   ``rake`` (degrees) leans the points marked in ``raked`` back towards the
   bottom, as an engine intake is. ``segments`` around it.
@@ -195,6 +196,7 @@ def _loft(shape: dict) -> Mesh:
 def _revolve(shape: dict) -> Mesh:
     (cx, cy, cz), n = shape["center"], int(shape["segments"])
     outline, raked = shape["outline"], set(shape.get("raked", []))
+    axis = shape.get("axis", "z")
     lean = math.tan(math.radians(shape.get("rake", 0)))
     if outline[0][1] != 0 or outline[-1][1] != 0:
         raise ValueError("a revolved outline must start and end on the axis")
@@ -209,7 +211,12 @@ def _revolve(shape: dict) -> Mesh:
             c, s = round(math.cos(a), 12), round(math.sin(a), 12)
             y = (r + (extra if s < 0 else 0)) * s
             back = d + (lean * (top - y) if k in raked else 0)
-            verts.append((cx + r * c, cy + y, cz - back))
+            if axis == "x":
+                verts.append((cx + back, cy + y, cz + r * c))
+            elif axis == "y":
+                verts.append((cx + r * c, cy + back, cz + y))
+            else:
+                verts.append((cx + r * c, cy + y, cz - back))
         rings.append(list(range(first, len(verts))))
     return _skin(verts, rings)
 

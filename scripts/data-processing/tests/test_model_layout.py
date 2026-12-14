@@ -100,6 +100,10 @@ TURNED = {
     "hollow": {"type": "revolve", "center": [5, 2, -10], "segments": 16, "rake": 4, "raked": [2, 3],
                "outline": [[1, 0, 0], [1, 0.8, 0], [0, 0.9, 0], [0, 1, 0], [2, 1.2, 0.1], [4, 0.5, 0],
                            [4, 0, 0]]},
+    "across": {"type": "revolve", "axis": "x", "center": [5, 2, -10], "segments": 16,
+               "outline": [[-1, 0, 0], [-1, 1, 0], [1, 1, 0], [1, 0, 0]]},
+    "upright": {"type": "revolve", "axis": "y", "center": [5, 2, -10], "segments": 16,
+                "outline": [[0, 0, 0], [0, 1, 0], [3, 0.5, 0], [3, 0, 0]]},
     "fan": {"type": "fan", "center": [5, 2, -10], "blades": 12, "hub": 0.4, "tip": 1.2,
             "chord": 0.25},
 }
@@ -317,6 +321,7 @@ def test_outline_must_match_the_sourced_dimensions(inputs) -> None:
         ("wing-tip-height", 7.0, "does not end at wing-tip-height"),
         ("tailplane-tip-height", 7.0, "tailplane-outline does not end at"),
         ("fin-root-chord", 9.5, "fin-outline does not match"),
+        ("main-wheel-rim-diameter", 1.5, "the rim is larger than its tyre"),
         ("nacelle-length-pw4000", 7.0, "pw4000 outline does not match its nacelle length"),
         ("nacelle-height-trent-700", 3.5, "trent-700 outline does not reach its nacelle height"),
         ("nacelle-sections-pw4000", [[1.89, 3.0]], "pw4000 outline misses its section"),
@@ -336,6 +341,30 @@ def test_gear_matches_the_data(inputs, layout: dict) -> None:
     assert lo[0] == pytest.approx(-_spec(bundle, AIRCRAFT, "main-gear-outer-width") / 2, abs=0.01)
     lo, _ = _bounds(layout, f"{AIRCRAFT}.nose-landing-gear")
     assert lo[1] == pytest.approx(0)
+
+
+def test_gear_reaches_the_airframe(inputs, layout: dict) -> None:
+    profiles = inputs[0].profiles
+    for node, under, strut in (("nose-landing-gear", "nose-gear-fairing", "nose-strut-outline"),
+                               ("main-landing-gear-left", "wings", "main-strut-outline")):
+        _, hi = _bounds(layout, f"{AIRCRAFT}.{node}", "strut")
+        assert hi[1] > profiles[strut]["rows"][-1][0]
+        assert hi[1] > _bounds(layout, f"{AIRCRAFT}.{under}")[0][1]
+
+
+def test_wheels_have_tyres_of_the_sourced_size(inputs, layout: dict) -> None:
+    dimensions = inputs[0].dimensions
+    for node, gear, wheel, count in (
+        ("nose-landing-gear", "nose", "wheel-left", 2),
+        ("main-landing-gear-left", "main", "wheel-aft-outer", 4),
+    ):
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}", wheel)
+        assert hi[0] - lo[0] == pytest.approx(dimensions[f"{gear}-tyre-width"]["value"])
+        assert hi[1] - lo[1] == pytest.approx(dimensions[f"{gear}-tyre-diameter"]["value"])
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}", f"{wheel}-hub")
+        assert hi[1] - lo[1] == pytest.approx(dimensions[f"{gear}-wheel-rim-diameter"]["value"])
+        parts = next(o["parts"] for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.{node}")
+        assert sum(p.get("material") == "tyre" for p in parts) == count
 
 
 def test_engines_sit_at_their_sourced_clearance(inputs, layout: dict) -> None:
@@ -376,7 +405,7 @@ def test_layout_records_its_inputs(layout: dict) -> None:
     assert used["specifications"][f"{AIRCRAFT}#overall-length"] == 58.82
     assert used["dimensions"]["fuselage-height"]["confidence"] == "manufacturer"
     assert used["dimensions"]["fuselage-width"]["confidence"] == "estimated"
-    assert "gear-leg-width" in used["proportions"]
+    assert "main-axle-radius" in used["proportions"]
 
 
 def test_missing_mesh_object_is_an_error(inputs) -> None:
@@ -445,8 +474,8 @@ def test_repository_geometry_is_valid(tmp_path: Path, inputs) -> None:
      "dimension 'fuselage-height': confidence must be one of"),
     (lambda r: r.update(extra=1), "unknown top-level key 'extra'"),
     (lambda r: r.update(layout="quad-jet"), "layout 'quad-jet' is not one of"),
-    (lambda r: r["proportions"].update({"gear-leg-width": "most"}),
-     "proportion 'gear-leg-width' must be a number or a [from, to] pair"),
+    (lambda r: r["proportions"].update({"main-axle-radius": "most"}),
+     "proportion 'main-axle-radius' must be a number or a [from, to] pair"),
     (lambda r: r["profiles"]["fuselage-outline"].pop("basis"),
      "profile 'fuselage-outline': needs a basis"),
     (lambda r: r["profiles"]["fuselage-outline"]["rows"][3].pop(),
