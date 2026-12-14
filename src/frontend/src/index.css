@@ -103,7 +103,11 @@ body,
   min-height: 0;
 }
 
+/* position: relative on both scrolling columns keeps absolutely positioned
+   content (.visually-hidden) inside them; otherwise it is laid out against the
+   page and makes the whole page scroll. */
 .sidebar {
+  position: relative;
   overflow-y: auto;
   border-right: 1px solid var(--border);
   padding: 0.5rem 0.25rem 1rem 0.5rem;
@@ -193,6 +197,7 @@ body,
 }
 
 .details {
+  position: relative;
   overflow-y: auto;
   border-left: 1px solid var(--border);
   padding: 0.75rem 1rem 1.5rem;
