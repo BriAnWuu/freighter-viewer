@@ -117,15 +117,36 @@ first viewer PR.
 - [x] Unit test for the check, plus a CI step *Done 2026-12-14: `scripts/check-model.test.ts`, and a step in `frontend.yml`.*
 
 ### 7. Refine the model
-- [ ] Low-poly shapes replace the placeholders. Main parts:
-  - fuselage with the nose-gear fairing
-  - wings, stabilizers, pylons and both engine types
-  - landing gear
-  - cargo doors
-  - control surfaces: ailerons, spoilers, slats, flaps, elevators and rudder
-- [ ] Pivots on hinge lines and gear trunnions where it is cheap to do so (CLAUDE.md §5.1)
-- [ ] Resolve the `open` items and `confirm: true` readings in `geometry.yaml`
-- [ ] Size budget: under 5 MB after compression
+Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB), with smoother shape types added to `shapes.py`. One item per branch. Each item ends with `pnpm model`, `pnpm model:check` and a look at every preset view. Pivots go on hinge lines and gear trunnions where it is cheap (CLAUDE.md §5.1).
+
+- [ ] **7.1 Readings.** Put the AC values below into `geometry.yaml`; close the `open` items and `confirm: true` flags.
+- [ ] **7.2 Fuselage.** New `loft` shape (a skin through cross-section rings), smooth shading, shaped nose and tail cone, belly fairing (a part of `fuselage`), and the nose-gear fairing, which is the showcase detail (CLAUDE.md §5.1).
+- [ ] **7.3 Wings.** Aerofoil section, trailing-edge kink, winglets, flap-track fairings. Slats, flaps, ailerons and spoilers fitted to the new surface.
+- [ ] **7.4 Tail.** Aerofoil sections, dorsal fillet, tailplane dihedral, elevators and rudder.
+- [ ] **7.5 Engines and pylons.** A separate nacelle for the PW4000 and the Trent 700, open intakes with a fan face, shaped pylons.
+- [ ] **7.6 Landing gear.** Struts, axles, bogie beams and rounded tyres.
+- [ ] **7.7 Cargo doors.** Panels that follow the fuselage curve, with pivots on the hinge lines (wanted for the Phase 3 door animation).
+- [ ] **7.8 Final check.** Under 5 MB after compression (48 kB at the start of step 7); parts easy to pick; compare the side, front and top views with the AC drawings by eye.
+
+**AC readings for 7.1** (read from the drawings 2026-12-14; PDF pages of the Dec 01/26 revision; not in `geometry.yaml` yet)
+
+| Item | Reading | Where | Effect on the model |
+|---|---|---|---|
+| Overall length | Ends at the fin tip trailing edge: 47.09 + 8.63 + 3.1 = 58.82 m. A separate 57.51 m dimension appears to end at the tail cone. | p. 71 | The tail cone is about 1.3 m too long |
+| Fin root chord | 8.58 m | p. 71 | Replaces the 9.5 m guess |
+| Wing tip and winglet | W2 = 7.46 m and W1 = 8.88 m above the ground, taken to be the winglet's base and top | p. 76 | The tip is about 1 m too low (6.4 m), and there are no winglets |
+| Fuselage height above ground | Crown 7.87 m forward (F3) and 8.06 m aft (F4); keel 2.26 m forward (F1) | p. 76 | The keel is at 2.51 m, about 0.25 m too high at the front |
+| Fairings | Belly fairing 1.89 m (BF1) and nose-gear fairing 2.06 m (BF2) above the ground | p. 76 | Replaces the fairing-depth guess |
+| Lower-deck sills | Forward 2.93 m (C1), aft 3.15 m (C2), bulk 3.25 m (C3) | p. 76 | Replaces the sill guess |
+| Lower-deck door openings | Forward 1.70 m and aft 1.68 m high; bulk 0.95 m wide and 1.07 m along the skin | pp. 129, 132, 134 | Confirms or replaces the placeholders |
+| Nacelle, PW4000 | 6.17 m long, 3.16 m maximum width, with six sections | p. 206 | Replaces the shared 7.2 × 3.3 m nacelle |
+| Nacelle, Trent 700 | 7.32 m long, 3.2 m high, 3.08 m wide, 1.89 m at the exhaust | p. 210 | Same |
+| Flap-track fairings | 7.46, 10.88, 14.21 and 17.65 m from the centreline | p. 72 | New detail |
+
+- The `confirm: true` readings all match their drawings: wing root chord, fin root and tip, tailplane root, main deck door width and height, aft door width.
+- **The AC disagrees with itself** on the aft door centre: 39.03 m (p. 122) and 38.98 m (p. 132). Keep 39.03 m: it fits the bulk door's position and the 1.11 m gap between the two doors (p. 134).
+- **Attitude.** The crown heights differ front to back because the aircraft sits slightly nose-down (about 0.3° from F3 and F4). The model stays level (ADR 0005), so no single keel height fits both ends. Proposed: the mean crown height, 7.97 m, which puts the keel at 2.33 m. The doors and fuselage are then within about 0.1 m, and the fin tip is about 0.2 m below the 16.95 m height line.
+- The fuselage width is still not dimensioned for the A330-200F. The passenger cross-section (p. 103) has a 5.64 m dimension to check, and the freighter cross-sections (p. 115) are drawn as circles.
 
 ### 8. Docs and exit
 - [ ] `src/frontend/README.md`: dev loop and scripts
@@ -182,3 +203,4 @@ first viewer PR.
 - 2026-12-14: The dimensions overlay's extension lines (aircraft to measured line) are dotted, to set them apart from the measured lines (owner's request).
 - 2026-12-14: Step 6 item 1: `pnpm model:check` compares each GLB with its bundle. It loads the model with three's GLTFLoader and reuses `resolveNodeId` and `applyOptions`, so it matches meshes to nodes as the viewer does. Slightly stricter than ADR 0005 §3: an ID-named object with no mesh of its own counts as missing, because nothing could be clicked. An aircraft with data but no GLB, or the reverse, also fails.
 - 2026-12-14: Step 6 item 2: unit tests for each rule of the check, and `pnpm model:check` runs in `frontend.yml` after the tests. Step 6 is complete.
+- 2026-12-14: Planned step 7. Read the AC drawings for every `open` and `confirm: true` item in `geometry.yaml` (table in step 7) and split the work into 7.1–7.8. Main errors found in the placeholder: tail cone too long, wing tips too low with no winglets, and one nacelle size for both engines.
