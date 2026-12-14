@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { PerspectiveCamera, type Object3D, type Vector3 } from 'three'
 import {
   presetView,
+  viewBetween,
   viewPreset,
   type CameraView,
   type ViewPresetId,
@@ -129,9 +130,9 @@ export function useCameraPresets(
     const orbit = state.controls as Controls | null
     if (!f || !orbit) return
     const t = Math.min(1, (performance.now() - f.startedAt) / FLIGHT_MS)
-    const k = easeInOut(t)
-    state.camera.position.lerpVectors(f.from.position, f.to.position, k)
-    orbit.target.lerpVectors(f.from.target, f.to.target, k)
+    const view = viewBetween(f.from, f.to, easeInOut(t))
+    state.camera.position.copy(view.position)
+    orbit.target.copy(view.target)
     orbit.update()
     if (t === 1) flight.current = null
   })

@@ -1,10 +1,10 @@
 // Preset camera views (CLAUDE.md §3.1), computed from the loaded model so
 // they work for any aircraft in the ADR 0005 frame (+X left, +Y up, +Z nose).
-import { Box3, Matrix4, Mesh, Vector3, type Object3D } from 'three'
+import { Box3, Matrix4, Mesh, Spherical, Vector3, type Object3D } from 'three'
 import { resolveNodeId } from './nodeId.ts'
 
 export type ViewPresetId =
-  'three-quarter' | 'front' | 'side' | 'top' | 'landing-gear'
+  'three-quarter' | 'front' | 'side' | 'top' | 'bottom' | 'landing-gear'
 
 export interface ViewPreset {
   id: ViewPresetId
@@ -22,7 +22,8 @@ export interface ViewPreset {
 
 /**
  * The level views look from slightly above, which shows the floor grid. The top
- * view leans a hair toward the tail so that the nose points up the screen.
+ * view leans a hair toward the tail, and the bottom view toward the nose, so
+ * that the nose points up the screen in both.
  */
 export const VIEW_PRESETS: readonly ViewPreset[] = [
   {
@@ -36,6 +37,7 @@ export const VIEW_PRESETS: readonly ViewPreset[] = [
   { id: 'side', label: 'Side', direction: [1, 0.08, 0], margin: 0.05 },
   // Wider margins where the view toolbar would cover the model's lower edge.
   { id: 'top', label: 'Top', direction: [0, 1, -0.002], margin: 0.08 },
+  { id: 'bottom', label: 'Bottom', direction: [0, -1, 0.002], margin: 0.08 },
   // Low from the rear left: from the front, the wing-mounted engine hides the
   // main gear.
   {
@@ -126,6 +128,34 @@ export function fitView(
     position: target.clone().addScaledVector(back, distance),
     target,
   }
+}
+
+/**
+ * The view a fraction `k` (0 to 1) of the way between two: the camera swings
+ * around the target the short way, rather than cutting straight across, which
+ * from top to bottom would take it through the aircraft.
+ */
+export function viewBetween(
+  from: CameraView,
+  to: CameraView,
+  k: number,
+): CameraView {
+  const offset = (view: CameraView) =>
+    new Spherical().setFromVector3(view.position.clone().sub(view.target))
+  const a = offset(from)
+  const b = offset(to)
+  let turn = b.theta - a.theta
+  if (turn > Math.PI) turn -= 2 * Math.PI
+  if (turn < -Math.PI) turn += 2 * Math.PI
+  const target = from.target.clone().lerp(to.target, k)
+  const position = new Vector3()
+    .setFromSphericalCoords(
+      a.radius + (b.radius - a.radius) * k,
+      a.phi + (b.phi - a.phi) * k,
+      a.theta + turn * k,
+    )
+    .add(target)
+  return { position, target }
 }
 
 /** More room when the overlay is on, for the labels centred on its lines. */
