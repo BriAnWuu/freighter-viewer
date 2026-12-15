@@ -2,6 +2,8 @@
 
 An interactive 3D web application for exploring freighter aircraft from exterior geometry down to systems, subsystems, assemblies, components, and parts.
 
+**Live:** https://brianwuu.github.io/freighter-viewer/
+
 **Initial aircraft:** Airbus A330-200F  
 **Next:** Boeing 747-8F
 
