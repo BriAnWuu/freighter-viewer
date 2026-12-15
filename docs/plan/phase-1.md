@@ -128,7 +128,7 @@ Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB),
 - [x] **7.7 Cargo doors.** Panels that follow the fuselage curve, with pivots on the hinge lines (wanted for the Phase 3 door animation). *Done 2026-12-14.*
 - [x] **7.7a Fuselage width.** In the data and the dimensions overlay (added 2026-12-14 at the owner's request). *Done 2026-12-14.*
 - [x] **7.7b Crew doors and windows.** Doors 1L and 1R, the cockpit windows and the small cabin windows, as parts with sourced data (added 2026-12-14; nothing had planned them). *Done 2026-12-14.*
-- [ ] **7.8 Final check.** Under 5 MB after compression (48 kB at the start of step 7); parts easy to pick; compare the side, front and top views with the AC drawings by eye.
+- [x] **7.8 Final check.** Under 5 MB after compression (48 kB at the start of step 7); parts easy to pick; compare the side, front and top views with the AC drawings by eye. *Done 2026-12-14. The GLB is 412 kB. `pick-coverage.test.ts` aims rays along every preset direction at each drawn part, for both engines, and finds all 26 clickable from at least one view; the bulk cargo door only from below, and the right-side parts from the front, top or bottom. The side, front and top views match AC §2-2-0 (PDF pp. 71–72) by eye; no differences worth a change.*
 
 **AC readings for 7.1** (read from the drawings 2026-12-14; PDF pages of the Dec 01/26 revision)
 
@@ -165,6 +165,7 @@ Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB),
 - Exterior and interior views, exploded view, clipping, door animation (Phase 3)
 - Cargo compartment geometry (Phase 3; `geometry: none` until then)
 - LOD and lazy loading (Phase 5)
+- Antennas, probes and exterior lights (Phase 2): the AC locates antennas and probes, pitot probes included, in §2-11-0 (PDF pp. 192–198) and the exterior lights in §2-10-0 (from PDF p. 165). Each needs a node with sourced data; lights would add ATA 33, which CLAUDE.md §3.3 does not list yet. Decided 2026-12-14: none is needed for the Phase 1 gate, and most are under 30 cm.
 
 ## Pivots: if things don't go as planned
 
@@ -216,3 +217,4 @@ Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB),
 - 2026-12-14: Step 7.7: the four cargo doors follow the fuselage skin, with rounded corners, and each node's origin is the middle of its top edge. The AC sections show all four hinged there: the main deck, forward and aft doors open outward, the bulk door inward. The main deck door's top edge is now 0.1 m below the crown, measured from the side view; its sourced 2.58 m is the clear opening, not the panel. The bulk door's height is now measured along the skin, as sourced. Not modelled: the openings behind the doors, and the slight slope of the aft doors' lower edges. New `shell` shape; `box` is still in `shapes.py` but unused by the layout. The GLB is 348 kB.
 - 2026-12-14: Step 7.7a: `fuselage-width` (5.64 m) is a specification of the fuselage, cited to Airbus's A330-200F web page, and the dimensions overlay draws it above the body, with the label to the side. The model's shape is unchanged. Planned 7.7b, crew doors and windows, before the final check.
 - 2026-12-14: Step 7.7b: four new nodes with meshes: crew doors 1L and 1R, the cockpit windows and the cabin windows (28 mesh nodes now). The crew doors' position, sill height and clear opening are sourced from the AC. The window outlines are measured from its views, and labelled as estimates in `geometry.yaml`; the AC draws five cabin windows per side (three in its side views, the last two only in the perspective view on PDF p. 143) but does not name or dimension them; the last two are placed to about 1 m. The crew doors open out and forward, so their origin is the front edge; the real hinge arm is not modelled. The GLB is 398 kB.
+- 2026-12-14: Step 7.8, final check. The GLB is 412 kB. A new test confirms that every drawn part can be clicked from at least one preset view, with either engine. The side, front and top views match the AC's general dimensions drawings by eye. Antennas, probes and exterior lights are deferred to Phase 2, with their AC pages noted under Out of scope.
