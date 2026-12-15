@@ -6,6 +6,7 @@ import { useViewer } from '../state/store.ts'
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx'
 import { DimensionsToggle } from '../ui/DimensionsToggle.tsx'
 import { ViewPresets } from '../ui/ViewPresets.tsx'
+import { VisibilityToolbar } from '../ui/VisibilityControls.tsx'
 import { AircraftModel } from './AircraftModel.tsx'
 
 /**
@@ -126,6 +127,7 @@ function Scene() {
           {aircraftId && (
             <div className="view-controls">
               <ViewPresets />
+              <VisibilityToolbar />
               <DimensionsToggle />
             </div>
           )}
