@@ -69,7 +69,8 @@ One PR per item, as in Phase 1. Steps 1 to 5 are mostly frontend work on the
 data that already exists; steps 6 and 7 add data first.
 
 ### 0. Housekeeping
-- [ ] Tab icon: a small SVG favicon, so `/favicon.ico` stops returning 404
+- [x] Tab icon: a small SVG favicon, so `/favicon.ico` stops returning 404
+  _Done: `src/frontend/public/favicon.svg`, a generic twin-engine airliner from above (drawn for this project, not traced), white on the app's link blue so it shows on light and dark tabs. Linked from `index.html`; the build rewrites the link to `/freighter-viewer/favicon.svg`._
 - [x] GitHub Actions: move `checkout`, `setup-python`, `setup-node` and `pnpm/action-setup` to their current majors (Node 24), in all three workflows
   _Done: checkout v7, setup-python v7, setup-node v7, pnpm/action-setup v6. Release notes checked: no input we use was removed. The deploy now also requires the frontend run to come from a push, so a pull request from a branch named `main` cannot trigger it._
 
@@ -136,3 +137,4 @@ data that already exists; steps 6 and 7 add data first.
 
 - 2026-12-15: Tracker written after Phase 1 closed (gate passed; tracker archived). Problems P1–P3 found while planning: no usable source for zones, no glossary type, lights are ATA 33. Decisions D1–D3 open.
 - 2026-12-15: Step 0: GitHub Actions moved to current majors; deploy limited to pushes to main.
+- 2026-12-15: Step 0 done: tab icon added.
