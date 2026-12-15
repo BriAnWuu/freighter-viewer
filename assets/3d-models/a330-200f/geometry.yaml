@@ -58,11 +58,10 @@ dimensions:
     unit: m
     measures: >-
       Fuselage width at the constant section.
-    confidence: estimated
-    basis: >-
-      Taken equal to fuselage-height (a circular section). The AC gives 5.64 m for the
-      passenger versions (§2-5-0 p. 2, PDF p. 103) and draws the A330-200F section as a
-      circle (§2-6-3 p. 2, PDF p. 115), but does not dimension it.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-200f-web
+        locator: "Dimensions table, Fuselage width"
   fuselage-length:
     value: 57.51
     unit: m

@@ -109,7 +109,7 @@
       },
       "fuselage-width": {
         "value": 5.64,
-        "confidence": "estimated"
+        "confidence": "manufacturer"
       },
       "fwd-cargo-door-centre-from-nose": {
         "value": 9.53,
@@ -17922,5 +17922,5 @@
       ]
     }
   ],
-  "contentHash": "1e77c22413c23ead"
+  "contentHash": "3a7d4edfc7efab93"
 }

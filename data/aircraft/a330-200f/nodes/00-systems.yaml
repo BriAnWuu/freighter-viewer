@@ -41,6 +41,14 @@ nodes:
         citations:
           - source: airbus-a330-ac
             locator: "§2-2-0 p. 12 (PDF p. 71), FIGURE-2-2-0-991-003-A01 sheet 1"
+      - key: fuselage-width
+        label: Fuselage external width
+        value: 5.64
+        unit: m
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-200f-web
+            locator: "Dimensions table, Fuselage width"
       - key: pressurized-volume
         label: Pressurized fuselage volume
         value: 900

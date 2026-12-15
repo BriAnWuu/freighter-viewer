@@ -27,7 +27,7 @@ const spec = (
   notes: null,
 })
 
-/** A bundle with all five dimensions, one of them in millimetres. */
+/** A bundle with the five aircraft dimensions, one of them in millimetres. */
 function bundle(): AircraftBundle {
   const b = makeBundle()
   b.aircraft.specifications = [
@@ -76,6 +76,24 @@ describe('dimensionLines', () => {
   })
 })
 
+describe('fuselage width', () => {
+  it('comes from the fuselage node and is drawn above the body, with its label to the side', () => {
+    const b = bundle()
+    b.nodes.push(
+      makeNode('test-plane.fuselage', null, {
+        specifications: [spec('fuselage-width', 4)],
+      }),
+    )
+    const line = dimensionLines(readMeasures(buildLookups(b)), points).find(
+      (l) => l.id === 'fuselageWidth',
+    )!
+    expect(line.from.distanceTo(line.to)).toBe(4)
+    // Above the top of the body, two metres over the nose's height.
+    expect(line.from.y).toBeGreaterThan(7)
+    expect(Math.abs(line.label.x)).toBeGreaterThan(4)
+  })
+})
+
 describe('readMeasures', () => {
   const idsOf = (b: AircraftBundle) =>
     Object.keys(readMeasures(buildLookups(b)).specs)
@@ -108,7 +126,7 @@ describe('readMeasures', () => {
 const bundlePath = repoPath('data/dist/a330-200f.json')
 
 describe.skipIf(!existsSync(bundlePath))('A330-200F dimensions', () => {
-  it('draws all five, each as long as its specification', async () => {
+  it('draws all six, each as long as its specification', async () => {
     const data = JSON.parse(readFileSync(bundlePath, 'utf8')) as AircraftBundle
     const lookups = buildLookups(
       applyOptions(data, defaultSelection(data.aircraft)),
@@ -120,7 +138,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F dimensions', () => {
       readMeasures(lookups),
       visiblePoints(gltf.scene, (id) => lookups.node(id) !== undefined),
     )
-    expect(lines).toHaveLength(5)
+    expect(lines).toHaveLength(6)
     for (const line of lines) {
       expect(line.from.distanceTo(line.to)).toBeCloseTo(
         line.spec.value as number,

@@ -426,7 +426,7 @@ def test_layout_records_its_inputs(layout: dict) -> None:
     used = layout["inputs"]
     assert used["specifications"][f"{AIRCRAFT}#overall-length"] == 58.82
     assert used["dimensions"]["fuselage-height"]["confidence"] == "manufacturer"
-    assert used["dimensions"]["fuselage-width"]["confidence"] == "estimated"
+    assert used["dimensions"]["main-deck-cargo-door-hinge-below-crown"]["confidence"] == "estimated"
     assert "main-axle-radius" in used["proportions"]
 
 
@@ -482,8 +482,8 @@ def test_repository_geometry_is_valid(tmp_path: Path, inputs) -> None:
 
 
 @pytest.mark.parametrize(("edit", "expected"), [
-    (lambda r: r["dimensions"]["fuselage-width"].pop("basis"),
-     "dimension 'fuselage-width': 'estimated' needs a basis"),
+    (lambda r: r["dimensions"]["main-deck-cargo-door-hinge-below-crown"].pop("basis"),
+     "dimension 'main-deck-cargo-door-hinge-below-crown': 'estimated' needs a basis"),
     (lambda r: r["dimensions"]["fuselage-height"].pop("citations"),
      "dimension 'fuselage-height': 'manufacturer' needs at least one citation"),
     (lambda r: r["dimensions"]["fuselage-height"]["citations"][0].update(source="nope"),
