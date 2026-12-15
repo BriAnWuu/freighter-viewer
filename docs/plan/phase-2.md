@@ -1,0 +1,136 @@
+# Phase 2 tracker: Data depth
+
+> Working plan for Phase 2 (CLAUDE.md §7). Update the checkboxes, the log and
+> the pivots as work happens. Move to `archive/` when the gate passes.
+> Earlier phases: [archive/phase-0.md](archive/phase-0.md),
+> [archive/phase-1.md](archive/phase-1.md).
+
+**Gate:** any component can be found by search, with its source shown.
+
+**Scope** (CLAUDE.md §7):
+- visibility and isolate
+- client-side search, and filter by ATA chapter or zone
+- relationships
+- sources panel
+- glossary
+
+Carried over from Phase 1: antennas, probes and exterior lights; a tab icon;
+the GitHub Actions versions.
+
+## Status at plan start (2026-12-15)
+
+| Deliverable | Status |
+|---|---|
+| Research data | 49 nodes, all `draft`: 15 systems, 6 subsystems, 25 assemblies, 3 components. 49 specifications, 13 relationships (7 types), 5 sources. Every node has an ATA chapter; **no node has a zone**. 5 nodes have aliases. There is no glossary record type. |
+| Viewer | Live at https://brianwuu.github.io/freighter-viewer/. Hierarchy tree, info panel (with citations and confidence), preset views, dimensions overlay, engine option; selection and options in the URL. No search, filter, visibility controls, relationships, sources or glossary UI. |
+| 3D model | 28 mesh nodes (26 shown per engine option), 412 kB GLB. Every drawn part can be clicked from a preset view (`pick-coverage.test.ts`). |
+| CI and deploy | `research-data.yml`, `frontend.yml`; `deploy.yml` publishes after `frontend.yml` passes on `main`. Four actions still target Node 20 (forced onto Node 24 by GitHub, with a warning). |
+
+## Problems found while planning
+
+- **P1. Zones have no usable source.** The Airbus AC has no zone diagram
+  (the word appears 3 times, never as a zone number). Manufacturer zone
+  numbers come from the AMM, which the project must not use (CLAUDE.md
+  §4.1). The schema describes `zone` as a "manufacturer zone number". See D1.
+- **P2. No glossary in the data model.** `docs/research/pipeline.md` lists
+  glossary records as Phase 2 work, but the schema has no type for them.
+  See D2.
+- **P3. Exterior lights are ATA 33**, which CLAUDE.md §3.3 does not list.
+  See D3.
+
+## Decisions needed before or during the work
+
+- [ ] **D1. What "filter by zone" means.** Options:
+  - **(a) Coarse areas from the generic iSpec 2200 major zones**: 100 lower
+    fuselage, 200 upper fuselage, 300 empennage, 400 powerplant, 500 and 600
+    left and right wing, 700 landing gear, 800 doors. Widely published and
+    not aircraft-specific, so `general-engineering` confidence. Needs the
+    schema's `zone` description changed, or a separate `area` field.
+  - **(b) Defer zones;** filter by ATA chapter only, and record why.
+  - *Recommendation:* (a) with a separate `area` field, so `zone` stays free
+    for real manufacturer numbers if a usable source ever turns up. Decide
+    before step 3.
+- [ ] **D2. Where glossary terms live.** Options:
+  - **(a) One shared file, `data/references/glossary.yaml`**, like
+    `sources.yaml`. Each term has an ID, a definition in our own words,
+    optional aliases, citations and confidence, and optionally the ATA
+    chapter. Copied into each bundle, or emitted as its own JSON file.
+  - **(b) Per aircraft**, under `data/aircraft/<id>/`.
+  - *Recommendation:* (a). Terms such as "bogie", "slat" or "ULD" don't
+    depend on the aircraft. Record it in an ADR (0006), with the schema bump.
+    Decide before step 6.
+- [ ] **D3. Exterior lights and ATA 33.** Add ATA 33 (lights) to CLAUDE.md
+  §3.3 and a `lights` system, or leave the lights out. *Recommendation:* add
+  it; the AC documents the lights (§2-10-0). Decide before step 7.
+
+## Plan
+
+One PR per item, as in Phase 1. Steps 1 to 5 are mostly frontend work on the
+data that already exists; steps 6 and 7 add data first.
+
+### 0. Housekeeping
+- [ ] Tab icon: a small SVG favicon, so `/favicon.ico` stops returning 404
+- [ ] GitHub Actions: move `checkout`, `setup-python`, `setup-node` and `pnpm/action-setup` to their current majors (Node 24), in all three workflows
+
+### 1. Visibility and isolate
+- [ ] Store: a set of hidden node IDs, and an optional isolated node. Hiding a node hides its descendants; isolating shows only that node, its descendants and nothing else.
+- [ ] Controls: hide and show on each tree row; "Isolate" and "Show all" in the info panel and the view toolbar
+- [ ] Picking, highlight and the preset views follow what is drawn (they already skip hidden objects and fit to the visible model); tests for both
+- [ ] Isolate goes in the URL (`?isolate=<id>`) so it can be shared; hidden parts do not
+
+### 2. Search
+- [ ] Client-side search over name, aliases, ID and description, in a box above the tree. A plain normalised substring and token match first; a fuzzy library only if that proves too weak (see pivots).
+- [ ] Results list with each node's kind, ATA chapter and parent. Choosing one selects it: tree, highlight, info panel with its sources.
+- [ ] Keyboard: focus with `/`, arrows through the results, Enter selects, Escape clears
+- [ ] Test that every node can be found by its name and that its info panel shows a citation (the gate, as a test)
+
+### 3. Filter by ATA chapter (and area, per D1)
+- [ ] Filter chips or a select for ATA chapter, from the chapters in the bundle; applies to the tree and the search results
+- [ ] Meshes outside the filter are dimmed, not hidden, so the aircraft keeps its shape
+- [ ] If D1 is (a): the `area` field in the schema, values on every node with a mesh, and the same filter for it
+
+### 4. Relationships
+- [ ] "Related" section in the info panel: each relationship's type and the other node, in both directions, with its citation
+- [ ] Clicking a related node selects it; hovering highlights its mesh
+- [ ] Review the 13 relationships for gaps the viewer makes obvious, and add sourced ones where the data supports them
+
+### 5. Sources panel
+- [ ] A panel listing the bundle's sources: title, publisher, tier, revision, link, and the nodes and specifications that cite each one
+- [ ] From an info panel citation, open the source in the panel
+- [ ] The confidence levels explained in one place (CLAUDE.md §4.3)
+
+### 6. Glossary (after D2)
+- [ ] ADR 0006, schema bump, and the pipeline: validation, build, tests
+- [ ] A first set of terms, from the words the descriptions already use (for example bogie, slat, spoiler, nacelle, pylon, ULD, CG, MRW), each with a source and confidence
+- [ ] Glossary panel with search; terms in descriptions link to it
+
+### 7. Antennas, probes and exterior lights (after D3)
+- [ ] Nodes from AC §2-11-0 (antennas and probes, PDF pp. 192–198) and §2-10-0 (exterior lighting, from PDF p. 165), with positions as specifications
+- [ ] Small meshes in `geometry.yaml` and the layout; `model:check` and `pick-coverage.test.ts` updated. Parts under about 30 cm may need larger invisible hit meshes (Phase 1 pivot).
+- [ ] Visibility (step 1) and search (step 2) make them usable despite their size
+
+### 8. Docs and exit
+- [ ] `docs/architecture.md`, `docs/data-model.md` and the frontend README updated
+- [ ] Gate: every node can be found by search, with its source shown. Checked by the test in step 2 and by hand on the live site.
+- [ ] Archive this tracker
+
+## Out of scope (Phase 3 and later)
+- Exterior and interior views, exploded view, clipping planes, cargo door animation, system highlighting (Phase 3)
+- Cargo compartment geometry (Phase 3)
+- Guided tours (Phase 4)
+- Second aircraft, comparison view, LOD and lazy loading (Phase 5)
+
+## Pivots: if things don't go as planned
+
+| Risk | Signal | Fallback |
+|---|---|---|
+| Plain substring search misses obvious matches | Searching a common term or a typo finds nothing useful | Add a small fuzzy library (for example MiniSearch or Fuse.js) behind the same search function |
+| Tree with visibility toggles, filters and search gets crowded | Hard to use at tablet width | Move filters into a collapsible bar; keep visibility on hover only |
+| Tiny parts (antennas, probes, lights) are hard to click | `pick-coverage.test.ts` fails, or clicks select the fuselage | Invisible, slightly larger hit meshes under the same ID-named object |
+| Glossary definitions drift into copying sources | Definitions read like a quoted manual | Write definitions in our own words from several sources; cite, don't quote |
+| A useful relationship has no public source | Only proprietary manuals describe it | Leave it out, or record it as `general-engineering` with the basis stated; never imply an aircraft-specific source |
+| Schema changes break the frontend | `gen:schema:check` or `schema.test.ts` fails | Additive, minor-version changes only; the loader already rejects a different major version |
+
+## Log
+
+- 2026-12-15: Tracker written after Phase 1 closed (gate passed; tracker archived). Problems P1–P3 found while planning: no usable source for zones, no glossary type, lights are ATA 33. Decisions D1–D3 open.
