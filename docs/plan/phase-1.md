@@ -152,8 +152,8 @@ Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB),
 - Row F2 (2.37 m) of the ground-clearance table is not used: it is drawn under the upswept tail, where the keel is higher than that.
 
 ### 8. Docs and exit
-- [ ] `src/frontend/README.md`: dev loop and scripts
-- [ ] Update `docs/architecture.md` if the implementation departs from the design
+- [x] `src/frontend/README.md`: dev loop and scripts *Done 2026-12-14: added the data and model loops, links to try by hand, and which tests need the research build; the scripts table was already there.*
+- [x] Update `docs/architecture.md` if the implementation departs from the design *Done 2026-12-14. One departure: the viewer does not read `modelObjects` (no node uses it). Also recorded: picking skips hidden objects, the URL mirrors the selection, and the preset views and dimension lines are computed from the model and data.*
 - [ ] Clicking any mesh shows sourced data. Checked by hand, plus one Playwright smoke test if it is cheap.
 - [ ] CI's mesh ↔ data check passes, and fails on a deliberate mismatch
 - [ ] Site deployed
@@ -218,3 +218,4 @@ Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB),
 - 2026-12-14: Step 7.7a: `fuselage-width` (5.64 m) is a specification of the fuselage, cited to Airbus's A330-200F web page, and the dimensions overlay draws it above the body, with the label to the side. The model's shape is unchanged. Planned 7.7b, crew doors and windows, before the final check.
 - 2026-12-14: Step 7.7b: four new nodes with meshes: crew doors 1L and 1R, the cockpit windows and the cabin windows (28 mesh nodes now). The crew doors' position, sill height and clear opening are sourced from the AC. The window outlines are measured from its views, and labelled as estimates in `geometry.yaml`; the AC draws five cabin windows per side (three in its side views, the last two only in the perspective view on PDF p. 143) but does not name or dimension them; the last two are placed to about 1 m. The crew doors open out and forward, so their origin is the front edge; the real hinge arm is not modelled. The GLB is 398 kB.
 - 2026-12-14: Step 7.8, final check. The GLB is 412 kB. A new test confirms that every drawn part can be clicked from at least one preset view, with either engine. The side, front and top views match the AC's general dimensions drawings by eye. Antennas, probes and exterior lights are deferred to Phase 2, with their AC pages noted under Out of scope.
+- 2026-12-14: Step 8 docs. The frontend README gains the dev loop and links to try by hand; `docs/architecture.md` now describes the viewer as built; the root README points to the viewer. Still open in step 8: the click check by hand, the deliberate CI mismatch, and the deploy (step 5).

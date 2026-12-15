@@ -34,6 +34,18 @@ aircraft-research validate && aircraft-research build
 
 See [docs/research/pipeline.md](docs/research/pipeline.md).
 
+## Viewer
+
+The 3D viewer is in `src/frontend/`. It needs Node 24 and pnpm, and reads the
+compiled research data above:
+
+```sh
+cd src/frontend && pnpm install && pnpm dev
+```
+
+See [src/frontend/README.md](src/frontend/README.md) for the scripts, the dev
+loop and links to try by hand.
+
 ## Roadmap
 
 | Phase | Scope |
