@@ -198,15 +198,18 @@ nodes:
     geometry: mesh
     status: draft
     description: >-
-      Three small oval windows on each side of the fuselage: one just behind the
-      crew door and two further back along the main deck. The document draws them
-      without naming them. The freighter does not have the rows of windows of the
-      passenger versions.
+      Five small oval windows on each side of the fuselage: one just behind the
+      crew door, two between the main deck cargo door and the wing, and two just
+      behind the wing. The document draws them without naming them; its side
+      views show only the first three, and a perspective view the other two. The
+      freighter does not have the rows of windows of the passenger versions.
     function: Let daylight in and give a view of the outside.
     confidence: manufacturer
     citations:
       - source: airbus-a330-ac
         locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01 sheet 1"
+      - source: airbus-a330-ac
+        locator: "§2-8-0 p. 4 (PDF p. 143), FIGURE-2-8-0-991-001-B01 sheet 1"
 
   # --- Doors (ATA 52) -------------------------------------------------------
   - id: a330-200f.crew-door-left

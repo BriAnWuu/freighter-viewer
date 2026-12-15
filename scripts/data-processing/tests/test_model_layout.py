@@ -440,7 +440,7 @@ def test_crew_doors_match_the_data_on_both_sides(inputs, layout: dict) -> None:
 
 def test_windows_are_paired_and_clear_of_the_doors(layout: dict) -> None:
     objects = {o["id"]: o for o in layout["objects"]}
-    for node, pairs in (("cockpit-windows", 3), ("cabin-windows", 3)):
+    for node, pairs in (("cockpit-windows", 3), ("cabin-windows", 5)):
         assert objects[f"{AIRCRAFT}.{node}"]["parent"] == f"{AIRCRAFT}.fuselage"
         names = [p["name"] for p in objects[f"{AIRCRAFT}.{node}"]["parts"]]
         assert len(names) == 2 * pairs
@@ -452,6 +452,14 @@ def test_windows_are_paired_and_clear_of_the_doors(layout: dict) -> None:
             for door in ("crew-door-left", "main-deck-cargo-door"):
                 d_lo, d_hi = _bounds(layout, f"{AIRCRAFT}.{door}")
                 assert hi[2] < d_lo[2] or lo[2] > d_hi[2]
+
+
+def test_aft_cabin_windows_are_between_the_wing_and_the_tail(layout: dict) -> None:
+    _, tail_front = _bounds(layout, f"{AIRCRAFT}.horizontal-stabilizer", "left")
+    for i in (4, 5):
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.cabin-windows", f"window-{i}-left")
+        # The wing root's trailing edge meets the fuselage about 30.2 m from the nose.
+        assert tail_front[2] < lo[2] and hi[2] < -30.2
 
 
 def test_windshield_panes_meet_near_the_centreline(layout: dict) -> None:

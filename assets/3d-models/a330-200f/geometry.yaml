@@ -876,14 +876,19 @@ profiles:
       - [3.38, 1.87, 2.21]
   cabin-window-positions:
     basis: >-
-      Window centres on the left side, from AC §2-7-0 p. 6 (PDF p. 121) and p. 15 (PDF
-      p. 130), scaled by the main deck door's 9.92 m, to about 0.1 m. The right side is
-      drawn with the same three.
+      Window centres on the left side. The first three are from the side views, AC §2-7-0
+      p. 6 (PDF p. 121) and p. 15 (PDF p. 130), scaled by the main deck door's 9.92 m, to
+      about 0.1 m. Those views stop short of the last two, which only the perspective
+      view of §2-8-0 p. 4 (PDF p. 143) shows; they are placed by scaling that view
+      against the first three, to about 1 m. The figure notes "LH shown, RH symmetrical",
+      so the right side is given the same five.
     columns: [from-nose, centre-below-crown]
     rows:
       - [7.25, 1.93]
       - [14.85, 1.93]
       - [18.85, 1.93]
+      - [32.1, 1.93]
+      - [34.1, 1.93]
 
 # Shape choices for the placeholder model: visual proportions, not
 # measurements of the aircraft, and treated as `estimated`. Lengths in metres;
