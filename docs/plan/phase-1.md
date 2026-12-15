@@ -105,7 +105,7 @@ first viewer PR.
 
 ### 5. Deploy (decide D3 first)
 - [x] `deploy.yml` on pushes to `main`: build the data, build the app, then `upload-pages-artifact` and `deploy-pages`. Vite `base: '/freighter-viewer/'`. *Done 2026-12-15. It runs once `frontend.yml` has passed on `main` (or by hand), at the commit that passed. The base applies to the build and `pnpm preview`; the dev server and tests stay at `/`. Checked with `pnpm preview`: a deep link with `?node=…&engine=trent-700` loads the data and the GLB under `/freighter-viewer/`.*
-- [ ] Check the live site: deep link with `?node=…&engine=trent-700`, and the GLB loads
+- [x] Check the live site: deep link with `?node=…&engine=trent-700`, and the GLB loads *Done 2026-12-15 at https://brianwuu.github.io/freighter-viewer/ (first deploy from PR #37). The deep link selected the left Trent 700 with its data; the GLB loaded (181 kB compressed in transit); clicks on the fuselage, the left engine and the nose gear each showed sourced data. No failed requests apart from `/favicon.ico` (the app has no favicon yet).*
 
 ### 6. Mesh ↔ data check (ADR 0005)
 - [x] Script that reads the GLB and the bundle. It fails when:
@@ -156,7 +156,7 @@ Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB),
 - [x] Update `docs/architecture.md` if the implementation departs from the design *Done 2026-12-14. One departure: the viewer does not read `modelObjects` (no node uses it). Also recorded: picking skips hidden objects, the URL mirrors the selection, and the preset views and dimension lines are computed from the model and data.*
 - [x] Clicking any mesh shows sourced data. Checked by hand, plus one Playwright smoke test if it is cheap. *Done 2026-12-14. A scripted sweep of clicks over the six preset views in headless Chrome reached all 28 mesh nodes (the Trent 700 pair with `?engine=trent-700`). Each showed its name, a confidence level and at least one citation, and every specification shown was cited (estimated values show their basis). No Playwright test: it would add a browser download to CI and WebGL through SwiftShader, while `pick-coverage.test.ts` and `model:check` already cover picking and the mesh ↔ data match. Revisit if the UI grows (Phase 2).*
 - [x] CI's mesh ↔ data check passes, and fails on a deliberate mismatch *Done 2026-12-14, locally, with the commands CI runs (`validate --strict`, `build`, `pnpm model:check`). Renaming `crew-door-right` in the data failed with its two meshes without data and the renamed node without a mesh; setting the nose-gear fairing to `geometry: none` failed with an object named after a `none` node. Data validation passed both times, so `model:check` is the check that catches them. The data was restored; nothing broken was committed.*
-- [ ] Site deployed
+- [x] Site deployed *Done 2026-12-15: https://brianwuu.github.io/freighter-viewer/*
 
 ## Out of scope (Phase 2 and later)
 - Visibility and isolate
@@ -221,3 +221,4 @@ Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB),
 - 2026-12-14: Step 8 docs. The frontend README gains the dev loop and links to try by hand; `docs/architecture.md` now describes the viewer as built; the root README points to the viewer. Still open in step 8: the click check by hand, the deliberate CI mismatch, and the deploy (step 5).
 - 2026-12-14: Step 8 checks. A click sweep of the running app reached all 28 mesh nodes, each with sourced data; `model:check` failed on two deliberate mismatches and passed once they were undone. Playwright was not added. Only the deploy (step 5) is left in Phase 1.
 - 2026-12-15: D3 decided (public repository) after a history check. Step 5: `deploy.yml` publishes to GitHub Pages after `frontend.yml` passes on `main`; Vite's base is `/freighter-viewer/` for the build and preview. The live check waits for the owner to make the repository public and set the Pages source.
+- 2026-12-15: First deploy (PR #37), checked live. Every Phase 1 item is done and the gate passes; the tracker can move to `archive/`.
