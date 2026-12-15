@@ -4,8 +4,8 @@ How the parts of Freighter Viewer fit together. The decisions behind this design
 are recorded in [docs/decisions/](decisions/). The product context is in
 [CLAUDE.md](../CLAUDE.md).
 
-> Status, 2026-12-08: the research layer is built and running in CI. The
-> visualization layer is designed here but not yet scaffolded (Phase 1).
+> Status, 2026-12-14: the research layer and the Phase 1 viewer are built and
+> checked in CI. The deploy is the one Phase 1 part still to come.
 
 ## Layers
 
@@ -39,7 +39,7 @@ are recorded in [docs/decisions/](decisions/). The product context is in
 the IDs, never on the other layer's internals. A mesh can be remodelled without
 touching the data, and the data can grow without re-exporting the mesh.
 
-## Runtime flow (Phase 1 target)
+## Runtime flow
 
 1. **Load the data:** fetch `data/index.json`, pick the aircraft from
    `?aircraft=` or take the first one, fetch its bundle, and validate it with
@@ -50,17 +50,27 @@ touching the data, and the data can grow without re-exporting the mesh.
    and relationships by `when` (see [data-model.md](data-model.md#options)).
 3. **Build lookups:** nodes by ID, children by `parentId`, relationships by
    endpoint, and sources by ID.
-4. **Load the GLB:** walk the scene graph. Each object named after a node ID,
-   or listed in that node's `modelObjects`, is linked to that node. The name
-   is read from `userData.name`, because Three.js strips the `.` from
-   `object.name` (ADR 0005). Objects of nodes hidden by the current options
-   are hidden too.
+4. **Load the GLB:** walk the scene graph. Each object named after a node ID
+   is linked to that node. The name is read from `userData.name`, because
+   Three.js strips the `.` from `object.name` (ADR 0005). Objects of nodes
+   hidden by the current options are hidden too. The viewer does not read
+   `modelObjects`: ADR 0005 keeps it in the schema for a rare case, no node
+   uses it yet, and the viewer must learn to read it before one does.
 5. **Interact:** clicking or hovering a mesh resolves it to the nearest
    ancestor named with a node ID (ADR 0005), and
    that ID becomes the selection in the store. The tree, info panel and
    highlight all read the selection from the store. Selecting a node in the
    tree selects its mesh, or the meshes of its descendants for a system or
-   assembly.
+   assembly. Picking skips hidden objects, such as the engine option not
+   shown, which sits where the shown one is. The selection and any
+   non-default options are mirrored into the query string, so a view can be
+   shared as a link.
+6. **Views:** the preset cameras are fitted to the visible model, or to one
+   system's meshes, rather than stored as fixed positions, so they work for
+   any aircraft in the ADR 0005 frame. The dimensions overlay draws its lines
+   from the bundle's specifications (length, span, height, track, wheelbase,
+   fuselage width). The mesh only decides where the lines go, so they stay
+   correct on a coarse model.
 
 ## Repository and build
 
@@ -97,7 +107,7 @@ option without a mesh is allowed (ADR 0002).
 | pnpm | pinned in `package.json` | Activated through Corepack |
 | Blender | 4.3 or later | Builds the placeholder GLB headless (`pnpm model`); not needed in CI |
 
-Typical loop once the frontend exists:
+Typical loop (more in the [frontend README](../src/frontend/README.md#dev-loop)):
 
 ```sh
 cd scripts/data-processing && aircraft-research validate --strict && aircraft-research build

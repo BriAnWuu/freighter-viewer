@@ -40,19 +40,67 @@ cd ../../scripts/data-processing && aircraft-research build
 | `pnpm typecheck`                | `tsc -b` over the app, the config and `scripts/`                                                                                                       |
 | `pnpm test` / `pnpm test:watch` | Vitest, with Testing Library and jsdom                                                                                                                 |
 
+## Dev loop
+
+**Data change** (YAML under `data/`):
+
+```sh
+cd ../../scripts/data-processing && aircraft-research validate --strict && aircraft-research build
+cd ../../src/frontend && pnpm dev       # or restart it: `pnpm assets` re-copies the bundle
+```
+
+**Model change** (`assets/3d-models/<aircraft-id>/geometry.yaml`, or the
+layout and build scripts):
+
+```sh
+pnpm model          # layout.json, then Blender, then gltf-transform
+pnpm model:check    # every mesh has a node, and every mesh node has a mesh
+pnpm assets         # copy the new GLB into public/, then reload the page
+```
+
+`pnpm model` looks for Blender in `/Applications` on macOS, then on `PATH`;
+set `BLENDER` to use another one. Commit `layout.json` and the `.glb` with the
+change.
+
+**Before a commit:** `pnpm lint`, `pnpm typecheck`, `pnpm test` and
+`pnpm build`, which are what CI runs below.
+
+## Trying it by hand
+
+With `pnpm dev` running, open the URL Vite prints (normally
+`http://localhost:5173/`). The query string holds the state, so these links
+can be pasted directly:
+
+| URL                                  | Shows                                                        |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `/?node=a330-200f.nose-gear-fairing` | A selected part: highlighted, in the tree and the info panel |
+| `/?node=a330-200f.landing-gear`      | A system: all of its parts highlighted                       |
+| `/?engine=trent-700`                 | The non-default engine option                                |
+| `/?aircraft=a330-200f`               | A given aircraft (the first in `index.json` by default)      |
+
+`aircraft` and `node` are reserved; any other parameter is an option group.
+Unknown groups and choices are ignored. The toolbar under the model has the
+preset views (3/4, front, side, top, bottom, landing gear) and the dimensions
+overlay.
+
 CI runs `gen:schema:check`, `lint`, `typecheck`, `test`, `model:check` and `build` in
 `.github/workflows/frontend.yml`.
 
 ## Layout
 
-| Folder       | Holds                                                                |
-| ------------ | -------------------------------------------------------------------- |
-| `src/scene/` | The R3F canvas, camera, selection and highlighting                   |
-| `src/data/`  | Loading, Zod validation, option filtering, lookups                   |
-| `src/ui/`    | Info panel, tree, options control and other React UI                 |
-| `src/state/` | The shared Zustand store                                             |
-| `src/model/` | GLB helpers: resolving a hit object to its node ID (ADR 0005)        |
-| `scripts/`   | Build helpers run with Node (TypeScript, run without a compile step) |
+| Folder       | Holds                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| `src/scene/` | The R3F canvas, the model, camera presets and the dimensions overlay                                  |
+| `src/data/`  | Loading, Zod validation, option filtering, lookups                                                    |
+| `src/ui/`    | Info panel, tree, options control and other React UI                                                  |
+| `src/state/` | The shared Zustand store                                                                              |
+| `src/model/` | Scene logic without React: node IDs, picking, highlight, visibility, preset views and dimension lines |
+| `scripts/`   | Build helpers run with Node (TypeScript, run without a compile step)                                  |
+
+Tests that load the A330-200F GLB or bundle (`src/model/`, some of
+`src/data/`) skip themselves when `data/dist/` has not been built, so run the
+research build first. `pick-coverage.test.ts` checks that every drawn part
+can be clicked from at least one preset view.
 
 jsdom has no WebGL, so component tests replace the 3D scene with a stub (see
 `src/App.test.tsx`).
