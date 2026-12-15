@@ -79,7 +79,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F model visibility', () => {
       expect(shown).not.toContain(`a330-200f.engine-${side}-${other}`)
     }
     expect(shown).toContain('a330-200f.fuselage')
-    expect(shown).toHaveLength(22) // 24 mesh nodes less the other engine pair
+    expect(shown).toHaveLength(26) // 28 mesh nodes less the other engine pair
   })
 
   it('frames the shown model: about 60 m long and wide', () => {
