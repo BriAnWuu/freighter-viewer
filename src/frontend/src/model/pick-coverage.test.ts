@@ -19,6 +19,12 @@ const glbPath = repoPath('assets/3d-models/a330-200f/a330-200f.glb')
 const bundlePath = repoPath('data/dist/a330-200f.json')
 /** Points tried per part, spread over its vertices. */
 const SAMPLES = 150
+/**
+ * Raycasting has no acceleration structure here. Trying every preset took
+ * about 2 s per engine on a laptop and over the default 5 s on a CI runner, so
+ * each part stops at its first clickable preset, and the limit is raised.
+ */
+const TIMEOUT_MS = 30_000
 
 describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
   let gltf: GLTF
@@ -31,7 +37,10 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
     isNodeId = (id) => ids.has(id)
   })
 
-  /** For each drawn part, the presets from which some of its points can be clicked. */
+  /**
+   * For each drawn part, the first preset (in toolbar order) from which one
+   * of its points can be clicked; empty if none.
+   */
   function coverage(engine: string): Map<string, Set<string>> {
     const options = { ...defaultSelection(bundle.aircraft), engine }
     const lookups = buildLookups(applyOptions(bundle, options))
@@ -61,6 +70,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
       const step = Math.max(1, Math.floor(all.length / SAMPLES))
       const found = new Set<string>()
       for (const preset of VIEW_PRESETS) {
+        if (found.size > 0) break
         const toward = new Vector3(...preset.direction).normalize()
         for (let i = 0; i < all.length && !found.has(preset.id); i += step) {
           // Aim a hair inside the point, so a ray grazing an edge still counts.
@@ -86,5 +96,6 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
       const hidden = [...result].filter(([, presets]) => presets.size === 0)
       expect(hidden.map(([id]) => id)).toEqual([])
     },
+    TIMEOUT_MS,
   )
 })
