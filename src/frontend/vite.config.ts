@@ -3,7 +3,11 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => ({
+  // The site is a GitHub Pages project page, served under the repository's
+  // name (ADR 0003); `pnpm preview` serves the build the same way. The dev
+  // server and the tests stay at the root.
+  base: command === 'build' || isPreview ? '/freighter-viewer/' : '/',
   plugins: [react()],
   build: {
     // three.js, React Three Fiber and drei alone minify to about 1.1 MB
@@ -16,4 +20,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
   },
-})
+}))

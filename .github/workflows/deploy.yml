@@ -1,0 +1,71 @@
+name: deploy
+
+# Publishes the viewer to GitHub Pages (ADR 0003) once the frontend workflow
+# has passed on main, so a commit that fails its checks is never deployed.
+# Can also be run by hand from the Actions tab.
+on:
+  workflow_run:
+    workflows: [frontend]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer one waits rather than cancelling a live one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit the frontend workflow checked, not whatever main is now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/data-processing/pyproject.toml
+      - name: Build research data
+        working-directory: scripts/data-processing
+        run: |
+          pip install -e .
+          aircraft-research build
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: src/frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: src/frontend/pnpm-lock.yaml
+      - name: Install
+        working-directory: src/frontend
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        working-directory: src/frontend
+        run: pnpm build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: src/frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

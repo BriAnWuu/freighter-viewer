@@ -5,7 +5,7 @@ are recorded in [docs/decisions/](decisions/). The product context is in
 [CLAUDE.md](../CLAUDE.md).
 
 > Status, 2026-12-14: the research layer and the Phase 1 viewer are built and
-> checked in CI. The deploy is the one Phase 1 part still to come.
+> checked in CI, and `main` is deployed to GitHub Pages.
 
 ## Layers
 
@@ -95,8 +95,12 @@ node-ID ancestor, a node with `geometry: mesh` has no mesh under the default
 options, or an object is named after a `geometry: none` node. A non-default
 option without a mesh is allowed (ADR 0002).
 
-**Planned for Phase 1:**
-- a deploy to GitHub Pages on `main` (ADR 0003)
+**Deploy** (`deploy.yml`, ADR 0003): when `frontend.yml` passes on `main`,
+it builds the research data and the app at that commit and publishes
+`src/frontend/dist/` to GitHub Pages, at
+`https://brianwuu.github.io/freighter-viewer/`. Vite's `base` is
+`/freighter-viewer/` for the build and `pnpm preview`; the dev server and the
+tests stay at `/`. It can also be run by hand from the Actions tab.
 
 ## Development environment
 
