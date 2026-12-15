@@ -70,7 +70,8 @@ data that already exists; steps 6 and 7 add data first.
 
 ### 0. Housekeeping
 - [ ] Tab icon: a small SVG favicon, so `/favicon.ico` stops returning 404
-- [ ] GitHub Actions: move `checkout`, `setup-python`, `setup-node` and `pnpm/action-setup` to their current majors (Node 24), in all three workflows
+- [x] GitHub Actions: move `checkout`, `setup-python`, `setup-node` and `pnpm/action-setup` to their current majors (Node 24), in all three workflows
+  _Done: checkout v7, setup-python v7, setup-node v7, pnpm/action-setup v6. Release notes checked: no input we use was removed. The deploy now also requires the frontend run to come from a push, so a pull request from a branch named `main` cannot trigger it._
 
 ### 1. Visibility and isolate
 - [ ] Store: a set of hidden node IDs, and an optional isolated node. Hiding a node hides its descendants; isolating shows only that node, its descendants and nothing else.
@@ -134,3 +135,4 @@ data that already exists; steps 6 and 7 add data first.
 ## Log
 
 - 2026-12-15: Tracker written after Phase 1 closed (gate passed; tracker archived). Problems P1–P3 found while planning: no usable source for zones, no glossary type, lights are ATA 33. Decisions D1–D3 open.
+- 2026-12-15: Step 0: GitHub Actions moved to current majors; deploy limited to pushes to main.
