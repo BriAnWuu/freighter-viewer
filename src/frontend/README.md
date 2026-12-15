@@ -84,7 +84,10 @@ preset views (3/4, front, side, top, bottom, landing gear) and the dimensions
 overlay.
 
 CI runs `gen:schema:check`, `lint`, `typecheck`, `test`, `model:check` and `build` in
-`.github/workflows/frontend.yml`.
+`.github/workflows/frontend.yml`. When that passes on `main`,
+`.github/workflows/deploy.yml` publishes the build to GitHub Pages. The
+build and `pnpm preview` are served under `/freighter-viewer/`, as on Pages;
+the dev server stays at `/`.
 
 ## Layout
 

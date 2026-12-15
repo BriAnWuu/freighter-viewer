@@ -58,7 +58,7 @@ All five are recorded in ADR 0005.
 
 - [x] **D1. How the low-poly model is built.** *Decided 2026-12-09:* a Blender Python script (`assets/3d-models/build_a330_200f.py`), run headless (`Blender --background --python …`). It reads `geometry.yaml` and the compiled bundle, places simple low-poly shapes following ADR 0005, and exports the GLB. It is reproducible and reviewable in git, and the result can be refined by hand in Blender later. Not chosen: modelling by hand from the start.
 - [x] **D2. Which nodes must have a mesh.** Resolved by P3: the `geometry` field.
-- [ ] **D3. Repository visibility for GitHub Pages.** *Owner action, deferred to step 5 (2026-12-09).* The repo must be public, or you need a paid GitHub plan, and the Pages source must be set to "GitHub Actions". Until then, work is local only: `pnpm dev` with the data and GLB copied into `public/`.
+- [x] **D3. Repository visibility for GitHub Pages.** *Decided 2026-12-15: make the repository public. A read-only check of all 88 commits found no cached documents, drawings, secrets or local paths in any file. Owner actions: make the repository public, then set the Pages source to "GitHub Actions".*
 
 ## Plan
 
@@ -104,7 +104,7 @@ first viewer PR.
 - [x] Dimensions overlay: length, span, height, wheelbase and track, drawn from the aircraft specifications in the ADR 0005 frame *Done 2026-12-14: `src/model/dimensions.ts` and `src/scene/DimensionsOverlay.tsx`, with a Dimensions button beside the views.*
 
 ### 5. Deploy (decide D3 first)
-- [ ] `deploy.yml` on pushes to `main`: build the data, build the app, then `upload-pages-artifact` and `deploy-pages`. Vite `base: '/freighter-viewer/'`.
+- [x] `deploy.yml` on pushes to `main`: build the data, build the app, then `upload-pages-artifact` and `deploy-pages`. Vite `base: '/freighter-viewer/'`. *Done 2026-12-15. It runs once `frontend.yml` has passed on `main` (or by hand), at the commit that passed. The base applies to the build and `pnpm preview`; the dev server and tests stay at `/`. Checked with `pnpm preview`: a deep link with `?node=…&engine=trent-700` loads the data and the GLB under `/freighter-viewer/`.*
 - [ ] Check the live site: deep link with `?node=…&engine=trent-700`, and the GLB loads
 
 ### 6. Mesh ↔ data check (ADR 0005)
@@ -220,3 +220,4 @@ Same pipeline as step 3 (`geometry.yaml` → `layout.json` → Blender → GLB),
 - 2026-12-14: Step 7.8, final check. The GLB is 412 kB. A new test confirms that every drawn part can be clicked from at least one preset view, with either engine. The side, front and top views match the AC's general dimensions drawings by eye. Antennas, probes and exterior lights are deferred to Phase 2, with their AC pages noted under Out of scope.
 - 2026-12-14: Step 8 docs. The frontend README gains the dev loop and links to try by hand; `docs/architecture.md` now describes the viewer as built; the root README points to the viewer. Still open in step 8: the click check by hand, the deliberate CI mismatch, and the deploy (step 5).
 - 2026-12-14: Step 8 checks. A click sweep of the running app reached all 28 mesh nodes, each with sourced data; `model:check` failed on two deliberate mismatches and passed once they were undone. Playwright was not added. Only the deploy (step 5) is left in Phase 1.
+- 2026-12-15: D3 decided (public repository) after a history check. Step 5: `deploy.yml` publishes to GitHub Pages after `frontend.yml` passes on `main`; Vite's base is `/freighter-viewer/` for the build and preview. The live check waits for the owner to make the repository public and set the Pages source.

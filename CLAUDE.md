@@ -236,7 +236,7 @@ Goal: a technically impressive, maintainable, realistic interactive 3D aircraft 
 freighter-viewer/
 ├── CLAUDE.md              # project context (this file)
 ├── README.md
-├── .github/workflows/     # CI: research-data.yml (tests, validate, schema and model-layout checks, build), frontend.yml
+├── .github/workflows/     # CI: research-data.yml (tests, validate, schema and model-layout checks, build), frontend.yml, deploy.yml (GitHub Pages, after frontend passes on main)
 ├── docs/
 │   ├── architecture.md
 │   ├── data-model.md

@@ -59,7 +59,9 @@ time are locked by `pnpm-lock.yaml`.
 
 ### Hosting: GitHub Pages, deployed by GitHub Actions
 
-- A `deploy` workflow runs on pushes to `main`. It:
+- A `deploy` workflow runs on pushes to `main`. (As built, 2026-12-15: it
+  runs when the `frontend` workflow has passed on `main`, or by hand, so a
+  commit that fails its checks is never deployed.) It:
   1. builds the research data with Python
   2. builds the app with pnpm
   3. uploads `src/frontend/dist/` with `actions/upload-pages-artifact`
