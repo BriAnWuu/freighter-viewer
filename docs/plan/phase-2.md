@@ -89,7 +89,8 @@ data that already exists; steps 6 and 7 add data first.
   _Done: `data/search.ts`. Case, accents and punctuation are folded; every word of the query must appear (as part of a word, in any field); ranked name, then alias, then ID, then description, with exact and leading matches first. The aircraft prefix of IDs is not searched. While a query is typed, the tree shows only the matches and the branches leading to them, with matched words marked, a note when the match is not in the name ("also called windshield", "in description"), and a match count. Escape clears it. A test finds every A330-200F node first by its own name, under both engine options. No fuzzy library needed so far._
 - [x] Results list with each node's kind, ATA chapter and parent. Choosing one selects it: tree, highlight, info panel with its sources.
   _Done: `ui/SearchResults.tsx`. While a query is typed, a ranked list takes the tree's place (replacing item 1's narrowed tree, whose notes did not fit the sidebar): name with matched words marked, ATA chapter, kind, parent, and why it matched when the name does not show it. Choosing a result selects it (info panel, 3D highlight, URL) and keeps the list; hovering lights it up in 3D. Clearing the search brings the tree back, opened and scrolled to the selection._
-- [ ] Keyboard: focus with `/`, arrows through the results, Enter selects, Escape clears
+- [x] Keyboard: focus with `/`, arrows through the results, Enter selects, Escape clears
+  _Done: the box is a WAI-ARIA combobox over a listbox of results; focus stays in the box. `/` focuses it from anywhere but a text field. Down and Up move the active result (wrapping) and light it up in 3D; Enter selects it, or the first result when none is active; Escape clears the search. A new query starts with no result active._
 - [ ] Test that every node can be found by its name and that its info panel shows a citation (the gate, as a test)
 
 ### 3. Filter by ATA chapter (and area, per D1)
@@ -149,3 +150,4 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-15: Step 1 done: isolate in the URL.
 - 2026-12-16: Step 2: search box over the tree (name, aliases, ID, description).
 - 2026-12-16: Step 2: search results list (kind, ATA chapter, parent) in place of the narrowed tree.
+- 2026-12-16: Step 2: search keyboard (`/`, arrows, Enter, Escape).
