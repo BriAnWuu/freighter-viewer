@@ -7,7 +7,7 @@ exact contract is defined in two other places:
 - **The data contract:** the Pydantic models in
   `scripts/data-processing/aircraft_research/models.py`, and the JSON Schema
   generated from them, `data/schema/aircraft-bundle.schema.json` (schema
-  version 1.3.0)
+  version 1.4.0)
 
 Keys are camelCase in both the YAML and the JSON.
 
@@ -30,7 +30,7 @@ Evidence = confidence + citations[] (+ basis)      Citation ──► Source (sh
 | Entity | What it is | Key fields |
 |---|---|---|
 | **Aircraft** | One aircraft type, such as `a330-200f` | `id`, `name`, `manufacturer`, `family`, `variant`, `summary`, `options`, `specifications` |
-| **Node** | Anything in the hierarchy, from a system down to a part | `id`, `parentId`, `kind`, `ata`, `zone`, `status`, `name`, `description`, `function`, `when`, `specifications`, `geometry`, `modelObjects` |
+| **Node** | Anything in the hierarchy, from a system down to a part | `id`, `parentId`, `kind`, `ata`, `zone`, `areas`, `status`, `name`, `description`, `function`, `when`, `specifications`, `geometry`, `modelObjects` |
 | **Specification** | One published value | `key`, `label`, `value`, `unit`, `condition`, `when`, `notes` |
 | **Relationship** | A typed link between two nodes | `from`, `to`, `type`, `when`, `description` |
 | **Source** | A document in the shared register | `id`, `title`, `tier`, `revision`, `url`, `license`, `appliesTo` |
@@ -51,8 +51,12 @@ for example lazily loaded assemblies.
 - `kind` ranks the levels: `system` > `subsystem` > `assembly` > `component` >
   `part`. A child may not rank above its parent. The same kind may nest, for
   example a sub-assembly inside an assembly.
-- **The ATA chapter and zone are attributes, not tree levels.** Filtering by
-  either is a query, not a different tree.
+- **The ATA chapter, zone and areas are attributes, not tree levels.**
+  Filtering by them is a query, not a different tree.
+- `areas` are generic major zones (100 to 800), the same scheme for every
+  aircraft, with one shared piece of evidence: the bundle's `areaScheme`.
+  `zone` is kept for a manufacturer's own zone number, which needs a source
+  the project can use.
 - `status` (`planned`, `draft`, `reviewed`) records how far research has got. A
   `planned` node has an ID and an ATA chapter but no evidence yet.
 
@@ -115,6 +119,8 @@ owning node or endpoints are visible.
   the sources that this aircraft's data cites. `ataChapters` gives a short
   title for each ATA chapter the nodes use (`"32": "Landing gear"`), for the
   viewer's filter; the titles are UI labels, not the spec's wording.
+  `areaScheme` holds the major-zone labels and their evidence (confidence and
+  citations), or `null` when no node has `areas`.
 - Nodes are in tree order. Optional fields are present with a value of `null`
   or an empty list, so the viewer never has to check whether a key exists.
 - `contentHash` changes whenever the content changes. Use it to bust caches.
@@ -124,7 +130,7 @@ owning node or endpoints are visible.
 `schemaVersion` follows semantic versioning.
 - **Additive changes**, such as a new optional field, bump the minor version.
   1.1.0 added `options` and `when`; 1.2.0 added `geometry`; 1.3.0 added
-  `ataChapters`.
+  `ataChapters`; 1.4.0 added `areas` and `areaScheme`.
 - **Corrections** to how the schema describes bundles, with no change to the
   data, bump the patch version. 1.2.1 marks fields that have a default as
   required, because the built bundle always writes them, and makes `when`

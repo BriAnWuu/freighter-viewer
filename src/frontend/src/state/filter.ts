@@ -1,25 +1,29 @@
 // The filter (Phase 2, step 3): narrow the tree, the search results and the
-// 3D emphasis to the nodes of some ATA chapters. Plain functions over the
-// lookups, so every view agrees on what matches.
+// 3D emphasis to the nodes of some ATA chapters and areas (generic major
+// zones). Plain functions over the lookups, so every view agrees on what
+// matches.
 //
-// - Within one dimension the chosen values add up (ATA 27 or ATA 32).
-// - A node matches on its own chapter, an attribute (CLAUDE.md §6.3), not
-//   on its parent's: ATA 71 (power plant) does not bring in the engines,
-//   which are ATA 72.
-// - An empty filter matches everything.
+// - Within one dimension the chosen values add up (ATA 27 or ATA 32); across
+//   dimensions they narrow (ATA 27 and the left wing).
+// - A node matches on its own attributes (CLAUDE.md §6.3), not on its
+//   parent's: ATA 71 (power plant) does not bring in the engines, which are
+//   ATA 72. Nodes with no areas (most systems) match no area.
+// - A dimension with nothing chosen matches everything.
 import type { AircraftLookups } from '../data/lookups.ts'
 import type { Node } from '../data/schema.ts'
 
 export interface Filter {
   /** ATA chapter numbers ("32"); a node matches if its chapter is one of them. */
   ata: ReadonlySet<string>
+  /** Major zones ("500"); a node matches if it lies in one of them. */
+  areas: ReadonlySet<string>
 }
 
 export type FilterDimension = keyof Filter
 
-export const NO_FILTER: Filter = Object.freeze({
-  ata: Object.freeze(new Set<string>()) as ReadonlySet<string>,
-})
+const EMPTY = Object.freeze(new Set<string>()) as ReadonlySet<string>
+
+export const NO_FILTER: Filter = Object.freeze({ ata: EMPTY, areas: EMPTY })
 
 /** `32-11-00` -> `32`. */
 export function chapterOf(ata: string): string {
@@ -27,16 +31,24 @@ export function chapterOf(ata: string): string {
 }
 
 export function isFiltering(filter: Filter): boolean {
-  return filter.ata.size > 0
+  return filter.ata.size > 0 || filter.areas.size > 0
 }
 
 export function matchesFilter(node: Node, filter: Filter): boolean {
-  return filter.ata.size === 0 || filter.ata.has(chapterOf(node.ata))
+  return (
+    (filter.ata.size === 0 || filter.ata.has(chapterOf(node.ata))) &&
+    (filter.areas.size === 0 || node.areas.some((a) => filter.areas.has(a)))
+  )
 }
 
 /** The chapters the configuration's nodes use, in numeric order. */
 export function chaptersIn(lookups: AircraftLookups): string[] {
   return [...new Set(lookups.bundle.nodes.map((n) => chapterOf(n.ata)))].sort()
+}
+
+/** The areas the configuration's nodes lie in, in numeric order. */
+export function areasIn(lookups: AircraftLookups): string[] {
+  return [...new Set(lookups.bundle.nodes.flatMap((n) => n.areas))].sort()
 }
 
 export interface FilterView {

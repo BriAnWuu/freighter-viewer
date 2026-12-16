@@ -22,6 +22,7 @@ nodes:
     kind: subsystem
     name: Fuselage
     ata: "53"
+    areas: ["100", "200"]
     geometry: mesh
     status: draft
     description: >-
@@ -71,6 +72,7 @@ nodes:
     kind: subsystem
     name: Wings
     ata: "57"
+    areas: ["500", "600"]
     geometry: mesh
     status: draft
     description: >-

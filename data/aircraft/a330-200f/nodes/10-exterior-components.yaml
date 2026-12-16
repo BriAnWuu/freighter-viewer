@@ -8,6 +8,7 @@ nodes:
     kind: assembly
     name: Nose landing gear
     ata: "32"
+    areas: ["700"]
     geometry: mesh
     status: draft
     description: >-
@@ -59,6 +60,7 @@ nodes:
     kind: assembly
     name: Main landing gear, left
     ata: "32"
+    areas: ["700"]
     geometry: mesh
     status: draft
     description: &mlg-description >-
@@ -117,6 +119,7 @@ nodes:
     kind: assembly
     name: Main landing gear, right
     ata: "32"
+    areas: ["700"]
     geometry: mesh
     status: draft
     description: *mlg-description
@@ -133,6 +136,7 @@ nodes:
     kind: component
     name: Nose-gear blister fairing
     ata: "53"
+    areas: ["100"]
     geometry: mesh
     status: draft
     aliases: [nose blister, chin fairing, "La boufiolle"]
@@ -179,6 +183,7 @@ nodes:
     kind: component
     name: Cockpit windows
     ata: "56"
+    areas: ["200"]
     geometry: mesh
     status: draft
     aliases: [windshield, windscreen, flight deck windows]
@@ -195,6 +200,7 @@ nodes:
     kind: component
     name: Cabin windows
     ata: "56"
+    areas: ["200"]
     geometry: mesh
     status: draft
     description: >-
@@ -217,6 +223,7 @@ nodes:
     kind: assembly
     name: Crew door 1L
     ata: "52"
+    areas: ["800"]
     geometry: mesh
     status: draft
     aliases: [door 1L, left forward door, entry door]
@@ -269,6 +276,7 @@ nodes:
     kind: assembly
     name: Crew door 1R
     ata: "52"
+    areas: ["800"]
     geometry: mesh
     status: draft
     aliases: [door 1R, right forward door]
@@ -282,6 +290,7 @@ nodes:
     kind: assembly
     name: Main deck cargo door
     ata: "52"
+    areas: ["800"]
     geometry: mesh
     status: draft
     description: Large cargo door in the forward fuselage giving access to the main deck cargo compartment.
@@ -306,6 +315,7 @@ nodes:
     kind: assembly
     name: Forward lower deck cargo door
     ata: "52"
+    areas: ["800"]
     geometry: mesh
     status: draft
     description: Door to the forward lower deck cargo compartment.
@@ -319,6 +329,7 @@ nodes:
     kind: assembly
     name: Aft lower deck cargo door
     ata: "52"
+    areas: ["800"]
     geometry: mesh
     status: draft
     description: Door to the aft lower deck cargo compartment.
@@ -332,6 +343,7 @@ nodes:
     kind: assembly
     name: Bulk cargo compartment door
     ata: "52"
+    areas: ["800"]
     geometry: mesh
     status: draft
     description: Door to the bulk cargo compartment at the rear of the lower deck.
@@ -363,6 +375,7 @@ nodes:
     kind: assembly
     name: PW4000 engine and nacelle, left
     ata: "72"
+    areas: ["400"]
     geometry: mesh
     status: draft
     when: {engine: pw4000}
@@ -401,6 +414,7 @@ nodes:
     kind: assembly
     name: Trent 700 engine and nacelle, left
     ata: "72"
+    areas: ["400"]
     geometry: mesh
     status: draft
     when: {engine: trent-700}
@@ -455,6 +469,7 @@ nodes:
     kind: assembly
     name: PW4000 engine and nacelle, right
     ata: "72"
+    areas: ["400"]
     geometry: mesh
     status: draft
     when: {engine: pw4000}
@@ -470,6 +485,7 @@ nodes:
     kind: assembly
     name: Trent 700 engine and nacelle, right
     ata: "72"
+    areas: ["400"]
     geometry: mesh
     status: draft
     when: {engine: trent-700}
@@ -485,6 +501,7 @@ nodes:
     kind: assembly
     name: Engine pylon, left
     ata: "54"
+    areas: ["400"]
     geometry: mesh
     status: draft
     description: &pylon-description Pylon attached to the wing lower surface, from which the engine nacelle is suspended; the fan cowl doors hang on it.
@@ -498,6 +515,7 @@ nodes:
     kind: assembly
     name: Engine pylon, right
     ata: "54"
+    areas: ["400"]
     geometry: mesh
     status: draft
     description: *pylon-description
@@ -513,6 +531,7 @@ nodes:
     kind: assembly
     name: Horizontal stabilizer
     ata: "55"
+    areas: ["300"]
     geometry: mesh
     status: draft
     description: Horizontal tailplane at the rear fuselage.
@@ -538,6 +557,7 @@ nodes:
     kind: assembly
     name: Vertical stabilizer
     ata: "55"
+    areas: ["300"]
     geometry: mesh
     status: draft
     description: Fin on top of the rear fuselage.
@@ -565,6 +585,7 @@ nodes:
     kind: assembly
     name: Ailerons
     ata: "27"
+    areas: ["500", "600"]
     geometry: mesh
     status: draft
     description: Trailing-edge surfaces on the wings, shown deflected up and down in the AC ground clearance figures.
@@ -581,6 +602,7 @@ nodes:
     kind: assembly
     name: Spoilers
     ata: "27"
+    areas: ["500", "600"]
     geometry: mesh
     status: draft
     description: Panels on the wing upper surface, shown extended in the AC ground clearance figures.
@@ -597,6 +619,7 @@ nodes:
     kind: assembly
     name: Leading edge slats
     ata: "27"
+    areas: ["500", "600"]
     geometry: mesh
     status: draft
     description: Movable leading-edge surfaces, shown extended in the AC ground clearance figures.
@@ -613,6 +636,7 @@ nodes:
     kind: assembly
     name: Trailing edge flaps
     ata: "27"
+    areas: ["500", "600"]
     geometry: mesh
     status: draft
     description: Trailing-edge flaps running on flap tracks, shown extended and retracted in the AC ground clearance figures.
@@ -629,6 +653,7 @@ nodes:
     kind: assembly
     name: Elevators
     ata: "27"
+    areas: ["300"]
     geometry: mesh
     status: draft
     description: >-
@@ -646,6 +671,7 @@ nodes:
     kind: assembly
     name: Rudder
     ata: "27"
+    areas: ["300"]
     geometry: mesh
     status: draft
     description: >-

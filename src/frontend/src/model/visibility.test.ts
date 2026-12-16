@@ -14,7 +14,7 @@ import {
   NOTHING_HIDDEN,
   type Visibility,
 } from '../state/visibility.ts'
-import { filterView } from '../state/filter.ts'
+import { NO_FILTER, filterView } from '../state/filter.ts'
 import { modelPoints, presetView, viewPreset } from './camera.ts'
 import { gltfName } from './nodeId.ts'
 import { pickNodeId } from './pick.ts'
@@ -115,7 +115,10 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F hide and isolate', () => {
       const gear = 'a330-200f.main-landing-gear-left'
       const { x, z } = boundsOf(gear).getCenter(new Vector3())
       expect(pickFromAbove(x, z)).not.toBe(gear)
-      const ata32 = filterView(lookups, { ata: new Set(['32']) }).matches
+      const ata32 = filterView(lookups, {
+        ...NO_FILTER,
+        ata: new Set(['32']),
+      }).matches
       expect(pickFromAbove(x, z, (id) => ata32.has(id))).toBe(gear)
     })
   })

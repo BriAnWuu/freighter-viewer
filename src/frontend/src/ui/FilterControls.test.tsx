@@ -9,24 +9,45 @@ const initial = viewerStore.getState()
 afterEach(() => viewerStore.setState(initial, true))
 
 //   gear (32)
-//   ├── nose-gear (32)
-//   └── wheel-well (53)
+//   ├── nose-gear (32)       area 700
+//   └── wheel-well (53)      areas 100, 700
 //   controls (27)
-//   └── rudder (27)
+//   └── rudder (27)          area 300
 beforeEach(() => {
   const bundle = {
     ...makeBundle(),
     nodes: [
       makeNode('p.gear', null, { name: 'Gear', ata: '32' }),
-      makeNode('p.nose-gear', 'p.gear', { name: 'Nose gear', ata: '32' }),
-      makeNode('p.wheel-well', 'p.gear', { name: 'Wheel well', ata: '53' }),
+      makeNode('p.nose-gear', 'p.gear', {
+        name: 'Nose gear',
+        ata: '32',
+        areas: ['700'],
+      }),
+      makeNode('p.wheel-well', 'p.gear', {
+        name: 'Wheel well',
+        ata: '53',
+        areas: ['100', '700'],
+      }),
       makeNode('p.controls', null, { name: 'Controls', ata: '27' }),
-      makeNode('p.rudder', 'p.controls', { name: 'Rudder', ata: '27-20' }),
+      makeNode('p.rudder', 'p.controls', {
+        name: 'Rudder',
+        ata: '27-20',
+        areas: ['300'],
+      }),
     ],
     ataChapters: {
       '27': 'Flight controls',
       '32': 'Landing gear',
       '53': 'Fuselage',
+    },
+    areaScheme: {
+      ...makeBundle().areaScheme!,
+      labels: {
+        '100': 'Lower fuselage',
+        '300': 'Empennage',
+        '700': 'Landing gear and gear doors',
+        '800': 'Doors',
+      },
     },
   }
   viewerStore.setState({
@@ -129,5 +150,42 @@ describe('filter controls', () => {
     expect(viewerStore.getState().filter.ata.size).toBe(0)
     expect(rowNames()).toEqual(['Gear', 'Controls'])
     expect(clear).toBeDisabled()
+  })
+
+  it('offers a chip for each area in use, labelled from the scheme', () => {
+    render(<HierarchyTree />)
+    openFilter()
+    const group = screen.getByRole('group', { name: 'Area' })
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label')),
+    ).toEqual([
+      'Area 100 Lower fuselage',
+      'Area 300 Empennage',
+      'Area 700 Landing gear and gear doors',
+    ])
+    expect(
+      within(group).getByText(/not the manufacturer’s zone numbers/),
+    ).toBeInTheDocument()
+  })
+
+  it('narrows by area, and by chapter and area together', () => {
+    render(<HierarchyTree />)
+    openFilter()
+    fireEvent.click(chip('Area 700 Landing gear and gear doors'))
+    expect(rowNames()).toEqual(['Gear', 'Nose gear', 'Wheel well'])
+    fireEvent.click(chip('ATA 53 Fuselage'))
+    expect(rowNames()).toEqual(['Gear', 'Wheel well'])
+    expect(screen.getByText(': ATA 53 · area 700')).toBeInTheDocument()
+  })
+
+  it('has no area group when the bundle has no area scheme', () => {
+    const { bundle } = viewerStore.getState()
+    const plain = { ...bundle!, areaScheme: null }
+    viewerStore.setState({ bundle: plain, lookups: buildLookups(plain) })
+    render(<HierarchyTree />)
+    openFilter()
+    expect(screen.queryByRole('group', { name: 'Area' })).toBeNull()
   })
 })

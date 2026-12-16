@@ -674,3 +674,9 @@ button.hierarchy-visibility:disabled {
   color: var(--muted);
   cursor: default;
 }
+
+.filter-note {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

@@ -17,7 +17,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 
 _KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 KEBAB_RE = re.compile(rf"^{_KEBAB}$")
@@ -41,6 +41,9 @@ so 3D node names and links stay valid.
 
 AtaRef = Annotated[str, StringConstraints(pattern=r"^\d{2}(-\d{2}){0,2}$")]
 """ATA iSpec 2200 reference: chapter (``32``), section (``32-10``) or subject (``32-11-00``)."""
+
+AreaCode = Annotated[str, StringConstraints(pattern=r"^[1-8]00$")]
+"""Generic major zone, ``100`` to ``800`` (see ``areas.py``); not a manufacturer zone."""
 
 NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -292,6 +295,14 @@ class Node(Evidence):
     status: ResearchStatus = ResearchStatus.PLANNED
     ata: AtaRef
     zone: str | None = Field(default=None, description="Manufacturer zone number, e.g. '711'.")
+    areas: list[AreaCode] = Field(
+        default_factory=list,
+        description=(
+            "Generic major zones the node lies in, e.g. ['500', '600'] for both wings: "
+            "the bundle's `areaScheme`, whose evidence covers them. Not manufacturer "
+            "zone numbers (see `zone`)."
+        ),
+    )
     when: When = Field(
         default_factory=dict,
         description=WHEN_DESCRIPTION + " Children inherit their parent's conditions.",
@@ -351,6 +362,14 @@ class Relationship(Evidence):
 # --------------------------------------------------------------------------- #
 
 
+class AreaScheme(Evidence):
+    """The generic major zones that ``Node.areas`` use, with their evidence."""
+
+    labels: dict[AreaCode, NonEmpty] = Field(
+        description="Short label for each major zone, keyed by its number."
+    )
+
+
 class Bundle(Model):
     """Compiled, validated data for one aircraft: what the viewer loads."""
 
@@ -366,4 +385,8 @@ class Bundle(Model):
             "Short titles of the ATA chapters the nodes use, keyed by chapter number "
             "(e.g. '32': 'Landing gear'). Labels for the UI, not the spec's wording."
         ),
+    )
+    area_scheme: AreaScheme | None = Field(
+        default=None,
+        description="The major zones `areas` refer to; null when no node has areas.",
     )

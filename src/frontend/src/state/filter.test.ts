@@ -4,6 +4,7 @@ import { buildLookups } from '../data/lookups.ts'
 import { makeBundle, makeNode } from '../data/test-fixtures.ts'
 import {
   NO_FILTER,
+  areasIn,
   chapterOf,
   chaptersIn,
   filterView,
@@ -14,26 +15,33 @@ import {
 } from './filter.ts'
 
 //   gear (32)
-//   ├── nose-gear (32-20)
-//   └── wheel-well (53)
+//   ├── nose-gear (32-20)      area 700
+//   └── wheel-well (53)        areas 100, 700
 //   flight-controls (27)
-//   └── rudder (27)
+//   └── rudder (27)            area 300
 //   powerplant (71)
-//   └── engine (72)
+//   └── engine (72)            area 400
 const lookups = buildLookups({
   ...makeBundle(),
   nodes: [
     makeNode('p.gear', null, { ata: '32' }),
-    makeNode('p.nose-gear', 'p.gear', { ata: '32-20' }),
-    makeNode('p.wheel-well', 'p.gear', { ata: '53' }),
+    makeNode('p.nose-gear', 'p.gear', { ata: '32-20', areas: ['700'] }),
+    makeNode('p.wheel-well', 'p.gear', { ata: '53', areas: ['100', '700'] }),
     makeNode('p.flight-controls', null, { ata: '27' }),
-    makeNode('p.rudder', 'p.flight-controls', { ata: '27' }),
+    makeNode('p.rudder', 'p.flight-controls', { ata: '27', areas: ['300'] }),
     makeNode('p.powerplant', null, { ata: '71' }),
-    makeNode('p.engine', 'p.powerplant', { ata: '72' }),
+    makeNode('p.engine', 'p.powerplant', { ata: '72', areas: ['400'] }),
   ],
 })
 
-const ata = (...chapters: string[]): Filter => ({ ata: new Set(chapters) })
+const ata = (...chapters: string[]): Filter => ({
+  ...NO_FILTER,
+  ata: new Set(chapters),
+})
+const areas = (...zones: string[]): Filter => ({
+  ...NO_FILTER,
+  areas: new Set(zones),
+})
 const sorted = (ids: ReadonlySet<string>) => [...ids].sort()
 
 describe('filter', () => {
@@ -77,6 +85,27 @@ describe('filter', () => {
       'p.rudder',
     ])
     expect(view.shown.has('p.powerplant')).toBe(true)
+  })
+
+  it('lists the areas in use, in order, once each', () => {
+    expect(areasIn(lookups)).toEqual(['100', '300', '400', '700'])
+  })
+
+  it('matches a node lying in any chosen area; nodes with no areas match none', () => {
+    expect(sorted(filterView(lookups, areas('700')).matches)).toEqual([
+      'p.nose-gear',
+      'p.wheel-well',
+    ])
+    expect(sorted(filterView(lookups, areas('100', '300')).matches)).toEqual([
+      'p.rudder',
+      'p.wheel-well',
+    ])
+  })
+
+  it('narrows across dimensions', () => {
+    const both = { ata: new Set(['32']), areas: new Set(['700']) }
+    expect(isFiltering(both)).toBe(true)
+    expect(sorted(filterView(lookups, both).matches)).toEqual(['p.nose-gear'])
   })
 
   it('toggles a value without changing the filter it was given', () => {

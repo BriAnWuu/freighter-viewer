@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from .areas import AREA_SCHEME
 from .ata import ATA_CHAPTERS, chapter_of
 from .issues import Issue, Severity
 from .loader import Dataset, Located, LoadResult
@@ -15,6 +16,7 @@ from .models import (
     Citation,
     Confidence,
     Evidence,
+    Geometry,
     NodeKind,
     ResearchStatus,
     Source,
@@ -86,6 +88,11 @@ def _evidence_items(ds: Dataset) -> Iterator[tuple[str, Evidence, Path]]:
             yield f"{n.item.id}#{spec.key}", spec, n.file
     for r in ds.relationships:
         yield r.item.key, r.item, r.file
+    # The major-zone scheme's evidence covers every node's `areas`; checked
+    # where it is first used.
+    first = next((n for n in ds.nodes if n.item.areas), None)
+    if first:
+        yield f"{first.item.id}#areas", AREA_SCHEME, first.file
 
 
 def _check_citation(
@@ -159,6 +166,12 @@ def validate_dataset(ds: Dataset, sources: dict[str, Source]) -> list[Issue]:
             issues.append(
                 Issue(Severity.WARNING, "geometry not declared ('mesh' or 'none')", loc.file, n.id)
             )
+        if n.geometry == Geometry.MESH and not n.areas and n.status != ResearchStatus.PLANNED:
+            issues.append(
+                Issue(Severity.WARNING, "geometry 'mesh' but no areas (major zones)", loc.file, n.id)
+            )
+        if len(set(n.areas)) != len(n.areas):
+            issues.append(Issue(Severity.ERROR, "duplicate area", loc.file, n.id))
 
     # --- nodes: tree ------------------------------------------------------ #
     for nid, loc in nodes.items():

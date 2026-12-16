@@ -40,7 +40,7 @@ the GitHub Actions versions.
 
 ## Decisions needed before or during the work
 
-- [ ] **D1. What "filter by zone" means.** Options:
+- [x] **D1. What "filter by zone" means.** Decided 2026-12-16: (a), a separate `areas` field. Options:
   - **(a) Coarse areas from the generic iSpec 2200 major zones**: 100 lower
     fuselage, 200 upper fuselage, 300 empennage, 400 powerplant, 500 and 600
     left and right wing, 700 landing gear, 800 doors. Widely published and
@@ -99,7 +99,8 @@ data that already exists; steps 6 and 7 add data first.
   _Done: a folding "Filter" section under the search box, with a chip for each chapter the configuration uses, titled from the bundle's new `ataChapters` (schema 1.3.0: short UI labels from `ata.py`, written by the build). Chosen chapters add up, and a node matches on its own chapter, not its parent's (ATA 71 power plant does not bring in the ATA 72 engines). The tree shows the matches and the branches leading to them, opened, with the branch rows muted; search results keep only matches ("3 matches in the filter"). The summary line names the chosen chapters while folded. Reset on load, kept across option changes, not in the URL._
 - [x] Meshes outside the filter are dimmed, not hidden, so the aircraft keeps its shape
   _Done: `applyDimming` fades each mesh whose nearest node is outside the filter to 15 % opacity, without depth writes, so the matches show through (filtering ATA 56 leaves the windows solid inside a faded fuselage). A selected or hovered part is never faded. Clicks and hover prefer a matching part behind dimmed ones (filtering ATA 32, a click from above reaches the main gear through the wing), and fall back to the nearest part. Tested on the real model; checked in a browser._
-- [ ] If D1 is (a): the `area` field in the schema, values on every node with a mesh, and the same filter for it
+- [x] If D1 is (a): the `area` field in the schema, values on every node with a mesh, and the same filter for it
+  _Done: `areas` on nodes (a list, since the fuselage spans 100 and 200 and the wing mesh both 500 and 600), and the bundle's `areaScheme` (schema 1.4.0): labels for 100 to 800 and one piece of evidence for all of them, `general-engineering`, citing FAA-H-8083-31B Ch. 1, Figure 1-92 (`aircraft_research/areas.py`). Pylons go in 400 with the nacelles, as nacelle struts; the citation note says so. All 28 mesh nodes have areas; a mesh node without them is a validation warning (so `--strict` fails). `zone` stays for manufacturer numbers. An "Area" chip group joins the filter (values add up within a group, groups narrow each other), and the info panel shows a node's areas with the scheme's own confidence and citation. Limit: both wings, and each control-surface set, are one mesh, so "500 Left wing" also keeps the right wing solid; splitting them is model work for later._
 
 ### 4. Relationships
 - [ ] "Related" section in the info panel: each relationship's type and the other node, in both directions, with its citation
@@ -157,3 +158,5 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-16: Step 2 done: the gate as a test (every node found by name, with a source shown).
 - 2026-12-16: Step 3: ATA chapter filter for the tree and the search results (schema 1.3.0 adds `ataChapters`).
 - 2026-12-16: Step 3: parts outside the filter dimmed in 3D; picking prefers matches.
+- 2026-12-16: D1 decided: (a), a separate `areas` field of generic major zones.
+- 2026-12-16: Step 3 done: `areas` on every mesh node (schema 1.4.0), area filter, areas in the info panel.
