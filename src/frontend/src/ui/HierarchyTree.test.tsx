@@ -171,13 +171,15 @@ describe('HierarchyTree', () => {
 
   describe('search', () => {
     const box = () =>
-      screen.getByRole('searchbox', { name: 'Search components' })
+      screen.getByRole('combobox', { name: 'Search components' })
     const type = (text: string) =>
       fireEvent.change(box(), { target: { value: text } })
 
+    const option = (name: string) =>
+      screen.getByRole('option', { name: new RegExp(`^${name}`) })
     const results = () =>
-      within(screen.getByRole('list', { name: 'Search results' }))
-        .getAllByRole('button')
+      within(screen.getByRole('listbox', { name: 'Search results' }))
+        .getAllByRole('option')
         .map((b) => b.textContent)
 
     it('lists the matches, best first, in place of the tree', () => {
@@ -208,7 +210,7 @@ describe('HierarchyTree', () => {
       setReady()
       type('nose')
       expect(
-        row('test-plane.nose-gear').querySelector('mark'),
+        option('test-plane.nose-gear').querySelector('mark'),
       ).toHaveTextContent('nose')
     })
 
@@ -226,20 +228,22 @@ describe('HierarchyTree', () => {
       )
       render(<HierarchyTree />)
       type('wheels')
-      expect(row('test-plane.nose-gear')).toHaveTextContent(
+      expect(option('test-plane.nose-gear')).toHaveTextContent(
         'also called front wheels',
       )
       type('turbofan')
-      expect(row('test-plane.engine-alpha')).toHaveTextContent('in description')
+      expect(option('test-plane.engine-alpha')).toHaveTextContent(
+        'in description',
+      )
     })
 
     it('selects a result and keeps the list; the tree opens at it afterwards', () => {
       render(<HierarchyTree />)
       setReady()
       type('nose')
-      fireEvent.click(row('test-plane.nose-gear'))
+      fireEvent.click(option('test-plane.nose-gear'))
       expect(viewerStore.getState().selectedId).toBe('test-plane.nose-gear')
-      expect(row('test-plane.nose-gear')).toHaveAttribute(
+      expect(option('test-plane.nose-gear')).toHaveAttribute(
         'aria-current',
         'true',
       )
@@ -260,9 +264,9 @@ describe('HierarchyTree', () => {
       render(<HierarchyTree />)
       setReady()
       type('nose')
-      fireEvent.pointerEnter(row('test-plane.nose-gear'))
+      fireEvent.pointerEnter(option('test-plane.nose-gear'))
       expect(viewerStore.getState().hoveredId).toBe('test-plane.nose-gear')
-      fireEvent.pointerLeave(row('test-plane.nose-gear'))
+      fireEvent.pointerLeave(option('test-plane.nose-gear'))
       expect(viewerStore.getState().hoveredId).toBeNull()
     })
 

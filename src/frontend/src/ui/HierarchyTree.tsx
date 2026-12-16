@@ -42,6 +42,11 @@ export function HierarchyTree() {
     new Map(),
   )
   const query = useViewer((s) => s.searchQuery)
+  // The result the arrow keys are on, for the query it was chosen under: a
+  // new query starts again with none active.
+  const [active, setActiveFor] = useState({ query: '', index: -1 })
+  const activeIndex = active.query === query ? active.index : -1
+  const setActive = (index: number) => setActiveFor({ query, index })
   const results = useMemo(
     () =>
       lookups && queryTokens(query).length > 0
@@ -61,9 +66,14 @@ export function HierarchyTree() {
   return (
     <nav className="hierarchy" aria-label="Component hierarchy">
       <h2>Components</h2>
-      <SearchBox resultCount={results ? results.length : null} />
+      <SearchBox results={results} active={activeIndex} setActive={setActive} />
       {results ? (
-        <SearchResults results={results} lookups={lookups} query={query} />
+        <SearchResults
+          results={results}
+          lookups={lookups}
+          query={query}
+          active={activeIndex}
+        />
       ) : (
         <Branch
           nodes={lookups.roots}
