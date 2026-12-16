@@ -28,6 +28,8 @@ export interface LoadRequest {
   nodeId?: string
   /** Requested choices, e.g. from the query string; invalid ones are ignored. */
   options?: Partial<Record<string, string>>
+  /** Node to isolate once loaded; ignored if it is not in the configuration. */
+  isolateId?: string
 }
 
 export type ViewerState = {
@@ -42,10 +44,12 @@ export type ViewerState = {
   selectedId: string | null
   hoveredId: string | null
   /**
-   * The last preset camera view asked for. `seq` grows with every request, so
-   * asking for the same view again (after orbiting away) moves the camera.
+   * The last camera move asked for: a preset view, or `refit` to frame what
+   * is drawn from the current direction (after isolation changes). `seq`
+   * grows with every request, so asking for the same view again (after
+   * orbiting away) moves the camera.
    */
-  viewRequest: { preset: ViewPresetId; seq: number } | null
+  viewRequest: { preset: ViewPresetId | 'refit'; seq: number } | null
 
   /** Whether the dimensions overlay is drawn. */
   showDimensions: boolean
@@ -61,8 +65,8 @@ export type ViewerState = {
   select(id: string | null): void
   hover(id: string | null): void
   setOption(group: string, choice: string): void
-  /** Moves the camera to a preset view. */
-  showView(preset: ViewPresetId): void
+  /** Moves the camera to a preset view, or refits the current one. */
+  showView(preset: ViewPresetId | 'refit'): void
   toggleDimensions(): void
   /** Hides or shows a node and its subtree. Unknown IDs are ignored. */
   setHidden(id: string, hidden: boolean): void
@@ -122,6 +126,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         const options = resolveSelection(bundle.aircraft, request.options ?? {})
         const lookups = buildLookups(applyOptions(bundle, options))
         const nodeId = request.nodeId ?? null
+        const isolateId = request.isolateId ?? null
         set({
           status: 'ready',
           index,
@@ -129,6 +134,10 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
           options,
           lookups,
           selectedId: nodeId !== null && lookups.node(nodeId) ? nodeId : null,
+          visibility:
+            isolateId !== null && lookups.node(isolateId)
+              ? { ...NOTHING_HIDDEN, isolatedId: isolateId }
+              : NOTHING_HIDDEN,
         })
       } catch (cause) {
         if (ticket !== latestLoad) return
@@ -205,20 +214,27 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
       set({ visibility: { ...visibility, hiddenIds } })
     },
 
+    // A change of isolation also refits the camera to what is now drawn: a
+    // small part isolated from a whole-aircraft view would be a speck.
     isolate(id) {
-      const { lookups, visibility } = get()
+      const { lookups, visibility, showView } = get()
       if (id === null) {
         if (visibility.isolatedId !== null) {
           set({ visibility: { ...visibility, isolatedId: null } })
+          showView('refit')
         }
         return
       }
       if (!lookups?.node(id)) return
+      const changed = visibility.isolatedId !== id
       set({ visibility: { ...NOTHING_HIDDEN, isolatedId: id } })
+      if (changed) showView('refit')
     },
 
     showAll() {
+      const { visibility, showView } = get()
       set({ visibility: NOTHING_HIDDEN })
+      if (visibility.isolatedId !== null) showView('refit')
     },
   }))
 }

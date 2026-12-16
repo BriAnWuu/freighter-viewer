@@ -45,4 +45,17 @@ describe('DimensionsToggle', () => {
     setReady(false)
     expect(screen.getByRole('button', { name: 'Dimensions' })).toBeDisabled()
   })
+
+  it('is off while a part is isolated, and comes back after', () => {
+    render(<DimensionsToggle />)
+    setReady(true)
+    const button = screen.getByRole('button', { name: 'Dimensions' })
+    fireEvent.click(button)
+    act(() => viewerStore.getState().isolate('test-plane.nose-gear'))
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    act(() => viewerStore.getState().showAll())
+    expect(button).toBeEnabled()
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+  })
 })

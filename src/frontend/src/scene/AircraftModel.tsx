@@ -3,7 +3,7 @@ import { useLoader, type ThreeEvent } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo } from 'react'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { visiblePoints } from '../model/camera.ts'
+import { modelPoints } from '../model/camera.ts'
 import { dimensionLines, readMeasures } from '../model/dimensions.ts'
 import { applyHighlight, ownMaterials } from '../model/highlight.ts'
 import { CLICK_SLOP, pickNodeId } from '../model/pick.ts'
@@ -68,15 +68,23 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
     )
   }, [gltf.scene, isNodeId, lookups, selectedId, hoveredId])
 
+  // The overlay measures the whole aircraft, so it is placed around the
+  // whole configured model, whatever the user hid. It is off while a part is
+  // isolated: its lines would pull every view back out to the full aircraft.
+  const isolated = visibility.isolatedId !== null
   const dimensions = useMemo(
     () =>
-      showDimensions && lookups
+      showDimensions && !isolated && lookups
         ? dimensionLines(
             readMeasures(lookups),
-            visiblePoints(gltf.scene, isNodeId),
+            modelPoints(
+              gltf.scene,
+              isNodeId,
+              (id) => lookups.node(id) !== undefined,
+            ),
           )
         : [],
-    [gltf.scene, isNodeId, lookups, showDimensions],
+    [gltf.scene, isNodeId, lookups, showDimensions, isolated],
   )
 
   // Framing on load, and the preset views.
