@@ -6,7 +6,7 @@ import {
   NOTHING_HIDDEN,
   drawableIds,
   drawnIds,
-  isFiltered,
+  hidesAnything,
   lockedBy,
   lockedReason,
   type Visibility,
@@ -104,11 +104,11 @@ describe('lockedBy', () => {
   })
 })
 
-describe('isFiltered', () => {
+describe('hidesAnything', () => {
   it('is true once anything is hidden or isolated', () => {
-    expect(isFiltered(NOTHING_HIDDEN)).toBe(false)
-    expect(isFiltered(vis(['p.gear']))).toBe(true)
-    expect(isFiltered(vis([], 'p.gear'))).toBe(true)
+    expect(hidesAnything(NOTHING_HIDDEN)).toBe(false)
+    expect(hidesAnything(vis(['p.gear']))).toBe(true)
+    expect(hidesAnything(vis([], 'p.gear'))).toBe(true)
   })
 })
 

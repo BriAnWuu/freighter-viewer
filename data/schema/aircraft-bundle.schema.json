@@ -103,6 +103,62 @@
       "title": "Aircraft",
       "type": "object"
     },
+    "AreaScheme": {
+      "additionalProperties": false,
+      "description": "The generic major zones that ``Node.areas`` use, with their evidence.",
+      "properties": {
+        "confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Confidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How an estimated value was derived. Required for `estimated`.",
+          "title": "Basis"
+        },
+        "labels": {
+          "description": "Short label for each major zone, keyed by its number.",
+          "patternProperties": {
+            "^[1-8]00$": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "title": "Labels",
+          "type": "object"
+        }
+      },
+      "required": [
+        "confidence",
+        "citations",
+        "basis",
+        "labels"
+      ],
+      "title": "AreaScheme",
+      "type": "object"
+    },
     "Citation": {
       "additionalProperties": false,
       "properties": {
@@ -265,6 +321,15 @@
           "description": "Manufacturer zone number, e.g. '711'.",
           "title": "Zone"
         },
+        "areas": {
+          "description": "Generic major zones the node lies in, e.g. ['500', '600'] for both wings: the bundle's `areaScheme`, whose evidence covers them. Not manufacturer zone numbers (see `zone`).",
+          "items": {
+            "pattern": "^[1-8]00$",
+            "type": "string"
+          },
+          "title": "Areas",
+          "type": "array"
+        },
         "when": {
           "additionalProperties": false,
           "description": "Option conditions: applies only when each named option group (aircraft `options`) is set to the given choice. Empty: applies to every configuration. Children inherit their parent's conditions.",
@@ -347,6 +412,7 @@
         "status",
         "ata",
         "zone",
+        "areas",
         "when",
         "description",
         "function",
@@ -887,7 +953,7 @@
   "description": "Compiled, validated data for one aircraft: what the viewer loads.",
   "properties": {
     "schemaVersion": {
-      "default": "1.2.1",
+      "default": "1.4.0",
       "title": "Schemaversion",
       "type": "string"
     },
@@ -919,6 +985,26 @@
       },
       "title": "Sources",
       "type": "array"
+    },
+    "ataChapters": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Short titles of the ATA chapters the nodes use, keyed by chapter number (e.g. '32': 'Landing gear'). Labels for the UI, not the spec's wording.",
+      "title": "Atachapters",
+      "type": "object"
+    },
+    "areaScheme": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AreaScheme"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The major zones `areas` refer to; null when no node has areas."
     }
   },
   "required": [
@@ -927,7 +1013,9 @@
     "aircraft",
     "nodes",
     "relationships",
-    "sources"
+    "sources",
+    "ataChapters",
+    "areaScheme"
   ],
   "title": "Aircraft research bundle",
   "type": "object",

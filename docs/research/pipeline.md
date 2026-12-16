@@ -90,7 +90,8 @@ Files load in name order.
 | `name` | yes | |
 | `ata` | yes | `32`, `32-10` or `32-11-00` |
 | `status` | | `planned` (default), `draft`, `reviewed` |
-| `zone` | | Manufacturer zone number |
+| `zone` | | Manufacturer zone number. None yet: they come from the AMM, which the project does not use. |
+| `areas` | with `geometry: mesh` | Generic major zones the node lies in: `100` lower fuselage, `200` upper fuselage, `300` empennage, `400` engines, nacelles and pylons, `500` left wing, `600` right wing, `700` landing gear and gear doors, `800` doors. Their evidence is the shared scheme in `aircraft_research/areas.py` (FAA-H-8083-31B Fig. 1-92, `general-engineering`), not the node's own. A mesh node without areas is a warning. |
 | `description`, `function` | from `draft` | |
 | `confidence`, `citations` / `basis` | from `draft` | See evidence rules |
 | `specifications` | | List of specifications |

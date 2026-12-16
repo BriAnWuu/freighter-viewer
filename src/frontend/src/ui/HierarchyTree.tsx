@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AircraftLookups } from '../data/lookups.ts'
 import type { Node } from '../data/schema.ts'
 import { queryTokens, searchNodes } from '../data/search.ts'
+import { filterView, isFiltering, type FilterView } from '../state/filter.ts'
 import { useViewer } from '../state/store.ts'
 import {
   drawableIds,
@@ -9,6 +10,7 @@ import {
   lockedReason,
   type Visibility,
 } from '../state/visibility.ts'
+import { FilterControls } from './FilterControls.tsx'
 import { SearchBox } from './SearchBox.tsx'
 import { SearchResults } from './SearchResults.tsx'
 import { VisibilityIcon } from './VisibilityIcon.tsx'
@@ -23,6 +25,10 @@ import { VisibilityIcon } from './VisibilityIcon.tsx'
  * While the search box has a query, a ranked list of results takes the
  * tree's place. Choosing a result selects it; clearing the search brings the
  * tree back, opened at the selection.
+ *
+ * A filter (ATA chapters) narrows both: the tree shows the matching nodes
+ * and the branches leading to them, opened, with the branch rows muted; the
+ * results list keeps only matches.
  */
 export function HierarchyTree() {
   const lookups = useViewer((s) => s.lookups)
@@ -36,11 +42,21 @@ export function HierarchyTree() {
     () => (lookups ? drawnIds(lookups, visibility) : new Set<string>()),
     [lookups, visibility],
   )
-  // The user's own open/close choices. A node they have not touched is open
-  // when it is an ancestor of the selection, so the selection is always shown.
-  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(
-    new Map(),
+  const filter = useViewer((s) => s.filter)
+  const view = useMemo(
+    () => (lookups && isFiltering(filter) ? filterView(lookups, filter) : null),
+    [lookups, filter],
   )
+  // The user's own open/close choices, for the filter they were made under:
+  // a new filter opens every branch that leads to a match again. A node they
+  // have not touched is open when it is an ancestor of the selection, so the
+  // selection is always shown, or, while filtering, when it leads to a match.
+  const [toggledFor, setToggledFor] = useState({
+    filter,
+    map: new Map() as ReadonlyMap<string, boolean>,
+  })
+  const toggled =
+    toggledFor.filter === filter ? toggledFor.map : new Map<string, boolean>()
   const query = useViewer((s) => s.searchQuery)
   // The result the arrow keys are on, for the query it was chosen under: a
   // new query starts again with none active.
@@ -50,23 +66,34 @@ export function HierarchyTree() {
   const results = useMemo(
     () =>
       lookups && queryTokens(query).length > 0
-        ? searchNodes(lookups, query)
+        ? searchNodes(lookups, query).filter(
+            (r) => !view || view.matches.has(r.node.id),
+          )
         : null,
-    [lookups, query],
+    [lookups, query, view],
   )
   if (!lookups) return null
 
   const onPath = new Set(
     selectedId ? lookups.ancestors(selectedId).map((n) => n.id) : [],
   )
-  const isOpen = (id: string) => toggled.get(id) ?? onPath.has(id)
+  const leadsToMatch = (id: string) =>
+    view !== null && lookups.children(id).some((c) => view.shown.has(c.id))
+  const isOpen = (id: string) =>
+    toggled.get(id) ?? (onPath.has(id) || leadsToMatch(id))
   const toggle = (id: string) =>
-    setToggled((prev) => new Map(prev).set(id, !isOpen(id)))
+    setToggledFor({ filter, map: new Map(toggled).set(id, !isOpen(id)) })
 
   return (
     <nav className="hierarchy" aria-label="Component hierarchy">
       <h2>Components</h2>
-      <SearchBox results={results} active={activeIndex} setActive={setActive} />
+      <SearchBox
+        results={results}
+        active={activeIndex}
+        setActive={setActive}
+        filtered={view !== null}
+      />
+      <FilterControls />
       {results ? (
         <SearchResults
           results={results}
@@ -74,6 +101,8 @@ export function HierarchyTree() {
           query={query}
           active={activeIndex}
         />
+      ) : view && view.shown.size === 0 ? (
+        <p className="search-status">No components in the filter.</p>
       ) : (
         <Branch
           nodes={lookups.roots}
@@ -81,6 +110,7 @@ export function HierarchyTree() {
           visibility={visibility}
           drawable={drawable}
           drawn={drawn}
+          view={view}
           isOpen={isOpen}
           toggle={toggle}
         />
@@ -96,23 +126,28 @@ interface TreeProps {
   drawable: ReadonlySet<string>
   /** Nodes drawn now. */
   drawn: ReadonlySet<string>
+  /** What the filter lets through, or null when nothing is filtered. */
+  view: FilterView | null
   isOpen(id: string): boolean
   toggle(id: string): void
 }
 
 function Branch({ nodes, ...rest }: TreeProps & { nodes: readonly Node[] }) {
+  const { view } = rest
   return (
     <ul>
-      {nodes.map((node) => (
-        <Row key={node.id} node={node} {...rest} />
-      ))}
+      {nodes
+        .filter((node) => !view || view.shown.has(node.id))
+        .map((node) => (
+          <Row key={node.id} node={node} {...rest} />
+        ))}
     </ul>
   )
 }
 
 function Row(props: TreeProps & { node: Node }) {
   const { node, ...tree } = props
-  const { lookups, drawable, drawn, isOpen, toggle } = tree
+  const { lookups, drawable, drawn, view, isOpen, toggle } = tree
   const selected = useViewer((s) => s.selectedId === node.id)
   const select = useViewer((s) => s.select)
   const hover = useViewer((s) => s.hover)
@@ -128,11 +163,15 @@ function Row(props: TreeProps & { node: Node }) {
   return (
     <li>
       <div
-        className={
-          drawable.has(node.id) && !drawn.has(node.id)
-            ? 'hierarchy-row hierarchy-row--undrawn'
-            : 'hierarchy-row'
-        }
+        className={[
+          'hierarchy-row',
+          drawable.has(node.id) &&
+            !drawn.has(node.id) &&
+            'hierarchy-row--undrawn',
+          view && !view.matches.has(node.id) && 'hierarchy-row--context',
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         {children.length > 0 ? (
           <button

@@ -36,6 +36,7 @@ function bundleWithDetails(): AircraftBundle {
       description: 'Gear under the nose.',
       function: 'Steers on the ground.',
       zone: '711',
+      areas: ['700'],
       specifications: [
         {
           confidence: 'manufacturer',
@@ -135,6 +136,26 @@ describe('InfoPanel', () => {
     expect(link).toHaveAttribute('target', '_blank')
     expect(within(spec).getByText(/§7-2-0 p\. 5/)).toBeInTheDocument()
     expect(within(spec).getByText('(Table.)')).toBeInTheDocument()
+  })
+
+  it('shows the areas with the scheme’s own evidence, not the node’s', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.nose-gear')
+    const heading = screen.getByRole('heading', { name: 'Area' })
+    expect(screen.getByText('Landing gear (700)')).toBeInTheDocument()
+    const evidence = heading.parentElement!.querySelectorAll('.info-evidence')
+    const areaEvidence = [...evidence].find((e) =>
+      e.textContent?.includes('fig. 1'),
+    )!
+    expect(
+      within(areaEvidence as HTMLElement).getByText(/General engineering/i),
+    ).toBeInTheDocument()
+  })
+
+  it('has no area section for a node without areas', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.landing-gear')
+    expect(screen.queryByRole('heading', { name: 'Area' })).toBeNull()
   })
 
   it('marks an estimate clearly and shows its basis', () => {

@@ -6,7 +6,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { buildLookups, type AircraftLookups } from '../data/lookups.ts'
 import { applyOptions, defaultSelection } from '../data/options.ts'
 import type { AircraftBundle } from '../data/schema.ts'
-import { applyHighlight, nodeIdsAbove, ownMaterials } from './highlight.ts'
+import {
+  DIM_OPACITY,
+  applyDimming,
+  applyHighlight,
+  nodeIdsAbove,
+  ownMaterials,
+} from './highlight.ts'
 import { resolveNodeId } from './nodeId.ts'
 import { loadGlb, repoPath } from './test-glb.ts'
 
@@ -106,6 +112,36 @@ describe.skipIf(!existsSync(bundlePath))('highlight on the A330-200F', () => {
       expect(material.emissive.equals(material.userData.baseEmissive)).toBe(
         true,
       )
+    }
+  })
+
+  it('fades the parts outside the filter, by their nearest node', () => {
+    // The windows (ATA 56) sit inside the fuselage's object (ATA 53).
+    const windows = new Set([
+      'a330-200f.cabin-windows',
+      'a330-200f.cockpit-windows',
+    ])
+    applyDimming(gltf.scene, isNodeId, (id) => !windows.has(id))
+    const clear = meshes(gltf.scene).filter((m) => !m.userData.dimmed)
+    expect(
+      [...new Set(clear.map((m) => resolveNodeId(m, isNodeId)))].sort(),
+    ).toEqual([...windows])
+    const fuselage = meshes(gltf.scene).find((m) =>
+      m.userData.name.startsWith('a330-200f.fuselage/'),
+    )!
+    const faded = fuselage.material as MeshStandardMaterial
+    expect(fuselage.userData.dimmed).toBe(true)
+    expect(faded.transparent).toBe(true)
+    expect(faded.opacity).toBe(DIM_OPACITY)
+    expect(faded.depthWrite).toBe(false)
+
+    applyDimming(gltf.scene, isNodeId, () => false)
+    for (const mesh of meshes(gltf.scene)) {
+      const material = mesh.material as MeshStandardMaterial
+      expect(mesh.userData.dimmed).toBe(false)
+      expect(material.opacity).toBe(material.userData.baseOpacity)
+      expect(material.transparent).toBe(material.userData.baseTransparent)
+      expect(material.depthWrite).toBe(material.userData.baseDepthWrite)
     }
   })
 

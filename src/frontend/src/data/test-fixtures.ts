@@ -18,6 +18,7 @@ export function makeNode(
     status: 'draft',
     ata: '32',
     zone: null,
+    areas: [],
     when: {},
     description: null,
     function: null,
@@ -31,7 +32,7 @@ export function makeNode(
 
 export function makeBundle(): AircraftBundle {
   return {
-    schemaVersion: '1.2.1',
+    schemaVersion: '1.4.0',
     contentHash: 'test',
     aircraft: {
       confidence: 'manufacturer',
@@ -63,10 +64,12 @@ export function makeBundle(): AircraftBundle {
       makeNode('test-plane.landing-gear', null),
       makeNode('test-plane.nose-gear', 'test-plane.landing-gear', {
         geometry: 'mesh',
+        areas: ['700'],
       }),
       makeNode('test-plane.engine-alpha', null, {
         when: { engine: 'alpha' },
         geometry: 'mesh',
+        areas: ['400'],
       }),
     ],
     relationships: [
@@ -99,5 +102,12 @@ export function makeBundle(): AircraftBundle {
         appliesTo: ['test-plane'],
       },
     ],
+    ataChapters: { '32': 'Landing gear' },
+    areaScheme: {
+      confidence: 'general-engineering',
+      citations: [{ source: 'test-source', locator: 'fig. 1', note: null }],
+      basis: null,
+      labels: { '400': 'Engines', '700': 'Landing gear' },
+    },
   }
 }

@@ -20,6 +20,12 @@ import {
 } from '../data/options.ts'
 import type { AircraftBundle } from '../data/schema.ts'
 import type { ViewPresetId } from '../model/camera.ts'
+import {
+  NO_FILTER,
+  toggled,
+  type Filter,
+  type FilterDimension,
+} from './filter.ts'
 import { NOTHING_HIDDEN, type Visibility } from './visibility.ts'
 
 export interface LoadRequest {
@@ -63,6 +69,13 @@ export type ViewerState = {
    */
   visibility: Visibility
 
+  /**
+   * The ATA chapters the tree, the search results and the 3D emphasis are
+   * narrowed to (see filter.ts). Reset when an aircraft loads; kept across
+   * option changes. Not in the URL.
+   */
+  filter: Filter
+
   load(request?: LoadRequest): Promise<void>
   /** Selects a node, or clears the selection. An unknown ID clears it. */
   select(id: string | null): void
@@ -81,6 +94,9 @@ export type ViewerState = {
   /** Ends isolation and shows every hidden node. */
   showAll(): void
   setSearchQuery(query: string): void
+  /** Adds a value to the filter, or removes it if it is there. */
+  toggleFilter(dimension: FilterDimension, value: string): void
+  clearFilter(): void
 }
 
 export type ViewerStore = ReturnType<typeof createViewerStore>
@@ -116,6 +132,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     showDimensions: false,
     visibility: NOTHING_HIDDEN,
     searchQuery: '',
+    filter: NO_FILTER,
 
     async load(request = {}) {
       const ticket = ++latestLoad
@@ -124,6 +141,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         error: null,
         hoveredId: null,
         visibility: NOTHING_HIDDEN,
+        filter: NO_FILTER,
       })
       try {
         const { index, bundle } = await load(request.aircraftId)
@@ -238,6 +256,14 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
 
     setSearchQuery(query) {
       set({ searchQuery: query })
+    },
+
+    toggleFilter(dimension, value) {
+      set({ filter: toggled(get().filter, dimension, value) })
+    },
+
+    clearFilter() {
+      set({ filter: NO_FILTER })
     },
 
     showAll() {

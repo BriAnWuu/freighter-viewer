@@ -190,6 +190,7 @@ def test_build_bundle(repo: Paths) -> None:
     assert data["nodes"][1]["parentId"] == "t1.landing-gear"
     assert data["relationships"][0]["from"] == "t1.gear-actuator"
     assert {s["id"] for s in data["sources"]} == {"maker-doc", "handbook"}
+    assert data["ataChapters"] == {"32": "Landing gear"}
     index = json.loads((repo.dist_dir / "index.json").read_text())
     assert index["aircraft"][0]["contentHash"] == data["contentHash"]
 
@@ -340,3 +341,72 @@ def test_extract_survives_a_bad_page(tmp_path: Path, monkeypatch) -> None:
     assert (n, failed) == (3, [2])
     assert (tmp_path / "text" / "page-0002.txt").read_text() == ""
     assert (tmp_path / "text" / "page-0003.txt").read_text() == "text"
+
+
+# --- areas (generic major zones) ------------------------------------------ #
+
+MESH_NODE = """
+  - id: t1.nose-gear
+    parentId: t1.landing-gear
+    kind: assembly
+    name: Nose gear
+    ata: "32-20"
+    {areas}
+    geometry: mesh
+    status: draft
+    description: Steerable gear.
+    function: Supports the nose.
+    confidence: general-engineering
+    citations: [{{source: handbook, locator: "ch. 13"}}]
+"""
+
+FAA_HANDBOOK = SOURCES + """
+  - id: faa-h-8083-31b
+    title: Aviation Maintenance Technician Handbook – Airframe
+    publisher: Federal Aviation Administration
+    tier: general-engineering
+    documentType: handbook
+    url: https://example.com/amt.pdf
+    retrieved: 2026-01-01
+    license: Public domain.
+"""
+
+
+def use_faa_handbook(paths: Paths) -> None:
+    write(paths.sources_file, FAA_HANDBOOK)
+
+
+def test_mesh_node_needs_areas(repo: Paths) -> None:
+    add_node(repo, MESH_NODE.format(areas=""))
+    assert warnings(repo) == ["geometry 'mesh' but no areas (major zones)"]
+
+
+def test_areas_are_major_zones_without_repeats(repo: Paths) -> None:
+    use_faa_handbook(repo)
+    add_node(repo, MESH_NODE.format(areas='areas: ["700", "700"]'))
+    assert errors(repo) == ["duplicate area"]
+    add_node(repo, MESH_NODE.format(areas='areas: ["710"]'))
+    assert errors(repo)
+
+
+def test_area_scheme_source_must_be_registered(repo: Paths) -> None:
+    add_node(repo, MESH_NODE.format(areas='areas: ["700"]'))
+    assert any("faa-h-8083-31b" in e for e in errors(repo))
+
+
+def test_bundle_carries_the_area_scheme_only_when_used(repo: Paths) -> None:
+    use_faa_handbook(repo)
+    sources = {s.item.id: s.item for s in load_all(repo).sources}
+    without = build.make_bundle(load_all(repo).datasets["t1"], sources)
+    assert without.area_scheme is None
+    assert "faa-h-8083-31b" not in {s.id for s in without.sources}
+
+    add_node(repo, MESH_NODE.format(areas='areas: ["700"]'))
+    assert validate(load_all(repo)) == []
+    bundle = build.make_bundle(load_all(repo).datasets["t1"], sources)
+    data = bundle.model_dump(mode="json", by_alias=True)
+    assert data["nodes"][-1]["areas"] == ["700"]
+    scheme = data["areaScheme"]
+    assert scheme["confidence"] == "general-engineering"
+    assert scheme["labels"]["700"] == "Landing gear and gear doors"
+    assert "faa-h-8083-31b" in {s["id"] for s in data["sources"]}

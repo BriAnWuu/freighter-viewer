@@ -41,6 +41,16 @@ describe('pickNodeId', () => {
     expect(pickNodeId([hitOn(a.part), hitOn(b.part)], isNodeId)).toBe('t.b')
   })
 
+  it('prefers a farther hit on a preferred node, else takes the nearest', () => {
+    const a = named('t.a')
+    const b = named('t.b')
+    const hits = [hitOn(a.part), hitOn(b.part)]
+    expect(pickNodeId(hits, isNodeId, (id) => id === 't.b')).toBe('t.b')
+    expect(pickNodeId(hits, isNodeId, () => false)).toBe('t.a')
+    b.group.visible = false
+    expect(pickNodeId(hits, isNodeId, (id) => id === 't.b')).toBe('t.a')
+  })
+
   it('returns null with no drawn hit', () => {
     const a = named('t.a')
     a.group.visible = false

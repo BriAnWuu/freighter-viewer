@@ -340,3 +340,21 @@ describe('load with isolate', () => {
     }
   })
 })
+
+describe('filter', () => {
+  it('toggles values, clears, keeps across option changes and resets on load', async () => {
+    const store = await readyStore()
+    const { toggleFilter, clearFilter, setOption } = store.getState()
+    toggleFilter('ata', '32')
+    toggleFilter('ata', '27')
+    toggleFilter('ata', '27')
+    expect([...store.getState().filter.ata]).toEqual(['32'])
+    setOption('engine', 'beta')
+    expect([...store.getState().filter.ata]).toEqual(['32'])
+    clearFilter()
+    expect(store.getState().filter.ata.size).toBe(0)
+    toggleFilter('ata', '32')
+    await store.getState().load()
+    expect(store.getState().filter.ata.size).toBe(0)
+  })
+})

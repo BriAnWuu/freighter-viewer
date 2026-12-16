@@ -100,7 +100,38 @@ function NodeDetails({
       <p className={node.function ? undefined : 'info-missing'}>
         {node.function ?? 'No function recorded yet.'}
       </p>
+      <Areas areas={node.areas} lookups={lookups} />
       <Specifications specs={node.specifications} lookups={lookups} />
+    </>
+  )
+}
+
+/**
+ * Where the node lies, as generic major zones, with the scheme's own
+ * evidence: the areas are general engineering, whatever the node's own
+ * confidence.
+ */
+function Areas({
+  areas,
+  lookups,
+}: {
+  areas: readonly string[]
+  lookups: AircraftLookups
+}) {
+  const scheme = lookups.bundle.areaScheme
+  if (!scheme || areas.length === 0) return null
+  return (
+    <>
+      <h3>Area</h3>
+      <p>
+        {areas
+          .map((a) => (scheme.labels[a] ? `${scheme.labels[a]} (${a})` : a))
+          .join(', ')}
+      </p>
+      <p className="info-hint">
+        Generic major zones, not the manufacturer’s zone numbers.
+      </p>
+      <EvidenceLine evidence={scheme} lookups={lookups} />
     </>
   )
 }

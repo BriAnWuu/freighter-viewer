@@ -17,12 +17,15 @@ export function SearchBox({
   results,
   active,
   setActive,
+  filtered = false,
 }: {
   /** Null when there is no query. */
   results: readonly SearchResult[] | null
   /** Index of the active result, or -1. */
   active: number
   setActive(index: number): void
+  /** Whether a filter narrows the results; the status says so. */
+  filtered?: boolean
 }) {
   const query = useViewer((s) => s.searchQuery)
   const setQuery = useViewer((s) => s.setSearchQuery)
@@ -99,14 +102,18 @@ export function SearchBox({
         onKeyDown={onKeyDown}
       />
       <p id="search-status" className="search-status" aria-live="polite">
-        {count === null
-          ? ''
-          : count === 0
-            ? 'No components match.'
-            : `${count} ${count === 1 ? 'match' : 'matches'}`}
+        {statusText(count, filtered)}
       </p>
     </div>
   )
+}
+
+function statusText(count: number | null, filtered: boolean): string {
+  if (count === null) return ''
+  const scope = filtered ? ' in the filter' : ''
+  return count === 0
+    ? `No components match${scope}.`
+    : `${count} ${count === 1 ? 'match' : 'matches'}${scope}`
 }
 
 function isTextField(target: EventTarget | null): boolean {

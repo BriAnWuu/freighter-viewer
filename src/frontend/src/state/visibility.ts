@@ -84,7 +84,7 @@ export function lockedReason(
 }
 
 /** True if the user has hidden anything or isolated a node. */
-export function isFiltered({ hiddenIds, isolatedId }: Visibility): boolean {
+export function hidesAnything({ hiddenIds, isolatedId }: Visibility): boolean {
   return hiddenIds.size > 0 || isolatedId !== null
 }
 
