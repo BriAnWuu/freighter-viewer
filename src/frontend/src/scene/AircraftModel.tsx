@@ -3,12 +3,13 @@ import { useLoader, type ThreeEvent } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo } from 'react'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { visiblePoints } from '../model/camera.ts'
+import { modelPoints } from '../model/camera.ts'
 import { dimensionLines, readMeasures } from '../model/dimensions.ts'
 import { applyHighlight, ownMaterials } from '../model/highlight.ts'
 import { CLICK_SLOP, pickNodeId } from '../model/pick.ts'
 import { applyNodeVisibility, modelUrl } from '../model/scene.ts'
 import { useViewer } from '../state/store.ts'
+import { drawnIds } from '../state/visibility.ts'
 import { DimensionsOverlay } from './DimensionsOverlay.tsx'
 import { useCameraPresets } from './useCameraPresets.ts'
 
@@ -30,6 +31,7 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   const selectedId = useViewer((s) => s.selectedId)
   const hoveredId = useViewer((s) => s.hoveredId)
   const showDimensions = useViewer((s) => s.showDimensions)
+  const visibility = useViewer((s) => s.visibility)
   const select = useViewer((s) => s.select)
   const hover = useViewer((s) => s.hover)
 
@@ -39,14 +41,17 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   )
   const isNodeId = useCallback((id: string) => nodeIds.has(id), [nodeIds])
 
-  // Hide the objects of nodes the current options leave out.
+  // Hide the objects of nodes the current options leave out, and the parts
+  // the user hid or isolated away.
   useLayoutEffect(() => {
+    const drawn = lookups ? drawnIds(lookups, visibility) : new Set<string>()
     applyNodeVisibility(
       gltf.scene,
       (id) => nodeIds.has(id),
       (id) => lookups?.node(id) !== undefined,
+      (id) => drawn.has(id),
     )
-  }, [gltf.scene, nodeIds, lookups])
+  }, [gltf.scene, nodeIds, lookups, visibility])
 
   useCursor(hoveredId !== null)
 
@@ -63,15 +68,23 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
     )
   }, [gltf.scene, isNodeId, lookups, selectedId, hoveredId])
 
+  // The overlay measures the whole aircraft, so it is placed around the
+  // whole configured model, whatever the user hid. It is off while a part is
+  // isolated: its lines would pull every view back out to the full aircraft.
+  const isolated = visibility.isolatedId !== null
   const dimensions = useMemo(
     () =>
-      showDimensions && lookups
+      showDimensions && !isolated && lookups
         ? dimensionLines(
             readMeasures(lookups),
-            visiblePoints(gltf.scene, isNodeId),
+            modelPoints(
+              gltf.scene,
+              isNodeId,
+              (id) => lookups.node(id) !== undefined,
+            ),
           )
         : [],
-    [gltf.scene, isNodeId, lookups, showDimensions],
+    [gltf.scene, isNodeId, lookups, showDimensions, isolated],
   )
 
   // Framing on load, and the preset views.

@@ -38,10 +38,11 @@ const prefersReducedMotion = () =>
 /**
  * Drives the camera for the preset views. Each newly loaded model is framed
  * at once from three-quarters; after that, the camera belongs to the user
- * except when a preset is asked for through the store (`showView`), which
- * moves it there in a short, eased flight. Grabbing the view with the mouse
- * ends a flight where it is. The views leave room for `dimensions`, the
- * overlay lines now drawn (none when it is off).
+ * except when the store asks for a move (`showView`): a preset view, or a
+ * refit after isolation changes, which frames what is drawn from the current
+ * direction. Either is a short, eased flight. Grabbing the view with the
+ * mouse ends a flight where it is. The views leave room for `dimensions`,
+ * the overlay lines now drawn (none when it is off).
  */
 export function useCameraPresets(
   scene: Object3D,
@@ -59,8 +60,17 @@ export function useCameraPresets(
   const flight = useRef<Flight | null>(null)
 
   const viewOf = useCallback(
-    (id: ViewPresetId): CameraView | null => {
+    (id: ViewPresetId | 'refit'): CameraView | null => {
       if (!(camera instanceof PerspectiveCamera)) return null
+      // A refit keeps the direction the user is looking from, with the
+      // margin of the 3/4 view.
+      let preset = viewPreset(id === 'refit' ? 'three-quarter' : id)
+      if (id === 'refit' && controls) {
+        const back = camera.position.clone().sub(controls.target)
+        if (back.lengthSq() > 0) {
+          preset = { ...preset, direction: [back.x, back.y, back.z] }
+        }
+      }
       const focusIds = (slug: string) =>
         new Set(
           aircraftId && lookups
@@ -68,7 +78,7 @@ export function useCameraPresets(
             : [],
         )
       return presetView(
-        viewPreset(id),
+        preset,
         scene,
         isNodeId,
         focusIds,
@@ -77,7 +87,7 @@ export function useCameraPresets(
         dimensions.flatMap((line) => [line.from, line.to]),
       )
     },
-    [camera, scene, isNodeId, aircraftId, lookups, dimensions],
+    [camera, controls, scene, isNodeId, aircraftId, lookups, dimensions],
   )
 
   // Frame each newly loaded model once.

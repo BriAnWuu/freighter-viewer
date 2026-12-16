@@ -2,15 +2,19 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeBundle } from '../data/test-fixtures.ts'
 import { createViewerStore } from './store.ts'
+import { NOTHING_HIDDEN } from './visibility.ts'
 import { connectUrl, readQuery, writeQuery } from './url.ts'
 
 describe('readQuery', () => {
   it('reads the aircraft, the node and every other key as an option', () => {
     expect(
-      readQuery('?aircraft=test-plane&node=test-plane.engine&engine=beta&x=1'),
+      readQuery(
+        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&engine=beta&x=1',
+      ),
     ).toEqual({
       aircraftId: 'test-plane',
       nodeId: 'test-plane.engine',
+      isolateId: 'test-plane.engine',
       options: { engine: 'beta', x: '1' },
     })
   })
@@ -19,6 +23,7 @@ describe('readQuery', () => {
     expect(readQuery('')).toEqual({
       aircraftId: undefined,
       nodeId: undefined,
+      isolateId: undefined,
       options: {},
     })
   })
@@ -30,6 +35,7 @@ describe('writeQuery', () => {
     bundle: makeBundle(),
     options: { engine: 'alpha' },
     selectedId: null,
+    visibility: NOTHING_HIDDEN,
   }
 
   it('writes the aircraft and leaves out default options', () => {
@@ -44,6 +50,18 @@ describe('writeQuery', () => {
         options: { engine: 'beta' },
       }),
     ).toBe('?aircraft=test-plane&node=test-plane.nose-gear&engine=beta')
+  })
+
+  it('writes the isolated node, but not hidden ones', () => {
+    expect(
+      writeQuery({
+        ...ready,
+        visibility: {
+          hiddenIds: new Set(['test-plane.nose-gear']),
+          isolatedId: 'test-plane.landing-gear',
+        },
+      }),
+    ).toBe('?aircraft=test-plane&isolate=test-plane.landing-gear')
   })
 
   it('writes nothing until the data is ready', () => {
@@ -116,6 +134,30 @@ describe('connectUrl', () => {
     expect(win.location.search).toBe(
       '?aircraft=test-plane&node=test-plane.nose-gear&engine=beta',
     )
+  })
+
+  it('loads and mirrors isolation', async () => {
+    const { store, win } = await connect(
+      '?aircraft=test-plane&isolate=test-plane.landing-gear',
+    )
+    expect(store.getState().visibility.isolatedId).toBe(
+      'test-plane.landing-gear',
+    )
+    store.getState().isolate('test-plane.nose-gear')
+    expect(win.location.search).toBe(
+      '?aircraft=test-plane&isolate=test-plane.nose-gear',
+    )
+    store.getState().setHidden('test-plane.nose-gear', true)
+    expect(win.location.search).toBe(
+      '?aircraft=test-plane&isolate=test-plane.nose-gear',
+    )
+    store.getState().showAll()
+    expect(win.location.search).toBe('?aircraft=test-plane')
+  })
+
+  it('drops an isolate value that is not shown', async () => {
+    const { win } = await connect('?isolate=nope')
+    expect(win.location.search).toBe('?aircraft=test-plane')
   })
 
   it('does not rewrite a URL that already matches', async () => {

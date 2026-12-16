@@ -75,10 +75,14 @@ data that already exists; steps 6 and 7 add data first.
   _Done: checkout v7, setup-python v7, setup-node v7, pnpm/action-setup v6. Release notes checked: no input we use was removed. The deploy now also requires the frontend run to come from a push, so a pull request from a branch named `main` cannot trigger it._
 
 ### 1. Visibility and isolate
-- [ ] Store: a set of hidden node IDs, and an optional isolated node. Hiding a node hides its descendants; isolating shows only that node, its descendants and nothing else.
-- [ ] Controls: hide and show on each tree row; "Isolate" and "Show all" in the info panel and the view toolbar
-- [ ] Picking, highlight and the preset views follow what is drawn (they already skip hidden objects and fit to the visible model); tests for both
-- [ ] Isolate goes in the URL (`?isolate=<id>`) so it can be shared; hidden parts do not
+- [x] Store: a set of hidden node IDs, and an optional isolated node. Hiding a node hides its descendants; isolating shows only that node, its descendants and nothing else.
+  _Done: `state/visibility.ts` (`drawnIds`, `lockedBy`, `drawableIds`) and `visibility` in the store, with `setHidden`, `isolate` and `showAll`. Isolating shows anything hidden before; an option change moves an isolated engine variant to its parent, as with the selection; loading resets both. The scene hides a node's own part meshes rather than its object, because node objects nest (the fairing and windows sit inside the fuselage object)._
+- [x] Controls: hide and show on each tree row; "Isolate" and "Show all" in the info panel and the view toolbar
+  _Done: an eye button on rows with geometry in their subtree (shown on hover, and always when hidden or locked). Rows that are not drawn are dimmed; rows under a hidden node or outside the isolated one are locked, with the reason as a tooltip. Hide, Isolate and Show all in the info panel; Isolate (on the selection) and Show all in the toolbar. Isolate does not move the camera yet; the preset views refit when pressed (item 3)._
+- [x] Picking, highlight and the preset views follow what is drawn (they already skip hidden objects and fit to the visible model); tests for both
+  _Done: `model/visibility.test.ts` on the real model: clicks pass through a hidden fuselage, reach an isolated fairing inside it, and miss everything else; the 3/4 view frames the isolated fairing; the landing-gear view has nothing to frame with the gear hidden (its button is then off). Isolating, or ending isolation, refits the camera from its current direction (`refit` request). The dimensions overlay measures the whole aircraft, so it stays placed on the whole configured model (`modelPoints`) when parts are hidden, and is off while a part is isolated, since its lines would pull the camera back out. Highlight needed no change: a hidden part's tint is not drawn._
+- [x] Isolate goes in the URL (`?isolate=<id>`) so it can be shared; hidden parts do not
+  _Done: `isolate` is read on load (ignored if the node is not in the configuration) and mirrored like `node`, so a link opens framed on the isolated part. Hidden parts stay out of the URL: a working state, and a long list would make links unwieldy._
 
 ### 2. Search
 - [ ] Client-side search over name, aliases, ID and description, in a box above the tree. A plain normalised substring and token match first; a fuzzy library only if that proves too weak (see pivots).
@@ -138,3 +142,6 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-15: Tracker written after Phase 1 closed (gate passed; tracker archived). Problems P1–P3 found while planning: no usable source for zones, no glossary type, lights are ATA 33. Decisions D1–D3 open.
 - 2026-12-15: Step 0: GitHub Actions moved to current majors; deploy limited to pushes to main.
 - 2026-12-15: Step 0 done: tab icon added.
+- 2026-12-15: Step 1: visibility store and controls (tree, info panel, toolbar).
+- 2026-12-15: Step 1: picking, preset views and the dimensions overlay follow hide and isolate.
+- 2026-12-15: Step 1 done: isolate in the URL.

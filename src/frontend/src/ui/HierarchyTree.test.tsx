@@ -95,6 +95,74 @@ describe('HierarchyTree', () => {
     expect(queryRow('test-plane.engine-alpha')).toBeNull()
   })
 
+  it('hides and shows a node from its row', () => {
+    render(<HierarchyTree />)
+    setReady()
+    const eye = screen.getByRole('button', {
+      name: 'Hide test-plane.engine-alpha',
+    })
+    expect(eye).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(eye)
+    expect([...viewerStore.getState().visibility.hiddenIds]).toEqual([
+      'test-plane.engine-alpha',
+    ])
+    expect(eye).toHaveAttribute('aria-pressed', 'true')
+    expect(eye.closest('.hierarchy-row')).toHaveClass('hierarchy-row--undrawn')
+    fireEvent.click(eye)
+    expect(viewerStore.getState().visibility.hiddenIds.size).toBe(0)
+  })
+
+  it('offers no show/hide button for a node with nothing to draw', () => {
+    const bundle = makeBundle()
+    bundle.nodes[1].geometry = 'none' // nose gear: then landing gear has none
+    act(() =>
+      viewerStore.setState({
+        status: 'ready',
+        bundle,
+        options: { engine: 'alpha' },
+        lookups: buildLookups(applyOptions(bundle, { engine: 'alpha' })),
+      }),
+    )
+    render(<HierarchyTree />)
+    expect(
+      screen.queryByRole('button', { name: 'Hide test-plane.landing-gear' }),
+    ).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Hide test-plane.engine-alpha' }),
+    ).toBeInTheDocument()
+  })
+
+  it('locks the rows under a hidden node, naming it', () => {
+    render(<HierarchyTree />)
+    setReady('test-plane.nose-gear')
+    act(() => viewerStore.getState().setHidden('test-plane.landing-gear', true))
+    const eye = screen.getByRole('button', {
+      name: 'Hide test-plane.nose-gear',
+    })
+    expect(eye).toBeDisabled()
+    expect(eye).toHaveAttribute('title', 'Hidden with test-plane.landing-gear')
+    expect(eye.closest('.hierarchy-row')).toHaveClass('hierarchy-row--undrawn')
+  })
+
+  it('dims and locks the rows outside an isolated node', () => {
+    render(<HierarchyTree />)
+    setReady()
+    act(() => viewerStore.getState().isolate('test-plane.engine-alpha'))
+    const gear = screen.getByRole('button', {
+      name: 'Hide test-plane.landing-gear',
+    })
+    expect(gear).toBeDisabled()
+    expect(gear).toHaveAttribute('title', 'Outside the isolated part')
+    expect(gear.closest('.hierarchy-row')).toHaveClass('hierarchy-row--undrawn')
+    const engine = screen.getByRole('button', {
+      name: 'Hide test-plane.engine-alpha',
+    })
+    expect(engine).toBeEnabled()
+    expect(engine.closest('.hierarchy-row')).not.toHaveClass(
+      'hierarchy-row--undrawn',
+    )
+  })
+
   it('shows the ATA chapter', () => {
     render(<HierarchyTree />)
     setReady()

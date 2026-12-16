@@ -68,4 +68,17 @@ describe('ViewPresets', () => {
     expect(screen.getByRole('button', { name: 'Landing gear' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Top' })).toBeEnabled()
   })
+
+  it('turns the landing gear view off when no gear is drawn', () => {
+    render(<ViewPresets />)
+    setReady()
+    const gear = () => screen.getByRole('button', { name: 'Landing gear' })
+    expect(gear()).toBeEnabled()
+    act(() => viewerStore.getState().setHidden('test-plane.nose-gear', true))
+    expect(gear()).toBeDisabled()
+    act(() => viewerStore.getState().isolate('test-plane.nose-gear'))
+    expect(gear()).toBeEnabled()
+    act(() => viewerStore.getState().isolate('test-plane.engine-alpha'))
+    expect(gear()).toBeDisabled()
+  })
 })

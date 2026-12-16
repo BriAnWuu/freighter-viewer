@@ -1,7 +1,7 @@
 // Preset camera views (CLAUDE.md §3.1), computed from the loaded model so
 // they work for any aircraft in the ADR 0005 frame (+X left, +Y up, +Z nose).
 import { Box3, Matrix4, Mesh, Spherical, Vector3, type Object3D } from 'three'
-import { resolveNodeId } from './nodeId.ts'
+import { gltfName, resolveNodeId } from './nodeId.ts'
 
 export type ViewPresetId =
   'three-quarter' | 'front' | 'side' | 'top' | 'bottom' | 'landing-gear'
@@ -77,16 +77,45 @@ export function visiblePoints(
       const id = resolveNodeId(object, isNodeId)
       if (id === null || !include(id)) return
     }
-    const position = object.geometry.getAttribute('position')
-    for (let i = 0; i < position.count; i++) {
-      points.push(
-        new Vector3()
-          .fromBufferAttribute(position, i)
-          .applyMatrix4(object.matrixWorld),
-      )
-    }
+    pushVertices(object, points)
   })
   return points
+}
+
+/**
+ * World-space vertices of the whole configured model: every mesh whose nodes
+ * (each node object above it) are all `isShown`, whatever the user hid or
+ * isolated. For what describes the aircraft as a whole, such as the
+ * dimensions overlay. Reads the data, not `visible`, so it is right even
+ * before the scene's visibility has caught up with an option change.
+ */
+export function modelPoints(
+  root: Object3D,
+  isNodeId: (id: string) => boolean,
+  isShown: (nodeId: string) => boolean,
+): Vector3[] {
+  root.updateWorldMatrix(true, true)
+  const points: Vector3[] = []
+  root.traverse((object) => {
+    if (!(object instanceof Mesh)) return
+    for (let o: Object3D | null = object; o; o = o.parent) {
+      const name = gltfName(o)
+      if (isNodeId(name) && !isShown(name)) return
+    }
+    pushVertices(object, points)
+  })
+  return points
+}
+
+function pushVertices(mesh: Mesh, out: Vector3[]): void {
+  const position = mesh.geometry.getAttribute('position')
+  for (let i = 0; i < position.count; i++) {
+    out.push(
+      new Vector3()
+        .fromBufferAttribute(position, i)
+        .applyMatrix4(mesh.matrixWorld),
+    )
+  }
 }
 
 /**

@@ -2,6 +2,7 @@ import type { AircraftLookups } from '../data/lookups.ts'
 import type { Citation, Confidence, Specification } from '../data/schema.ts'
 import { useViewer } from '../state/store.ts'
 import { confidenceText, formatValue } from './format.ts'
+import { NodeVisibilityActions } from './VisibilityControls.tsx'
 
 /** What every sourced record carries (CLAUDE.md §4.3). */
 interface Evidence {
@@ -40,6 +41,7 @@ function AircraftDetails({ lookups }: { lookups: AircraftLookups }) {
       <p className="info-hint">
         Select a part in the 3D view or the component list for its details.
       </p>
+      <NodeVisibilityActions id={null} lookups={lookups} />
       <EvidenceLine evidence={aircraft} lookups={lookups} />
       {aircraft.summary && <p>{aircraft.summary}</p>}
       <Specifications specs={aircraft.specifications} lookups={lookups} />
@@ -85,6 +87,7 @@ function NodeDetails({
       </nav>
       <h2>{node.name}</h2>
       <p className="info-facts">{facts.join(' · ')}</p>
+      <NodeVisibilityActions id={node.id} lookups={lookups} />
       <EvidenceLine evidence={node} lookups={lookups} />
       {node.aliases.length > 0 && (
         <p className="info-aliases">Also called {node.aliases.join(', ')}.</p>

@@ -12,6 +12,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { buildLookups } from '../data/lookups.ts'
 import { applyOptions, defaultSelection } from '../data/options.ts'
 import type { AircraftBundle } from '../data/schema.ts'
+import { drawnIds } from '../state/visibility.ts'
+import { isDrawn } from './pick.ts'
 import { gltfName } from './nodeId.ts'
 import { applyNodeVisibility, modelUrl, visibleBounds } from './scene.ts'
 import { loadGlb, repoPath } from './test-glb.ts'
@@ -37,6 +39,56 @@ describe('visibleBounds', () => {
   })
 })
 
+describe('applyNodeVisibility', () => {
+  // body (node) ─ body/skin (part)
+  //             └ fairing (node) ─ fairing/panel (part)
+  // engine (node, itself a mesh)
+  function scene() {
+    const named = <T extends Group | Mesh>(object: T, name: string) => {
+      object.userData.name = name
+      return object
+    }
+    const root = new Group()
+    const body = named(new Group(), 'body')
+    const skin = named(new Mesh(unitBox()), 'body/skin')
+    const fairing = named(new Group(), 'fairing')
+    const panel = named(new Mesh(unitBox()), 'fairing/panel')
+    const engine = named(new Mesh(unitBox()), 'engine')
+    fairing.add(panel)
+    body.add(skin, fairing)
+    root.add(body, engine)
+    return { root, body, skin, fairing, panel, engine }
+  }
+  const nodes = new Set(['body', 'fairing', 'engine'])
+  const isNodeId = (id: string) => nodes.has(id)
+  const all = () => true
+
+  it('draws a nested node whose parent node is not drawn', () => {
+    const s = scene()
+    applyNodeVisibility(s.root, isNodeId, all, (id) => id === 'fairing')
+    expect(isDrawn(s.panel)).toBe(true)
+    expect(isDrawn(s.skin)).toBe(false)
+    expect(isDrawn(s.engine)).toBe(false)
+  })
+
+  it('hides a node object left out by the options, with what it holds', () => {
+    const s = scene()
+    applyNodeVisibility(s.root, isNodeId, (id) => id !== 'body', all)
+    expect(isDrawn(s.skin)).toBe(false)
+    expect(isDrawn(s.panel)).toBe(false)
+    expect(isDrawn(s.engine)).toBe(true)
+  })
+
+  it('draws everything again when every node is drawn', () => {
+    const s = scene()
+    applyNodeVisibility(s.root, isNodeId, all, () => false)
+    applyNodeVisibility(s.root, isNodeId, all)
+    for (const mesh of [s.skin, s.panel, s.engine]) {
+      expect(isDrawn(mesh)).toBe(true)
+    }
+  })
+})
+
 /** A geometry spanning (0, 0, 0) to (1, 1, 1). */
 function unitBox() {
   return new BufferGeometry().setAttribute(
@@ -53,14 +105,22 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F model visibility', () => {
     bundle = JSON.parse(readFileSync(bundlePath, 'utf8')) as AircraftBundle
   })
 
-  function shownIds(engine: string): string[] {
+  function shownIds(
+    engine: string,
+    visibility = {
+      hiddenIds: new Set<string>(),
+      isolatedId: null as string | null,
+    },
+  ): string[] {
     const options = { ...defaultSelection(bundle.aircraft), engine }
     const lookups = buildLookups(applyOptions(bundle, options))
     const ids = new Set(bundle.nodes.map((n) => n.id))
+    const drawn = drawnIds(lookups, visibility)
     applyNodeVisibility(
       gltf.scene,
       (id) => ids.has(id),
       (id) => lookups.node(id) !== undefined,
+      (id) => drawn.has(id),
     )
     const shown: string[] = []
     gltf.scene.traverseVisible((o) => {
@@ -80,6 +140,37 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F model visibility', () => {
     }
     expect(shown).toContain('a330-200f.fuselage')
     expect(shown).toHaveLength(26) // 28 mesh nodes less the other engine pair
+  })
+
+  /** Node IDs with a drawn part mesh, i.e. what is on screen. */
+  function drawnMeshNodes(): string[] {
+    const out = new Set<string>()
+    gltf.scene.traverseVisible((o) => {
+      const name = gltfName(o)
+      if (o instanceof Mesh && name.includes('/')) out.add(name.split('/')[0])
+    })
+    return [...out].sort()
+  }
+
+  it('isolates the nose-gear fairing inside the fuselage object', () => {
+    shownIds('pw4000', {
+      hiddenIds: new Set(),
+      isolatedId: 'a330-200f.nose-gear-fairing',
+    })
+    expect(drawnMeshNodes()).toEqual(['a330-200f.nose-gear-fairing'])
+  })
+
+  it('hides the fuselage with the windows and fairing under it', () => {
+    shownIds('pw4000', {
+      hiddenIds: new Set(['a330-200f.fuselage']),
+      isolatedId: null,
+    })
+    const drawn = drawnMeshNodes()
+    expect(drawn).not.toContain('a330-200f.fuselage')
+    expect(drawn).not.toContain('a330-200f.cabin-windows')
+    expect(drawn).not.toContain('a330-200f.nose-gear-fairing')
+    expect(drawn).toContain('a330-200f.wings')
+    expect(drawn).toHaveLength(26 - 4)
   })
 
   it('frames the shown model: about 60 m long and wide', () => {

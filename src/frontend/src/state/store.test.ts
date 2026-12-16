@@ -219,3 +219,124 @@ describe('showView', () => {
     expect(store.getState().viewRequest).toEqual({ preset: 'top', seq: 2 })
   })
 })
+
+describe('visibility', () => {
+  const hidden = (store: Awaited<ReturnType<typeof readyStore>>) => [
+    ...store.getState().visibility.hiddenIds,
+  ]
+
+  it('starts with nothing hidden or isolated', async () => {
+    const { visibility } = (await readyStore()).getState()
+    expect(visibility.hiddenIds.size).toBe(0)
+    expect(visibility.isolatedId).toBeNull()
+  })
+
+  it('hides and shows nodes, ignoring unknown ones', async () => {
+    const store = await readyStore()
+    const { setHidden } = store.getState()
+    setHidden('test-plane.engine-alpha', true)
+    setHidden('test-plane.fan-alpha', true)
+    setHidden('nope', true)
+    setHidden('test-plane.engine-beta', true) // not in this configuration
+    expect(hidden(store)).toEqual([
+      'test-plane.engine-alpha',
+      'test-plane.fan-alpha',
+    ])
+    setHidden('test-plane.engine-alpha', false)
+    expect(hidden(store)).toEqual(['test-plane.fan-alpha'])
+  })
+
+  it('leaves the state alone when nothing changes', async () => {
+    const store = await readyStore()
+    const before = store.getState().visibility
+    store.getState().setHidden('test-plane.engine', false)
+    store.getState().isolate(null)
+    expect(store.getState().visibility).toBe(before)
+  })
+
+  it('isolates a node and shows what was hidden', async () => {
+    const store = await readyStore()
+    store.getState().setHidden('test-plane.fan-alpha', true)
+    store.getState().isolate('test-plane.engine-alpha')
+    expect(store.getState().visibility.isolatedId).toBe(
+      'test-plane.engine-alpha',
+    )
+    expect(hidden(store)).toEqual([])
+    store.getState().isolate('nope')
+    expect(store.getState().visibility.isolatedId).toBe(
+      'test-plane.engine-alpha',
+    )
+    store.getState().isolate(null)
+    expect(store.getState().visibility.isolatedId).toBeNull()
+  })
+
+  it('shows everything with showAll', async () => {
+    const store = await readyStore()
+    store.getState().isolate('test-plane.engine')
+    store.getState().setHidden('test-plane.fan-alpha', true)
+    store.getState().showAll()
+    expect(store.getState().visibility).toMatchObject({ isolatedId: null })
+    expect(hidden(store)).toEqual([])
+  })
+
+  it('moves an isolated node the options leave out to its nearest shown ancestor, and keeps hidden IDs', async () => {
+    const store = await readyStore()
+    store.getState().isolate('test-plane.engine-alpha')
+    store.getState().setHidden('test-plane.fan-alpha', true)
+    store.getState().setOption('engine', 'beta')
+    expect(store.getState().visibility.isolatedId).toBe('test-plane.engine')
+    expect(hidden(store)).toEqual(['test-plane.fan-alpha'])
+  })
+
+  it('resets on load', async () => {
+    const store = await readyStore()
+    store.getState().isolate('test-plane.engine')
+    store.getState().setHidden('test-plane.fan-alpha', true)
+    await store.getState().load()
+    expect(store.getState().visibility.isolatedId).toBeNull()
+    expect(hidden(store)).toEqual([])
+  })
+})
+
+describe('refit on isolation changes', () => {
+  const request = (store: Awaited<ReturnType<typeof readyStore>>) =>
+    store.getState().viewRequest
+
+  it('refits when a node is isolated or isolation ends, not on hide', async () => {
+    const store = await readyStore()
+    store.getState().setHidden('test-plane.fan-alpha', true)
+    expect(request(store)).toBeNull()
+    store.getState().isolate('test-plane.engine-alpha')
+    expect(request(store)).toEqual({ preset: 'refit', seq: 1 })
+    store.getState().isolate('test-plane.engine-alpha') // already isolated
+    expect(request(store)?.seq).toBe(1)
+    store.getState().isolate(null)
+    expect(request(store)).toEqual({ preset: 'refit', seq: 2 })
+  })
+
+  it('refits on showAll only when it ends an isolation', async () => {
+    const store = await readyStore()
+    store.getState().setHidden('test-plane.fan-alpha', true)
+    store.getState().showAll()
+    expect(request(store)).toBeNull()
+    store.getState().isolate('test-plane.engine')
+    store.getState().showAll()
+    expect(request(store)).toEqual({ preset: 'refit', seq: 2 })
+  })
+})
+
+describe('load with isolate', () => {
+  it('isolates the requested node if it is shown', async () => {
+    const store = await readyStore({ isolateId: 'test-plane.engine-alpha' })
+    expect(store.getState().visibility.isolatedId).toBe(
+      'test-plane.engine-alpha',
+    )
+  })
+
+  it('ignores a requested node that is left out or unknown', async () => {
+    for (const isolateId of ['test-plane.engine-beta', 'nope']) {
+      const store = await readyStore({ isolateId })
+      expect(store.getState().visibility.isolatedId).toBeNull()
+    }
+  })
+})

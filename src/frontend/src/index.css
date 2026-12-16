@@ -187,6 +187,55 @@ body,
   font-size: 0.75rem;
 }
 
+.hierarchy-visibility {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* The eye shows on hover or focus, and always on rows the user hid. */
+button.hierarchy-visibility {
+  opacity: 0;
+}
+
+.hierarchy-row:hover button.hierarchy-visibility,
+button.hierarchy-visibility:focus-visible,
+button.hierarchy-visibility[aria-pressed='true'] {
+  opacity: 1;
+}
+
+/* Touch screens have no hover: always show the eye there. */
+@media (hover: none) {
+  button.hierarchy-visibility {
+    opacity: 1;
+  }
+}
+
+button.hierarchy-visibility:hover:not(:disabled) {
+  background: #e6ebf3;
+  color: var(--text);
+}
+
+button.hierarchy-visibility:disabled {
+  cursor: default;
+}
+
+.hierarchy-row--undrawn .hierarchy-name {
+  color: var(--muted);
+}
+
+.hierarchy-row--undrawn button.hierarchy-visibility {
+  opacity: 1;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -231,6 +280,39 @@ body,
 
 .info-missing {
   font-style: italic;
+}
+
+.info-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.info-actions button {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.info-actions button:hover:not(:disabled) {
+  background: #e6ebf3;
+}
+
+.info-actions button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.info-actions button[aria-pressed='true'] {
+  border-color: #9ab8ee;
+  background: #d6e4fb;
+  color: #0b3d91;
 }
 
 .info-path {
