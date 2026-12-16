@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from .ata import ATA_CHAPTERS, chapter_of
 from .loader import Dataset, Paths
 from .models import SCHEMA_VERSION, Bundle, Node, Source
 
@@ -49,6 +50,9 @@ def make_bundle(ds: Dataset, sources: dict[str, Source]) -> Bundle:
         nodes=nodes,
         relationships=rels,
         sources=[sources[s] for s in sorted(cited)],
+        ata_chapters={
+            ch: ATA_CHAPTERS[ch] for ch in sorted({chapter_of(n.ata) for n in nodes})
+        },
     )
     payload = bundle.model_dump(mode="json", by_alias=True, exclude={"content_hash"})
     bundle.content_hash = hashlib.sha256(_dump(payload).encode()).hexdigest()[:16]

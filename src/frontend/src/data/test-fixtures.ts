@@ -31,7 +31,7 @@ export function makeNode(
 
 export function makeBundle(): AircraftBundle {
   return {
-    schemaVersion: '1.2.1',
+    schemaVersion: '1.3.0',
     contentHash: 'test',
     aircraft: {
       confidence: 'manufacturer',
@@ -99,5 +99,6 @@ export function makeBundle(): AircraftBundle {
         appliesTo: ['test-plane'],
       },
     ],
+    ataChapters: { '32': 'Landing gear' },
   }
 }

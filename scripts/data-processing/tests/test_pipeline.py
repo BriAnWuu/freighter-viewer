@@ -190,6 +190,7 @@ def test_build_bundle(repo: Paths) -> None:
     assert data["nodes"][1]["parentId"] == "t1.landing-gear"
     assert data["relationships"][0]["from"] == "t1.gear-actuator"
     assert {s["id"] for s in data["sources"]} == {"maker-doc", "handbook"}
+    assert data["ataChapters"] == {"32": "Landing gear"}
     index = json.loads((repo.dist_dir / "index.json").read_text())
     assert index["aircraft"][0]["contentHash"] == data["contentHash"]
 

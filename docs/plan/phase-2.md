@@ -95,7 +95,8 @@ data that already exists; steps 6 and 7 add data first.
   _Done: `src/gate.test.tsx`. On the real A330-200F bundle, under each engine option, it renders the app, types each node's name in the search box, presses Enter, and checks the info panel shows that node with at least one cited source. All 49 nodes pass. Checked that it fails when Enter picks the wrong result._
 
 ### 3. Filter by ATA chapter (and area, per D1)
-- [ ] Filter chips or a select for ATA chapter, from the chapters in the bundle; applies to the tree and the search results
+- [x] Filter chips or a select for ATA chapter, from the chapters in the bundle; applies to the tree and the search results
+  _Done: a folding "Filter" section under the search box, with a chip for each chapter the configuration uses, titled from the bundle's new `ataChapters` (schema 1.3.0: short UI labels from `ata.py`, written by the build). Chosen chapters add up, and a node matches on its own chapter, not its parent's (ATA 71 power plant does not bring in the ATA 72 engines). The tree shows the matches and the branches leading to them, opened, with the branch rows muted; search results keep only matches ("3 matches in the filter"). The summary line names the chosen chapters while folded. Reset on load, kept across option changes, not in the URL._
 - [ ] Meshes outside the filter are dimmed, not hidden, so the aircraft keeps its shape
 - [ ] If D1 is (a): the `area` field in the schema, values on every node with a mesh, and the same filter for it
 
@@ -153,3 +154,4 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-16: Step 2: search results list (kind, ATA chapter, parent) in place of the narrowed tree.
 - 2026-12-16: Step 2: search keyboard (`/`, arrows, Enter, Escape).
 - 2026-12-16: Step 2 done: the gate as a test (every node found by name, with a source shown).
+- 2026-12-16: Step 3: ATA chapter filter for the tree and the search results (schema 1.3.0 adds `ataChapters`).

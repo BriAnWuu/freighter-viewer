@@ -17,7 +17,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION = "1.2.1"
+SCHEMA_VERSION = "1.3.0"
 
 _KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 KEBAB_RE = re.compile(rf"^{_KEBAB}$")
@@ -360,3 +360,10 @@ class Bundle(Model):
     nodes: list[Node]
     relationships: list[Relationship]
     sources: list[Source]
+    ata_chapters: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Short titles of the ATA chapters the nodes use, keyed by chapter number "
+            "(e.g. '32': 'Landing gear'). Labels for the UI, not the spec's wording."
+        ),
+    )

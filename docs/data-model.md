@@ -7,7 +7,7 @@ exact contract is defined in two other places:
 - **The data contract:** the Pydantic models in
   `scripts/data-processing/aircraft_research/models.py`, and the JSON Schema
   generated from them, `data/schema/aircraft-bundle.schema.json` (schema
-  version 1.2.1)
+  version 1.3.0)
 
 Keys are camelCase in both the YAML and the JSON.
 
@@ -111,8 +111,10 @@ owning node or endpoints are visible.
 - `index.json` contains `schemaVersion` and, for each aircraft, its `id`,
   `name`, `file`, `nodeCount` and `contentHash`.
 - `<aircraft-id>.json` contains `schemaVersion`, `contentHash`, `aircraft`,
-  `nodes`, `relationships`, and `sources`. `sources` holds only the sources
-  that this aircraft's data cites.
+  `nodes`, `relationships`, `sources` and `ataChapters`. `sources` holds only
+  the sources that this aircraft's data cites. `ataChapters` gives a short
+  title for each ATA chapter the nodes use (`"32": "Landing gear"`), for the
+  viewer's filter; the titles are UI labels, not the spec's wording.
 - Nodes are in tree order. Optional fields are present with a value of `null`
   or an empty list, so the viewer never has to check whether a key exists.
 - `contentHash` changes whenever the content changes. Use it to bust caches.
@@ -121,7 +123,8 @@ owning node or endpoints are visible.
 
 `schemaVersion` follows semantic versioning.
 - **Additive changes**, such as a new optional field, bump the minor version.
-  1.1.0 added `options` and `when`; 1.2.0 added `geometry`.
+  1.1.0 added `options` and `when`; 1.2.0 added `geometry`; 1.3.0 added
+  `ataChapters`.
 - **Corrections** to how the schema describes bundles, with no change to the
   data, bump the patch version. 1.2.1 marks fields that have a default as
   required, because the built bundle always writes them, and makes `when`

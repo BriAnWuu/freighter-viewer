@@ -1,7 +1,11 @@
 import { useMemo } from 'react'
 import type { AircraftLookups } from '../data/lookups.ts'
 import { useViewer } from '../state/store.ts'
-import { drawableIds, isFiltered, lockedReason } from '../state/visibility.ts'
+import {
+  drawableIds,
+  hidesAnything,
+  lockedReason,
+} from '../state/visibility.ts'
 
 /** Nodes with geometry in their subtree, for the current lookups. */
 function useDrawable(lookups: AircraftLookups | null): ReadonlySet<string> {
@@ -50,7 +54,7 @@ export function VisibilityToolbar() {
       </button>
       <button
         type="button"
-        disabled={!isFiltered(visibility)}
+        disabled={!hidesAnything(visibility)}
         onClick={showAll}
       >
         Show all
@@ -77,7 +81,7 @@ export function NodeVisibilityActions({
   const drawableSet = useDrawable(lookups)
   const node = id === null ? undefined : lookups.node(id)
   const drawable = node !== undefined && drawableSet.has(node.id)
-  const filtered = isFiltered(visibility)
+  const filtered = hidesAnything(visibility)
   if (!drawable && !filtered) return null
 
   const hidden = node !== undefined && visibility.hiddenIds.has(node.id)
