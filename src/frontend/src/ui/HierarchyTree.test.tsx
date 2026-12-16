@@ -168,4 +168,93 @@ describe('HierarchyTree', () => {
     setReady()
     expect(row('test-plane.landing-gear')).toHaveTextContent('ATA 32')
   })
+
+  describe('search', () => {
+    const box = () =>
+      screen.getByRole('searchbox', { name: 'Search components' })
+    const type = (text: string) =>
+      fireEvent.change(box(), { target: { value: text } })
+
+    it('shows only the matches and the branches leading to them', () => {
+      render(<HierarchyTree />)
+      setReady()
+      type('nose')
+      expect(row('test-plane.nose-gear')).toBeInTheDocument()
+      expect(row('test-plane.landing-gear')).toBeInTheDocument()
+      expect(queryRow('test-plane.engine-alpha')).toBeNull()
+      expect(screen.getByText('1 match')).toBeInTheDocument()
+      // The branch is open, with no collapse button while searching.
+      expect(screen.queryByRole('button', { name: /^Collapse/ })).toBeNull()
+    })
+
+    it('marks the matched words, and dims the rows that only lead there', () => {
+      render(<HierarchyTree />)
+      setReady()
+      type('nose')
+      const mark = row('test-plane.nose-gear').querySelector('mark')
+      expect(mark).toHaveTextContent('nose')
+      expect(row('test-plane.landing-gear').querySelector('mark')).toBeNull()
+      expect(
+        row('test-plane.landing-gear').closest('.hierarchy-row'),
+      ).toHaveClass('hierarchy-row--context')
+    })
+
+    it('says why a row matched when its name does not show it', () => {
+      const bundle = makeBundle()
+      bundle.nodes[1]!.aliases = ['front wheels']
+      bundle.nodes[2]!.description = 'Turbofan engine.'
+      act(() =>
+        viewerStore.setState({
+          status: 'ready',
+          bundle,
+          options: { engine: 'alpha' },
+          lookups: buildLookups(applyOptions(bundle, { engine: 'alpha' })),
+        }),
+      )
+      render(<HierarchyTree />)
+      type('wheels')
+      expect(row('test-plane.nose-gear')).toHaveTextContent(
+        'also called front wheels',
+      )
+      type('turbofan')
+      expect(row('test-plane.engine-alpha')).toHaveTextContent('in description')
+      type('nose')
+      expect(row('test-plane.nose-gear')).not.toHaveTextContent('·')
+    })
+
+    it('says when nothing matches', () => {
+      render(<HierarchyTree />)
+      setReady()
+      type('zzz')
+      expect(screen.getByText('No components match.')).toBeInTheDocument()
+      expect(queryRow('test-plane.landing-gear')).toBeNull()
+    })
+
+    it('selects a match on click', () => {
+      render(<HierarchyTree />)
+      setReady()
+      type('nose')
+      fireEvent.click(row('test-plane.nose-gear'))
+      expect(viewerStore.getState().selectedId).toBe('test-plane.nose-gear')
+    })
+
+    it('clears with Escape and shows the whole tree again', () => {
+      render(<HierarchyTree />)
+      setReady()
+      type('nose')
+      fireEvent.keyDown(box(), { key: 'Escape' })
+      expect(box()).toHaveValue('')
+      expect(viewerStore.getState().searchQuery).toBe('')
+      expect(row('test-plane.engine-alpha')).toBeInTheDocument()
+      expect(screen.queryByText(/match/)).toBeNull()
+    })
+
+    it('ignores a query with no letters or digits', () => {
+      render(<HierarchyTree />)
+      setReady()
+      type(' - ')
+      expect(row('test-plane.engine-alpha')).toBeInTheDocument()
+      expect(screen.queryByText(/match/)).toBeNull()
+    })
+  })
 })

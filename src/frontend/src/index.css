@@ -228,6 +228,52 @@ button.hierarchy-visibility:disabled {
   cursor: default;
 }
 
+.hierarchy-row--context .hierarchy-name {
+  color: var(--muted);
+}
+
+.hierarchy-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.hierarchy-name mark {
+  border-radius: 2px;
+  background: #fde68a;
+  color: inherit;
+}
+
+.search {
+  margin: 0 0 0.5rem;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.search-input:focus-visible {
+  border-color: #9ab8ee;
+  outline: 2px solid #d6e4fb;
+}
+
+.search-status {
+  min-height: 1.2em;
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.search-status:empty {
+  min-height: 0;
+}
+
 .hierarchy-row--undrawn .hierarchy-name {
   color: var(--muted);
 }
