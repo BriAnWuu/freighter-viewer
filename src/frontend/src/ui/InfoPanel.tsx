@@ -140,7 +140,9 @@ function Areas({
 
 /**
  * The node's relationships, both directions, grouped by how they read from
- * this node ("Actuated by", "Carries"), each with its own evidence.
+ * this node ("Actuated by", "Carries"), each with its own evidence. Each
+ * related node is a button: clicking selects it, hovering or focusing
+ * lights it up in 3D, as tree rows do.
  */
 function RelatedSection({
   id,
@@ -149,6 +151,8 @@ function RelatedSection({
   id: string
   lookups: AircraftLookups
 }) {
+  const select = useViewer((s) => s.select)
+  const hover = useViewer((s) => s.hover)
   const groups = relatedGroups(lookups, id)
   return (
     <>
@@ -164,7 +168,22 @@ function RelatedSection({
                 <dd
                   key={`${relationship.from}--${relationship.type}--${relationship.to}`}
                 >
-                  <span className="info-related-node">{other.name}</span>
+                  <button
+                    type="button"
+                    className="info-related-node"
+                    onClick={() => {
+                      // The panel re-renders for the new node and this
+                      // button goes, so no pointer-leave will clear the hover.
+                      hover(null)
+                      select(other.id)
+                    }}
+                    onPointerEnter={() => hover(other.id)}
+                    onPointerLeave={() => hover(null)}
+                    onFocus={() => hover(other.id)}
+                    onBlur={() => hover(null)}
+                  >
+                    {other.name}
+                  </button>
                   {relationship.description && (
                     <p className="info-related-description">
                       {relationship.description}

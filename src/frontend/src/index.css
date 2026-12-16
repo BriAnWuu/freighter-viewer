@@ -700,7 +700,18 @@ button.hierarchy-visibility:disabled {
 }
 
 .info-related-node {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b5cad;
+  font: inherit;
   font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.info-related-node:hover {
+  text-decoration: underline;
 }
 
 .info-related-description {

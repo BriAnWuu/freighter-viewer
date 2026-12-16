@@ -169,7 +169,9 @@ describe('InfoPanel', () => {
     const related = screen.getByRole('heading', { name: 'Related' })
       .nextElementSibling as HTMLElement
     expect(within(related).getByText('Carries')).toBeInTheDocument()
-    expect(within(related).getByText('Nose gear')).toBeInTheDocument()
+    expect(
+      within(related).getByRole('button', { name: 'Nose gear' }),
+    ).toBeInTheDocument()
     expect(within(related).getByText('Gear bay link.')).toBeInTheDocument()
     expect(
       within(related).getByText(/General engineering/i),
@@ -180,7 +182,27 @@ describe('InfoPanel', () => {
     const fromLeg = screen.getByRole('heading', { name: 'Related' })
       .nextElementSibling as HTMLElement
     expect(within(fromLeg).getByText('Attached to')).toBeInTheDocument()
-    expect(within(fromLeg).getByText('Landing gear')).toBeInTheDocument()
+    expect(
+      within(fromLeg).getByRole('button', { name: 'Landing gear' }),
+    ).toBeInTheDocument()
+  })
+
+  it('selects a related node on click, and lights it up on hover', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.landing-gear')
+    const button = screen.getByRole('button', { name: 'Nose gear' })
+    fireEvent.pointerEnter(button)
+    expect(viewerStore.getState().hoveredId).toBe('test-plane.nose-gear')
+    fireEvent.pointerLeave(button)
+    expect(viewerStore.getState().hoveredId).toBeNull()
+    fireEvent.focus(button)
+    expect(viewerStore.getState().hoveredId).toBe('test-plane.nose-gear')
+    fireEvent.click(button)
+    expect(viewerStore.getState().selectedId).toBe('test-plane.nose-gear')
+    expect(viewerStore.getState().hoveredId).toBeNull()
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Nose gear' }),
+    ).toBeInTheDocument()
   })
 
   it('says when a node has no relationships', () => {

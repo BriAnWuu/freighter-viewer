@@ -105,7 +105,8 @@ data that already exists; steps 6 and 7 add data first.
 ### 4. Relationships
 - [x] "Related" section in the info panel: each relationship's type and the other node, in both directions, with its citation
   _Done: `data/relationships.ts` reads each relationship from both ends, with a wording per type and direction ("Actuates" / "Actuated by", "Attached to" / "Carries"; `connects-to` reads the same both ways). The info panel's Related section groups them by that wording, outgoing first, each with its description, confidence and citations. Only direct relationships: a link to the landing-gear system is not repeated on each gear leg. Relationships to nodes the options leave out are not shown._
-- [ ] Clicking a related node selects it; hovering highlights its mesh
+- [x] Clicking a related node selects it; hovering highlights its mesh
+  _Done: each related node is a link-styled button. Click selects it (info panel, tree, 3D, URL); pointer or keyboard focus lights it up in 3D, as tree rows do. The hover is cleared on click, because the button goes with the old panel and no pointer-leave follows._
 - [ ] Review the 13 relationships for gaps the viewer makes obvious, and add sourced ones where the data supports them
 
 ### 5. Sources panel
@@ -162,3 +163,4 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-16: D1 decided: (a), a separate `areas` field of generic major zones.
 - 2026-12-16: Step 3 done: `areas` on every mesh node (schema 1.4.0), area filter, areas in the info panel.
 - 2026-12-16: Step 4: Related section in the info panel, both directions, with sources.
+- 2026-12-16: Step 4: related nodes select on click and light up on hover.
