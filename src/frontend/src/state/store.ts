@@ -54,6 +54,9 @@ export type ViewerState = {
   /** Whether the dimensions overlay is drawn. */
   showDimensions: boolean
 
+  /** The text in the search box; kept across loads, not in the URL. */
+  searchQuery: string
+
   /**
    * What the user chose to draw: hidden nodes and the isolated node (see
    * visibility.ts). Reset when an aircraft loads; kept across option changes.
@@ -77,6 +80,7 @@ export type ViewerState = {
   isolate(id: string | null): void
   /** Ends isolation and shows every hidden node. */
   showAll(): void
+  setSearchQuery(query: string): void
 }
 
 export type ViewerStore = ReturnType<typeof createViewerStore>
@@ -111,6 +115,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     viewRequest: null,
     showDimensions: false,
     visibility: NOTHING_HIDDEN,
+    searchQuery: '',
 
     async load(request = {}) {
       const ticket = ++latestLoad
@@ -229,6 +234,10 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
       const changed = visibility.isolatedId !== id
       set({ visibility: { ...NOTHING_HIDDEN, isolatedId: id } })
       if (changed) showView('refit')
+    },
+
+    setSearchQuery(query) {
+      set({ searchQuery: query })
     },
 
     showAll() {
