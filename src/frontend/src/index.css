@@ -680,3 +680,50 @@ button.hierarchy-visibility:disabled {
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+.info-related {
+  margin: 0;
+}
+
+.info-related-group {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.info-related dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.info-related dd {
+  margin: 0.2rem 0 0.4rem;
+}
+
+.info-related-node {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b5cad;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.info-related-node:hover {
+  text-decoration: underline;
+}
+
+.info-related-description {
+  margin: 0.15rem 0;
+}
+
+.info-related-through {
+  margin: 0.3rem 0;
+}
+
+.info-related-through summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}

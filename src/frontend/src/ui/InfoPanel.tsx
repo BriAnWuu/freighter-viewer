@@ -1,4 +1,9 @@
 import type { AircraftLookups } from '../data/lookups.ts'
+import {
+  inheritedGroups,
+  relatedGroups,
+  type RelatedGroup,
+} from '../data/relationships.ts'
 import type { Citation, Confidence, Specification } from '../data/schema.ts'
 import { useViewer } from '../state/store.ts'
 import { confidenceText, formatValue } from './format.ts'
@@ -101,6 +106,7 @@ function NodeDetails({
         {node.function ?? 'No function recorded yet.'}
       </p>
       <Areas areas={node.areas} lookups={lookups} />
+      <RelatedSection id={node.id} lookups={lookups} />
       <Specifications specs={node.specifications} lookups={lookups} />
     </>
   )
@@ -133,6 +139,100 @@ function Areas({
       </p>
       <EvidenceLine evidence={scheme} lookups={lookups} />
     </>
+  )
+}
+
+/**
+ * The node's relationships, both directions, grouped by how they read from
+ * this node ("Actuated by", "Carries"), each with its own evidence. Then,
+ * folded, those of its ancestors ("Through Engine, left"): clicking an
+ * engine in 3D selects its variant, whose pylon link sits on the parent.
+ * The nearest one opens when the node has none of its own.
+ */
+function RelatedSection({
+  id,
+  lookups,
+}: {
+  id: string
+  lookups: AircraftLookups
+}) {
+  const own = relatedGroups(lookups, id)
+  const inherited = inheritedGroups(lookups, id)
+  return (
+    <>
+      <h3>Related</h3>
+      {own.length === 0 ? (
+        <p className="info-missing">No relationships recorded yet.</p>
+      ) : (
+        <RelatedList groups={own} lookups={lookups} />
+      )}
+      {inherited.map(({ ancestor, groups, count }, i) => (
+        // Keyed by the selection too, so each node starts with its own
+        // default open state.
+        <details
+          key={`${id}>${ancestor.id}`}
+          className="info-related-through"
+          open={i === 0 && own.length === 0}
+        >
+          <summary>
+            Through {ancestor.name} ({count})
+          </summary>
+          <RelatedList groups={groups} lookups={lookups} />
+        </details>
+      ))}
+    </>
+  )
+}
+
+/**
+ * Related nodes as buttons: clicking selects one, hovering or focusing
+ * lights it up in 3D, as tree rows do.
+ */
+function RelatedList({
+  groups,
+  lookups,
+}: {
+  groups: readonly RelatedGroup[]
+  lookups: AircraftLookups
+}) {
+  const select = useViewer((s) => s.select)
+  const hover = useViewer((s) => s.hover)
+  return (
+    <dl className="info-related">
+      {groups.map(({ verb, items }) => (
+        <div key={verb} className="info-related-group">
+          <dt>{verb}</dt>
+          {items.map(({ relationship, other }) => (
+            <dd
+              key={`${relationship.from}--${relationship.type}--${relationship.to}`}
+            >
+              <button
+                type="button"
+                className="info-related-node"
+                onClick={() => {
+                  // The panel re-renders for the new node and this
+                  // button goes, so no pointer-leave will clear the hover.
+                  hover(null)
+                  select(other.id)
+                }}
+                onPointerEnter={() => hover(other.id)}
+                onPointerLeave={() => hover(null)}
+                onFocus={() => hover(other.id)}
+                onBlur={() => hover(null)}
+              >
+                {other.name}
+              </button>
+              {relationship.description && (
+                <p className="info-related-description">
+                  {relationship.description}
+                </p>
+              )}
+              <EvidenceLine evidence={relationship} lookups={lookups} />
+            </dd>
+          ))}
+        </div>
+      ))}
+    </dl>
   )
 }
 

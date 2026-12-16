@@ -103,3 +103,75 @@ relationships:
     citations:
       - source: faa-h-8083-31b
         locator: "Ch. 1, p. 1-25 (PDF p. 51)"
+  - from: a330-200f.fuselage
+    to: a330-200f.nose-landing-gear
+    type: houses
+    description: The nose gear retracts forward into a fuselage compartment below the cockpit.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+  - from: a330-200f.fwd-cargo-door
+    to: a330-200f.lower-deck-cargo-compartments
+    type: connects-to
+    description: Door to the forward lower deck cargo compartment.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01"
+  - from: a330-200f.aft-cargo-door
+    to: a330-200f.lower-deck-cargo-compartments
+    type: connects-to
+    description: Door to the aft lower deck cargo compartment.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01"
+  - from: a330-200f.bulk-cargo-door
+    to: a330-200f.lower-deck-cargo-compartments
+    type: connects-to
+    description: Door to the bulk cargo compartment at the rear of the lower deck.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 6 (PDF p. 121), FIGURE-2-7-0-991-006-C01"
+  - from: a330-200f.wings
+    to: a330-200f.fuselage
+    type: attaches-to
+    description: The wings are attached to the fuselage.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-5, 1-9 (PDF pp. 31, 35)"
+  - from: a330-200f.ailerons
+    to: a330-200f.wings
+    type: attaches-to
+    description: Attached to the trailing edge of each wing.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-23 (PDF p. 49)"
+  - from: a330-200f.flaps
+    to: a330-200f.wings
+    type: attaches-to
+    description: On the inboard trailing edge of the wings.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-27–1-28 (PDF pp. 53–54), table of secondary flight control surfaces"
+  - from: a330-200f.slats
+    to: a330-200f.wings
+    type: attaches-to
+    description: On the leading edge of the wings, from which they extend.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-28–1-29 (PDF pp. 54–55), table of secondary flight control surfaces"
+  - from: a330-200f.spoilers
+    to: a330-200f.wings
+    type: attaches-to
+    description: On the upper surface of the wings, stowed flush with it.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-28–1-29 (PDF pp. 54–55), table of secondary flight control surfaces"
