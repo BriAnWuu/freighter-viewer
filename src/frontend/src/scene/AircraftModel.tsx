@@ -5,9 +5,14 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { modelPoints } from '../model/camera.ts'
 import { dimensionLines, readMeasures } from '../model/dimensions.ts'
-import { applyHighlight, ownMaterials } from '../model/highlight.ts'
+import {
+  applyDimming,
+  applyHighlight,
+  ownMaterials,
+} from '../model/highlight.ts'
 import { CLICK_SLOP, pickNodeId } from '../model/pick.ts'
 import { applyNodeVisibility, modelUrl } from '../model/scene.ts'
+import { filterView, isFiltering } from '../state/filter.ts'
 import { useViewer } from '../state/store.ts'
 import { drawnIds } from '../state/visibility.ts'
 import { DimensionsOverlay } from './DimensionsOverlay.tsx'
@@ -32,6 +37,7 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   const hoveredId = useViewer((s) => s.hoveredId)
   const showDimensions = useViewer((s) => s.showDimensions)
   const visibility = useViewer((s) => s.visibility)
+  const filter = useViewer((s) => s.filter)
   const select = useViewer((s) => s.select)
   const hover = useViewer((s) => s.hover)
 
@@ -40,6 +46,19 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
     [bundle],
   )
   const isNodeId = useCallback((id: string) => nodeIds.has(id), [nodeIds])
+
+  // The nodes the filter lets through, or null when nothing is filtered.
+  const matches = useMemo(
+    () =>
+      lookups && isFiltering(filter)
+        ? filterView(lookups, filter).matches
+        : null,
+    [lookups, filter],
+  )
+  const prefer = useMemo(
+    () => (matches ? (id: string) => matches.has(id) : undefined),
+    [matches],
+  )
 
   // Hide the objects of nodes the current options leave out, and the parts
   // the user hid or isolated away.
@@ -55,18 +74,26 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
 
   useCursor(hoveredId !== null)
 
-  // Tint the selected and hovered nodes, with everything under them.
+  // Tint the selected and hovered nodes, with everything under them, and
+  // fade the parts outside the filter. A selected or hovered part is never
+  // faded, so choosing one outside the filter still shows it.
   useLayoutEffect(() => {
     ownMaterials(gltf.scene)
     const subtree = (id: string | null) =>
       new Set(id && lookups ? lookups.subtree(id).map((n) => n.id) : [])
-    applyHighlight(
+    const selected = subtree(selectedId)
+    const hovered = subtree(hoveredId)
+    applyHighlight(gltf.scene, isNodeId, selected, hovered)
+    applyDimming(
       gltf.scene,
       isNodeId,
-      subtree(selectedId),
-      subtree(hoveredId),
+      (id) =>
+        matches !== null &&
+        !matches.has(id) &&
+        !selected.has(id) &&
+        !hovered.has(id),
     )
-  }, [gltf.scene, isNodeId, lookups, selectedId, hoveredId])
+  }, [gltf.scene, isNodeId, lookups, selectedId, hoveredId, matches])
 
   // The overlay measures the whole aircraft, so it is placed around the
   // whole configured model, whatever the user hid. It is off while a part is
@@ -94,14 +121,14 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   // first); stopping propagation keeps it to one call per event.
   const onPointer = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
-    const id = pickNodeId(e.intersections, isNodeId)
+    const id = pickNodeId(e.intersections, isNodeId, prefer)
     hover(id)
   }
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (e.delta > CLICK_SLOP) return
-    select(pickNodeId(e.intersections, isNodeId))
+    select(pickNodeId(e.intersections, isNodeId, prefer))
   }
 
   return (

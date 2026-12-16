@@ -1,6 +1,7 @@
 // Hover and selection highlight: an emissive tint on each mesh's own copy of
 // its material. The GLB shares five materials across all meshes, so tinting
-// the originals would light up every part that shares one.
+// the originals would light up every part that shares one. The filter's
+// dimming works on the same copies.
 import { Color, Mesh, type Material, type Object3D } from 'three'
 import { gltfName } from './nodeId.ts'
 
@@ -28,6 +29,9 @@ export function ownMaterials(root: Object3D): void {
     if (!(object instanceof Mesh) || object.userData.ownMaterial) return
     const own = (m: Material) => {
       const copy = m.clone()
+      copy.userData.baseOpacity = copy.opacity
+      copy.userData.baseTransparent = copy.transparent
+      copy.userData.baseDepthWrite = copy.depthWrite
       if (hasEmissive(copy)) {
         copy.userData.baseEmissive = copy.emissive.clone()
         copy.userData.baseIntensity = copy.emissiveIntensity
@@ -88,5 +92,41 @@ export function applyHighlight(
       }
     }
     object.userData.highlight = level
+  })
+}
+
+/** Opacity of a part outside the filter: faint, but the outline still reads. */
+export const DIM_OPACITY = 0.15
+
+/**
+ * Fades the meshes of nodes outside the filter, so the aircraft keeps its
+ * shape while the matches stand out. A mesh belongs to its nearest node
+ * (`nodeIdsAbove`), so dimming the fuselage leaves the windows nested in it
+ * alone. Dimmed meshes stop writing depth, so what is behind them shows.
+ * `isDimmed` returning false everywhere restores every material.
+ */
+export function applyDimming(
+  root: Object3D,
+  isNodeId: (id: string) => boolean,
+  isDimmed: (id: string) => boolean,
+): void {
+  root.traverse((object) => {
+    if (!(object instanceof Mesh) || !object.userData.ownMaterial) return
+    const owner = nodeIdsAbove(object, isNodeId)[0]
+    const dimmed = owner !== undefined && isDimmed(owner)
+    const materials: Material[] = Array.isArray(object.material)
+      ? object.material
+      : [object.material]
+    for (const material of materials) {
+      const base = material.userData
+      const transparent = dimmed || (base.baseTransparent as boolean)
+      if (material.transparent !== transparent) {
+        material.transparent = transparent
+        material.needsUpdate = true
+      }
+      material.opacity = dimmed ? DIM_OPACITY : (base.baseOpacity as number)
+      material.depthWrite = dimmed ? false : (base.baseDepthWrite as boolean)
+    }
+    object.userData.dimmed = dimmed
   })
 }

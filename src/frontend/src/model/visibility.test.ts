@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Picking and the preset views follow what the user hid or isolated
-// (Phase 2, step 1), on the real A330-200F model.
+// (Phase 2, step 1), and picking prefers the filter's matches (step 3), on
+// the real A330-200F model.
 import { existsSync, readFileSync } from 'node:fs'
 import { Box3, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -13,6 +14,7 @@ import {
   NOTHING_HIDDEN,
   type Visibility,
 } from '../state/visibility.ts'
+import { filterView } from '../state/filter.ts'
 import { modelPoints, presetView, viewPreset } from './camera.ts'
 import { gltfName } from './nodeId.ts'
 import { pickNodeId } from './pick.ts'
@@ -70,12 +72,20 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F hide and isolate', () => {
   }
 
   /** What a click straight down at (x, z) selects. */
-  function pickFromAbove(x: number, z: number): string | null {
+  function pickFromAbove(
+    x: number,
+    z: number,
+    prefer?: (id: string) => boolean,
+  ): string | null {
     const raycaster = new Raycaster(
       new Vector3(x, 100, z),
       new Vector3(0, -1, 0),
     )
-    return pickNodeId(raycaster.intersectObject(gltf.scene, true), isNodeId)
+    return pickNodeId(
+      raycaster.intersectObject(gltf.scene, true),
+      isNodeId,
+      prefer,
+    )
   }
 
   describe('picking', () => {
@@ -96,6 +106,17 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F hide and isolate', () => {
       expect(pickFromAbove(fairing.x, fairing.z)).toBe(FAIRING)
       const wing = boundsOf('a330-200f.wings').getCenter(new Vector3())
       expect(pickFromAbove(wing.x, wing.z)).toBeNull()
+    })
+  })
+
+  describe('picking under a filter', () => {
+    it('reaches the landing gear through the wing when filtering ATA 32', () => {
+      show(NOTHING_HIDDEN)
+      const gear = 'a330-200f.main-landing-gear-left'
+      const { x, z } = boundsOf(gear).getCenter(new Vector3())
+      expect(pickFromAbove(x, z)).not.toBe(gear)
+      const ata32 = filterView(lookups, { ata: new Set(['32']) }).matches
+      expect(pickFromAbove(x, z, (id) => ata32.has(id))).toBe(gear)
     })
   })
 

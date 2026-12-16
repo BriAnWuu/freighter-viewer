@@ -19,11 +19,23 @@ export function isDrawn(object: Object3D): boolean {
  * The node under the pointer: the nearest drawn hit, resolved to its node
  * (ADR 0005). three's raycaster also hits hidden objects, such as the engine
  * variant the options leave out, which sits where the shown one is.
+ *
+ * With `prefer` (the filter's matches), the nearest drawn hit on a preferred
+ * node wins over nearer ones, so a click reaches the landing gear through a
+ * dimmed wing. With no preferred node under the pointer, the nearest drawn
+ * hit is picked, dimmed or not.
  */
 export function pickNodeId(
   intersections: readonly Intersection[],
   isNodeId: (id: string) => boolean,
+  prefer?: (id: string) => boolean,
 ): string | null {
-  const hit = intersections.find((i) => isDrawn(i.object))
-  return hit ? resolveNodeId(hit.object, isNodeId) : null
+  const drawn = intersections.filter((i) => isDrawn(i.object))
+  if (prefer) {
+    for (const hit of drawn) {
+      const id = resolveNodeId(hit.object, isNodeId)
+      if (id !== null && prefer(id)) return id
+    }
+  }
+  return drawn.length > 0 ? resolveNodeId(drawn[0].object, isNodeId) : null
 }
