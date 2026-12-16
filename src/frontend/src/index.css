@@ -717,3 +717,13 @@ button.hierarchy-visibility:disabled {
 .info-related-description {
   margin: 0.15rem 0;
 }
+
+.info-related-through {
+  margin: 0.3rem 0;
+}
+
+.info-related-through summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}

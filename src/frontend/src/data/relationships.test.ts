@@ -1,8 +1,15 @@
 // @vitest-environment node
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { defaultSelection } from './options.ts'
 import { buildLookups } from './lookups.ts'
 import { applyOptions } from './options.ts'
-import { RELATION_WORDS, relatedGroups } from './relationships.ts'
+import {
+  RELATION_WORDS,
+  inheritedGroups,
+  relatedGroups,
+} from './relationships.ts'
 import type { AircraftBundle, Relationship } from './schema.ts'
 import { makeBundle, makeNode } from './test-fixtures.ts'
 
@@ -91,6 +98,67 @@ describe('relatedGroups', () => {
     for (const words of Object.values(RELATION_WORDS)) {
       expect(words.outgoing).toMatch(/^[A-Z]/)
       expect(words.incoming).toMatch(/^[A-Z]/)
+    }
+  })
+})
+
+describe('inheritedGroups', () => {
+  const lookups = buildLookups(bundle())
+
+  it('lists the ancestors’ relationships, without the ones back to the node', () => {
+    const [through] = inheritedGroups(lookups, 'p.leg')
+    expect(through.ancestor.id).toBe('p.gear')
+    expect(through.count).toBe(1)
+    expect(
+      through.groups.map(
+        (g) => `${g.verb}: ${g.items.map((i) => i.other.name).join(', ')}`,
+      ),
+    ).toEqual(['Actuated by: Hydraulics'])
+  })
+
+  it('skips ancestors with nothing to add', () => {
+    expect(inheritedGroups(lookups, 'p.gear')).toEqual([])
+  })
+})
+
+const bundlePath = resolve(
+  import.meta.dirname,
+  '../../../../data/dist/a330-200f.json',
+)
+
+describe.skipIf(!existsSync(bundlePath))('A330-200F relationships', () => {
+  const real = existsSync(bundlePath)
+    ? (JSON.parse(readFileSync(bundlePath, 'utf8')) as AircraftBundle)
+    : null
+
+  it('reaches the pylon from each engine variant, through its parent', () => {
+    if (!real) return
+    for (const choice of real.aircraft.options[0].choices) {
+      const lookups = buildLookups(
+        applyOptions(real, {
+          ...defaultSelection(real.aircraft),
+          engine: choice.id,
+        }),
+      )
+      for (const side of ['left', 'right']) {
+        const [through] = inheritedGroups(
+          lookups,
+          `a330-200f.engine-${side}-${choice.id}`,
+        )
+        expect(through.ancestor.id).toBe(`a330-200f.engine-${side}`)
+        expect(through.groups[0].items[0].other.id).toBe(
+          `a330-200f.pylon-${side}`,
+        )
+      }
+    }
+  })
+
+  it('cites a source for every relationship', () => {
+    if (!real) return
+    for (const r of real.relationships) {
+      expect(r.citations.length, `${r.from} ${r.type} ${r.to}`).toBeGreaterThan(
+        0,
+      )
     }
   })
 })

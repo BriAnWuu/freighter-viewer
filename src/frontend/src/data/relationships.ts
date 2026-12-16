@@ -41,7 +41,8 @@ export interface RelatedGroup {
  * Every relationship of one node in this configuration, in both directions,
  * grouped by how it reads from this node: outgoing groups first, then
  * incoming, each in bundle order. Only direct relationships: a link to the
- * landing-gear system is not repeated on each gear leg.
+ * landing-gear system is not repeated on each gear leg (see
+ * `inheritedGroups`).
  */
 export function relatedGroups(
   lookups: AircraftLookups,
@@ -70,4 +71,32 @@ export function relatedGroups(
     else groups.set(verb, [item])
   }
   return [...groups].map(([verb, items]) => ({ verb, items }))
+}
+
+export interface Inherited {
+  ancestor: Node
+  groups: RelatedGroup[]
+  count: number
+}
+
+/**
+ * The relationships of a node's ancestors, nearest first, skipping those
+ * with none and any that lead back to the node itself. They often hold for
+ * the node too (the pylon carries "Engine, left", so it carries the engine
+ * variant drawn under it), but not always, so the panel shows them apart,
+ * under the ancestor's name.
+ */
+export function inheritedGroups(
+  lookups: AircraftLookups,
+  id: string,
+): Inherited[] {
+  const out: Inherited[] = []
+  for (const ancestor of lookups.ancestors(id)) {
+    const groups = relatedGroups(lookups, ancestor.id)
+      .map((g) => ({ ...g, items: g.items.filter((i) => i.other.id !== id) }))
+      .filter((g) => g.items.length > 0)
+    const count = groups.reduce((n, g) => n + g.items.length, 0)
+    if (count > 0) out.push({ ancestor, groups, count })
+  }
+  return out
 }

@@ -205,6 +205,23 @@ describe('InfoPanel', () => {
     ).toBeInTheDocument()
   })
 
+  it('shows an ancestor’s relationships apart, opened when the node has none', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.planned-part')
+    const through = screen
+      .getByText('Through Landing gear (1)')
+      .closest('details')!
+    expect(through).toHaveAttribute('open')
+    expect(
+      within(through).getByRole('button', { name: 'Nose gear' }),
+    ).toBeInTheDocument()
+
+    // The nose gear has its own, and the one through its parent leads back
+    // to itself, so there is no Through section.
+    act(() => viewerStore.getState().select('test-plane.nose-gear'))
+    expect(screen.queryByText(/^Through /)).toBeNull()
+  })
+
   it('says when a node has no relationships', () => {
     render(<InfoPanel />)
     setReady('test-plane.planned-part')
