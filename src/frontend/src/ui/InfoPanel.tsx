@@ -1,4 +1,5 @@
 import type { AircraftLookups } from '../data/lookups.ts'
+import { relatedGroups } from '../data/relationships.ts'
 import type { Citation, Confidence, Specification } from '../data/schema.ts'
 import { useViewer } from '../state/store.ts'
 import { confidenceText, formatValue } from './format.ts'
@@ -101,6 +102,7 @@ function NodeDetails({
         {node.function ?? 'No function recorded yet.'}
       </p>
       <Areas areas={node.areas} lookups={lookups} />
+      <RelatedSection id={node.id} lookups={lookups} />
       <Specifications specs={node.specifications} lookups={lookups} />
     </>
   )
@@ -132,6 +134,49 @@ function Areas({
         Generic major zones, not the manufacturer’s zone numbers.
       </p>
       <EvidenceLine evidence={scheme} lookups={lookups} />
+    </>
+  )
+}
+
+/**
+ * The node's relationships, both directions, grouped by how they read from
+ * this node ("Actuated by", "Carries"), each with its own evidence.
+ */
+function RelatedSection({
+  id,
+  lookups,
+}: {
+  id: string
+  lookups: AircraftLookups
+}) {
+  const groups = relatedGroups(lookups, id)
+  return (
+    <>
+      <h3>Related</h3>
+      {groups.length === 0 ? (
+        <p className="info-missing">No relationships recorded yet.</p>
+      ) : (
+        <dl className="info-related">
+          {groups.map(({ verb, items }) => (
+            <div key={verb} className="info-related-group">
+              <dt>{verb}</dt>
+              {items.map(({ relationship, other }) => (
+                <dd
+                  key={`${relationship.from}--${relationship.type}--${relationship.to}`}
+                >
+                  <span className="info-related-node">{other.name}</span>
+                  {relationship.description && (
+                    <p className="info-related-description">
+                      {relationship.description}
+                    </p>
+                  )}
+                  <EvidenceLine evidence={relationship} lookups={lookups} />
+                </dd>
+              ))}
+            </div>
+          ))}
+        </dl>
+      )}
     </>
   )
 }

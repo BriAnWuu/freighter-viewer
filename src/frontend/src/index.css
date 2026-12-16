@@ -680,3 +680,29 @@ button.hierarchy-visibility:disabled {
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+.info-related {
+  margin: 0;
+}
+
+.info-related-group {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.info-related dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.info-related dd {
+  margin: 0.2rem 0 0.4rem;
+}
+
+.info-related-node {
+  font-weight: 600;
+}
+
+.info-related-description {
+  margin: 0.15rem 0;
+}

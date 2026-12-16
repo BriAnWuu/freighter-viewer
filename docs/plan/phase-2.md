@@ -103,7 +103,8 @@ data that already exists; steps 6 and 7 add data first.
   _Done: `areas` on nodes (a list, since the fuselage spans 100 and 200 and the wing mesh both 500 and 600), and the bundle's `areaScheme` (schema 1.4.0): labels for 100 to 800 and one piece of evidence for all of them, `general-engineering`, citing FAA-H-8083-31B Ch. 1, Figure 1-92 (`aircraft_research/areas.py`). Pylons go in 400 with the nacelles, as nacelle struts; the citation note says so. All 28 mesh nodes have areas; a mesh node without them is a validation warning (so `--strict` fails). `zone` stays for manufacturer numbers. An "Area" chip group joins the filter (values add up within a group, groups narrow each other), and the info panel shows a node's areas with the scheme's own confidence and citation. Limit: both wings, and each control-surface set, are one mesh, so "500 Left wing" also keeps the right wing solid; splitting them is model work for later._
 
 ### 4. Relationships
-- [ ] "Related" section in the info panel: each relationship's type and the other node, in both directions, with its citation
+- [x] "Related" section in the info panel: each relationship's type and the other node, in both directions, with its citation
+  _Done: `data/relationships.ts` reads each relationship from both ends, with a wording per type and direction ("Actuates" / "Actuated by", "Attached to" / "Carries"; `connects-to` reads the same both ways). The info panel's Related section groups them by that wording, outgoing first, each with its description, confidence and citations. Only direct relationships: a link to the landing-gear system is not repeated on each gear leg. Relationships to nodes the options leave out are not shown._
 - [ ] Clicking a related node selects it; hovering highlights its mesh
 - [ ] Review the 13 relationships for gaps the viewer makes obvious, and add sourced ones where the data supports them
 
@@ -160,3 +161,4 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-16: Step 3: parts outside the filter dimmed in 3D; picking prefers matches.
 - 2026-12-16: D1 decided: (a), a separate `areas` field of generic major zones.
 - 2026-12-16: Step 3 done: `areas` on every mesh node (schema 1.4.0), area filter, areas in the info panel.
+- 2026-12-16: Step 4: Related section in the info panel, both directions, with sources.

@@ -68,6 +68,11 @@ function bundleWithDetails(): AircraftBundle {
     },
   )
   bundle.nodes[0] = { ...bundle.nodes[0], name: 'Landing gear' }
+  bundle.relationships[0] = {
+    ...bundle.relationships[0],
+    description: 'Gear bay link.',
+    citations: [{ source: 'test-source', locator: 'p. 9', note: null }],
+  }
   bundle.nodes.push(
     makeNode('test-plane.planned-part', 'test-plane.landing-gear', {
       confidence: null,
@@ -156,6 +161,34 @@ describe('InfoPanel', () => {
     render(<InfoPanel />)
     setReady('test-plane.landing-gear')
     expect(screen.queryByRole('heading', { name: 'Area' })).toBeNull()
+  })
+
+  it('shows related nodes from both ends, with description and source', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.landing-gear')
+    const related = screen.getByRole('heading', { name: 'Related' })
+      .nextElementSibling as HTMLElement
+    expect(within(related).getByText('Carries')).toBeInTheDocument()
+    expect(within(related).getByText('Nose gear')).toBeInTheDocument()
+    expect(within(related).getByText('Gear bay link.')).toBeInTheDocument()
+    expect(
+      within(related).getByText(/General engineering/i),
+    ).toBeInTheDocument()
+    expect(within(related).getByText(/p\. 9/)).toBeInTheDocument()
+
+    act(() => viewerStore.getState().select('test-plane.nose-gear'))
+    const fromLeg = screen.getByRole('heading', { name: 'Related' })
+      .nextElementSibling as HTMLElement
+    expect(within(fromLeg).getByText('Attached to')).toBeInTheDocument()
+    expect(within(fromLeg).getByText('Landing gear')).toBeInTheDocument()
+  })
+
+  it('says when a node has no relationships', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.planned-part')
+    expect(
+      screen.getByText('No relationships recorded yet.'),
+    ).toBeInTheDocument()
   })
 
   it('marks an estimate clearly and shows its basis', () => {
