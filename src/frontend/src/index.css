@@ -228,16 +228,53 @@ button.hierarchy-visibility:disabled {
   cursor: default;
 }
 
-.hierarchy-row--context .hierarchy-name {
-  color: var(--muted);
+.search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.hierarchy-note {
-  color: var(--muted);
-  font-size: 0.8rem;
+.search-result {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
 }
 
-.hierarchy-name mark {
+.search-result:hover,
+.search-result:focus-visible {
+  background: #e6ebf3;
+}
+
+.search-result[aria-current='true'] {
+  background: #d6e4fb;
+  color: #0b3d91;
+}
+
+.search-result-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.search-result-name {
+  min-width: 0;
+}
+
+.search-result-details {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.search-result mark {
   border-radius: 2px;
   background: #fde68a;
   color: inherit;

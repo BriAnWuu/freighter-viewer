@@ -151,3 +151,27 @@ export function matchRanges(text: string, query: string): [number, number][] {
   }
   return merged
 }
+
+/**
+ * Why a result matched, when its name alone does not show it: the alias that
+ * matched, or the field. Null for a name match.
+ */
+export function matchNote(result: SearchResult, query: string): string | null {
+  switch (result.field) {
+    case 'name':
+      return null
+    case 'alias': {
+      const tokens = queryTokens(query)
+      const alias = result.node.aliases.find((a) =>
+        tokens.every((t) => normalize(a).includes(t)),
+      )
+      return alias ? `also called ${alias}` : 'other name'
+    }
+    case 'id':
+      return 'in ID'
+    case 'description':
+      return 'in description'
+    case 'several':
+      return 'across fields'
+  }
+}
