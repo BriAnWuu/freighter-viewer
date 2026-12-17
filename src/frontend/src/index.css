@@ -833,3 +833,20 @@ button.hierarchy-visibility:disabled {
 .source-locator {
   color: var(--muted);
 }
+
+.info-citation-source {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b5cad;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.info-citation-link {
+  margin-left: 0.25rem;
+  color: #0b5cad;
+  text-decoration: none;
+}

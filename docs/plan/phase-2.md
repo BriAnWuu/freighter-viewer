@@ -113,7 +113,8 @@ data that already exists; steps 6 and 7 add data first.
 ### 5. Sources panel
 - [x] A panel listing the bundle's sources: title, publisher, tier, revision, link, and the nodes and specifications that cite each one
   _Done: the right-hand column has two tabs, Details and Sources (WAI-ARIA tabs; arrows, Home, End). Sources lists every cited source, manufacturer first: publisher, tier, document type and number, revision, retrieval date, terms of use and notes, a link to the document, and "Cited by": every record citing it, grouped by part (each part selects it), with locator and note (`data/citations.ts`). Each source starts folded with its citation count. It follows the engine option. Selecting a part anywhere returns to Details. `?source=<id>` opens a source from a link, so `source` is now a reserved query name, not an option group._
-- [ ] From an info panel citation, open the source in the panel
+- [x] From an info panel citation, open the source in the panel
+  _Done: a citation's title is now a button that opens its source in the Sources tab, unfolded and scrolled into view (and in the URL). A ↗ beside it still opens the document in a new tab._
 - [ ] The confidence levels explained in one place (CLAUDE.md §4.3)
 
 ### 6. Glossary (after D2)
@@ -168,3 +169,4 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-16: Step 4: related nodes select on click and light up on hover.
 - 2026-12-16: Step 4 done: 9 sourced relationships added (22 in all); ancestors' relationships shown under "Through".
 - 2026-12-17: Step 5: Sources tab listing every cited source and what cites it; `?source=` in the URL.
+- 2026-12-17: Step 5: citations open their source in the Sources tab.
