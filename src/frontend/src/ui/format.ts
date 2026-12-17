@@ -66,3 +66,19 @@ export function confidenceText(confidence: Confidence | null): ConfidenceText {
       }
   }
 }
+
+/** A kebab-case enum value as words: "general-engineering" -> "General engineering". */
+export function enumText(value: string): string {
+  const words = value.replaceAll('-', ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** Sort rank of a source tier: manufacturer documents first. */
+export const TIER_ORDER: readonly string[] = [
+  'manufacturer',
+  'regulatory',
+  'educational',
+  'general-engineering',
+  'classification',
+  'asset',
+]

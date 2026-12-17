@@ -358,3 +358,35 @@ describe('filter', () => {
     expect(store.getState().filter.ata.size).toBe(0)
   })
 })
+
+describe('panel', () => {
+  it('opens Sources at a cited source, and drops an unknown one', async () => {
+    const store = await readyStore()
+    expect(store.getState().panel).toBe('details')
+    store.getState().showSources({ source: 'test-source' })
+    expect(store.getState().panel).toBe('sources')
+    expect(store.getState().sourcesTarget).toEqual({ source: 'test-source' })
+    store.getState().showSources({ source: 'nope' })
+    expect(store.getState().sourcesTarget).toBeNull()
+    store.getState().showSources({ confidence: 'estimated' })
+    expect(store.getState().sourcesTarget).toEqual({ confidence: 'estimated' })
+  })
+
+  it('goes back to Details on select or showDetails', async () => {
+    const store = await readyStore()
+    store.getState().showSources()
+    store.getState().select('test-plane.engine')
+    expect(store.getState().panel).toBe('details')
+    store.getState().showSources()
+    store.getState().showDetails()
+    expect(store.getState().panel).toBe('details')
+  })
+
+  it('opens a source requested on load if it is cited', async () => {
+    const opened = await readyStore({ sourceId: 'test-source' })
+    expect(opened.getState().panel).toBe('sources')
+    expect(opened.getState().sourcesTarget).toEqual({ source: 'test-source' })
+    const ignored = await readyStore({ sourceId: 'nope' })
+    expect(ignored.getState().panel).toBe('details')
+  })
+})
