@@ -32,7 +32,7 @@ export function makeNode(
 
 export function makeBundle(): AircraftBundle {
   return {
-    schemaVersion: '1.4.0',
+    schemaVersion: '1.5.0',
     contentHash: 'test',
     aircraft: {
       confidence: 'manufacturer',
@@ -109,5 +109,6 @@ export function makeBundle(): AircraftBundle {
       basis: null,
       labels: { '400': 'Engines', '700': 'Landing gear' },
     },
+    glossary: [],
   }
 }

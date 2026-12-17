@@ -9,6 +9,7 @@ from pathlib import Path
 from . import build, documents, model_layout, report, scaffold
 from .issues import Severity
 from .loader import Paths, load_all, load_sources
+from .wording import check_wording
 from .validate import has_blocking, validate
 
 
@@ -44,7 +45,8 @@ def cmd_new_aircraft(args: argparse.Namespace) -> int:
 
 def cmd_validate(args: argparse.Namespace) -> int:
     paths = _paths(args)
-    issues = validate(load_all(paths, args.aircraft))
+    result = load_all(paths, args.aircraft)
+    issues = validate(result) + check_wording(paths, result.glossary)
     _print_issues(issues, paths)
     return 1 if has_blocking(issues, args.strict) else 0
 
@@ -58,7 +60,8 @@ def cmd_build(args: argparse.Namespace) -> int:
         print("build aborted")
         return 1
     sources = {s.item.id: s.item for s in result.sources}
-    bundles = [build.make_bundle(ds, sources) for ds in result.datasets.values()]
+    glossary = [g.item for g in result.glossary]
+    bundles = [build.make_bundle(ds, sources, glossary) for ds in result.datasets.values()]
     for f in build.write_bundles(paths, bundles):
         print(f"wrote {f.relative_to(paths.root)}")
     print(f"wrote {build.write_schema(paths).relative_to(paths.root)}")

@@ -134,6 +134,14 @@ per choice (`engine-left-pw4000`, `engine-left-trent-700`), each with its own me
 `attaches-to`, `houses`, `powers`, `feeds`, `drives`, `actuates`, `controls`,
 `monitors`, `protects`, `connects-to`.
 
+### Glossary term (`data/references/glossary.yaml`)
+
+Shared by every aircraft (ADR 0006). `id`, `term`, `aliases`, `definition`,
+`ata` (optional), `seeAlso` (other term IDs), plus evidence, which is required.
+Write definitions in our own words and keep them generic: no aircraft figures,
+which belong in specifications. The viewer shows the definition without its
+citations; they are listed in the Sources tab.
+
 ### Evidence rules (enforced)
 
 | Confidence | Needs |
@@ -156,12 +164,16 @@ backed by a source of that tier; `estimated` without a basis; `draft` or
 self-referencing relationships; a source titled as a proprietary manual
 (AMM, IPC, SRM, CMM, FCOM); an option default that is not a choice; a `when`
 naming an unknown option group or choice; a node whose `when` contradicts an
-ancestor's; a relationship whose `when` contradicts an endpoint's.
+ancestor's; a relationship whose `when` contradicts an endpoint's; a glossary
+term without evidence, with a duplicate ID or name, or with an unknown
+`seeAlso`.
 
 **Warnings** (block only with `--strict`): a cited source without URL, revision
 or retrieval date (uncited register entries are placeholders and are not
 checked until data cites them); manufacturer or regulatory citation without a locator; numeric
-specification without a unit; ATA chapter not in the chapter table.
+specification without a unit; ATA chapter not in the chapter table; a glossary
+definition that gives a measurement; locally, with `research-cache/` present, a
+definition that repeats 8 or more words in a row of a source it cites.
 
 **Phase 0 gate** (`report --gate`): every node has a confidence level and a
 source (a citation, or a basis if estimated).
@@ -180,4 +192,3 @@ The gate is a milestone, so CI does not enforce it.
 ## Not covered yet
 
 - OCR for scanned PDFs (CLAUDE.md §8). `extract` gives empty pages for them.
-- Glossary records (Phase 2).

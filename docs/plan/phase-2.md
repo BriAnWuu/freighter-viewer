@@ -50,7 +50,7 @@ the GitHub Actions versions.
   - *Recommendation:* (a) with a separate `area` field, so `zone` stays free
     for real manufacturer numbers if a usable source ever turns up. Decide
     before step 3.
-- [ ] **D2. Where glossary terms live.** Options:
+- [x] **D2. Where glossary terms live.** Decided 2026-12-17: (a), one shared file; citations kept in the data but not shown in the glossary (ADR 0006). Options:
   - **(a) One shared file, `data/references/glossary.yaml`**, like
     `sources.yaml`. Each term has an ID, a definition in our own words,
     optional aliases, citations and confidence, and optionally the ATA
@@ -119,7 +119,8 @@ data that already exists; steps 6 and 7 add data first.
   _Done: the Sources tab opens with "Confidence levels": each level's badge, what it means, what the validator needs before accepting it (a manufacturer or regulatory citation, any citation, or a stated basis for estimates), and how many records carry it here (A330-200F, PW4000: 109 manufacturer, 3 regulatory, 5 educational, 12 general engineering, none estimated). Every confidence badge in the info panel is now a button that opens the tab at its level, so the explanation no longer depends on a hover tooltip. The tabs stay in view while the column scrolls._
 
 ### 6. Glossary (after D2)
-- [ ] ADR 0006, schema bump, and the pipeline: validation, build, tests
+- [x] ADR 0006, schema bump, and the pipeline: validation, build, tests
+  _Done: ADR 0006 (one shared `data/references/glossary.yaml`; definitions generic and in our own words; evidence required in the data, shown in the Sources tab rather than beside the definition). `GlossaryTerm` (`id`, `term`, `aliases`, `definition`, `ata`, `seeAlso`, evidence) and `glossary` in every bundle, sorted, with the sources it cites (schema 1.5.0). Validation: unique IDs and names (case-insensitive), `seeAlso` targets, citation and tier rules, a warning for a definition giving a measurement. A local "own words" check (`wording.py`, run by `validate` when `research-cache/` has the source's text) warns when a definition repeats 8+ words in a row of a source it cites. 12 tests._
 - [ ] A first set of terms, from the words the descriptions already use (for example bogie, slat, spoiler, nacelle, pylon, ULD, CG, MRW), each with a source and confidence
 - [ ] Glossary panel with search; terms in descriptions link to it
 
@@ -172,3 +173,5 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-17: Step 5: Sources tab listing every cited source and what cites it; `?source=` in the URL.
 - 2026-12-17: Step 5: citations open their source in the Sources tab.
 - 2026-12-17: Step 5 done: confidence levels explained in the Sources tab; badges link to them.
+- 2026-12-17: D2 decided: one shared glossary; citations in the data, not in the glossary view (ADR 0006).
+- 2026-12-17: Step 6: glossary schema (1.5.0), validation, build and the own-words check.

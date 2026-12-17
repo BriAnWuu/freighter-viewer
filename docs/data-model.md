@@ -7,7 +7,7 @@ exact contract is defined in two other places:
 - **The data contract:** the Pydantic models in
   `scripts/data-processing/aircraft_research/models.py`, and the JSON Schema
   generated from them, `data/schema/aircraft-bundle.schema.json` (schema
-  version 1.4.0)
+  version 1.5.0)
 
 Keys are camelCase in both the YAML and the JSON.
 
@@ -35,8 +35,9 @@ Evidence = confidence + citations[] (+ basis)      Citation ──► Source (sh
 | **Relationship** | A typed link between two nodes | `from`, `to`, `type`, `when`, `description` |
 | **Source** | A document in the shared register | `id`, `title`, `tier`, `revision`, `url`, `license`, `appliesTo` |
 | **OptionGroup** | A configuration the user can choose, such as the engine | `id`, `label`, `default`, `choices` |
+| **GlossaryTerm** | A word the descriptions use, defined once for every aircraft (ADR 0006) | `id`, `term`, `aliases`, `definition`, `ata`, `seeAlso` |
 
-Every aircraft, node, specification, relationship and option group carries
+Every aircraft, node, specification, relationship, option group and glossary term carries
 evidence: a `confidence` level, plus `citations` (or a `basis` for estimates).
 
 CLAUDE.md §6.3 also names `ModelAsset` and `ModelObject`. They are not separate
@@ -120,7 +121,9 @@ owning node or endpoints are visible.
   title for each ATA chapter the nodes use (`"32": "Landing gear"`), for the
   viewer's filter; the titles are UI labels, not the spec's wording.
   `areaScheme` holds the major-zone labels and their evidence (confidence and
-  citations), or `null` when no node has `areas`.
+  citations), or `null` when no node has `areas`. `glossary` is the shared
+  glossary (ADR 0006), the same in every bundle, sorted by term; the sources it
+  cites are in `sources`.
 - Nodes are in tree order. Optional fields are present with a value of `null`
   or an empty list, so the viewer never has to check whether a key exists.
 - `contentHash` changes whenever the content changes. Use it to bust caches.
@@ -130,7 +133,8 @@ owning node or endpoints are visible.
 `schemaVersion` follows semantic versioning.
 - **Additive changes**, such as a new optional field, bump the minor version.
   1.1.0 added `options` and `when`; 1.2.0 added `geometry`; 1.3.0 added
-  `ataChapters`; 1.4.0 added `areas` and `areaScheme`.
+  `ataChapters`; 1.4.0 added `areas` and `areaScheme`; 1.5.0 added
+  `glossary`.
 - **Corrections** to how the schema describes bundles, with no change to the
   data, bump the patch version. 1.2.1 marks fields that have a default as
   required, because the built bundle always writes them, and makes `when`

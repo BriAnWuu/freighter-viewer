@@ -10,7 +10,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from .issues import Issue, Severity
-from .models import Aircraft, Node, Relationship, Source
+from .models import Aircraft, GlossaryTerm, Node, Relationship, Source
 
 M = TypeVar("M", bound=BaseModel)
 
@@ -28,6 +28,11 @@ class Paths:
     @property
     def sources_file(self) -> Path:
         return self.data / "references" / "sources.yaml"
+
+    @property
+    def glossary_file(self) -> Path:
+        """The shared glossary (ADR 0006). Optional: no file means no terms."""
+        return self.data / "references" / "glossary.yaml"
 
     @property
     def aircraft_dir(self) -> Path:
@@ -94,6 +99,7 @@ class LoadResult:
     sources: list[Located[Source]]
     datasets: dict[str, Dataset]
     issues: list[Issue]
+    glossary: list[Located[GlossaryTerm]] = field(default_factory=list)
 
 
 def _read_yaml(path: Path, issues: list[Issue]) -> Any:
@@ -142,6 +148,12 @@ def load_sources(paths: Paths, issues: list[Issue]) -> list[Located[Source]]:
     return _parse_list(Source, paths.sources_file, "sources", issues)
 
 
+def load_glossary(paths: Paths, issues: list[Issue]) -> list[Located[GlossaryTerm]]:
+    if not paths.glossary_file.is_file():
+        return []
+    return _parse_list(GlossaryTerm, paths.glossary_file, "terms", issues)
+
+
 def load_dataset(paths: Paths, aircraft_id: str, issues: list[Issue]) -> Dataset:
     folder = paths.aircraft_dir / aircraft_id
     ds = Dataset(aircraft_id)
@@ -170,4 +182,5 @@ def load_all(paths: Paths, aircraft_ids: list[str] | None = None) -> LoadResult:
     sources = load_sources(paths, issues)
     ids = aircraft_ids or paths.aircraft_ids()
     datasets = {aid: load_dataset(paths, aid, issues) for aid in ids}
-    return LoadResult(sources, datasets, issues)
+    glossary = load_glossary(paths, issues)
+    return LoadResult(sources, datasets, issues, glossary)
