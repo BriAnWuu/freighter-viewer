@@ -7,6 +7,8 @@
 #   words in a row of a source it cites.
 # - Evidence is required as for any record. The viewer lists it in the Sources
 #   tab, not beside the definition.
+# - `notLinkedIn` lists phrases where the word means something else, so the
+#   viewer does not link it there.
 # - Locators: chapter and printed page, then PDF page.
 terms:
   # --- Airframe ------------------------------------------------------------
@@ -226,6 +228,8 @@ terms:
       Turning of the aircraft about its lateral axis, the line from wingtip
       to wingtip: the nose moves up or down.
     seeAlso: [roll, yaw, attitude, elevator]
+    # A bogie pitches about its own pivot, not the aircraft's lateral axis.
+    notLinkedIn: [bogie pitch]
     confidence: general-engineering
     citations:
       - source: faa-h-8083-31b
@@ -263,6 +267,7 @@ terms:
     citations:
       - source: faa-h-8083-31b
         locator: "Glossary, p. G-3 (PDF p. 995)"
+        note: In the entry for the attitude indicator.
 
   - id: center-of-gravity
     term: Center of gravity

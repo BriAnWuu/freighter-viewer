@@ -386,6 +386,13 @@ class GlossaryTerm(Evidence):
     definition: NonEmpty
     ata: AtaRef | None = Field(default=None, description="ATA chapter the term belongs to, if any.")
     see_also: list[Slug] = Field(default_factory=list, description="IDs of related terms.")
+    not_linked_in: list[NonEmpty] = Field(
+        default_factory=list,
+        description=(
+            "Phrases in which the word means something else, so the viewer does not "
+            "link it there, e.g. 'bogie pitch' for pitch. Each contains the term or an alias."
+        ),
+    )
 
     @model_validator(mode="after")
     def _evidence(self) -> GlossaryTerm:

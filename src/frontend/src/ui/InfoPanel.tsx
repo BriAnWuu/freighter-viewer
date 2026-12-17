@@ -7,6 +7,7 @@ import {
 import type { Citation, Confidence, Specification } from '../data/schema.ts'
 import { useViewer } from '../state/store.ts'
 import { confidenceText, formatValue } from './format.ts'
+import { TermText } from './TermText.tsx'
 import { NodeVisibilityActions } from './VisibilityControls.tsx'
 
 /** What every sourced record carries (CLAUDE.md §4.3). */
@@ -48,7 +49,11 @@ function AircraftDetails({ lookups }: { lookups: AircraftLookups }) {
       </p>
       <NodeVisibilityActions id={null} lookups={lookups} />
       <EvidenceLine evidence={aircraft} lookups={lookups} />
-      {aircraft.summary && <p>{aircraft.summary}</p>}
+      {aircraft.summary && (
+        <p>
+          <TermText text={aircraft.summary} lookups={lookups} />
+        </p>
+      )}
       <Specifications specs={aircraft.specifications} lookups={lookups} />
     </>
   )
@@ -99,11 +104,19 @@ function NodeDetails({
       )}
       <h3>Description</h3>
       <p className={node.description ? undefined : 'info-missing'}>
-        {node.description ?? 'No description recorded yet.'}
+        {node.description ? (
+          <TermText text={node.description} lookups={lookups} />
+        ) : (
+          'No description recorded yet.'
+        )}
       </p>
       <h3>Function</h3>
       <p className={node.function ? undefined : 'info-missing'}>
-        {node.function ?? 'No function recorded yet.'}
+        {node.function ? (
+          <TermText text={node.function} lookups={lookups} />
+        ) : (
+          'No function recorded yet.'
+        )}
       </p>
       <Areas areas={node.areas} lookups={lookups} />
       <RelatedSection id={node.id} lookups={lookups} />
@@ -224,7 +237,7 @@ function RelatedList({
               </button>
               {relationship.description && (
                 <p className="info-related-description">
-                  {relationship.description}
+                  <TermText text={relationship.description} lookups={lookups} />
                 </p>
               )}
               <EvidenceLine evidence={relationship} lookups={lookups} />

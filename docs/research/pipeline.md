@@ -137,7 +137,9 @@ per choice (`engine-left-pw4000`, `engine-left-trent-700`), each with its own me
 ### Glossary term (`data/references/glossary.yaml`)
 
 Shared by every aircraft (ADR 0006). `id`, `term`, `aliases`, `definition`,
-`ata` (optional), `seeAlso` (other term IDs), plus evidence, which is required.
+`ata` (optional), `seeAlso` (other term IDs), `notLinkedIn` (phrases where the
+word means something else, so the viewer does not link it there, such as
+"bogie pitch" for pitch), plus evidence, which is required.
 Write definitions in our own words and keep them generic: no aircraft figures,
 which belong in specifications. The viewer shows the definition without its
 citations; they are listed in the Sources tab.
@@ -165,8 +167,8 @@ self-referencing relationships; a source titled as a proprietary manual
 (AMM, IPC, SRM, CMM, FCOM); an option default that is not a choice; a `when`
 naming an unknown option group or choice; a node whose `when` contradicts an
 ancestor's; a relationship whose `when` contradicts an endpoint's; a glossary
-term without evidence, with a duplicate ID or name, or with an unknown
-`seeAlso`.
+term without evidence, with a duplicate ID or name, with an unknown
+`seeAlso`, or with a `notLinkedIn` phrase that does not contain the term.
 
 **Warnings** (block only with `--strict`): a cited source without URL, revision
 or retrieval date (uncited register entries are placeholders and are not

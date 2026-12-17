@@ -1,27 +1,36 @@
 import { useRef } from 'react'
 import { useViewer } from '../state/store.ts'
 import type { Panel } from '../state/store.ts'
+import { GlossaryPanel } from './GlossaryPanel.tsx'
 import { InfoPanel } from './InfoPanel.tsx'
 import { SourcesPanel } from './SourcesPanel.tsx'
 
 const TABS: readonly { id: Panel; label: string }[] = [
   { id: 'details', label: 'Details' },
   { id: 'sources', label: 'Sources' },
+  { id: 'glossary', label: 'Glossary' },
 ]
 
 /**
- * The right-hand column: the selected part's Details, or the Sources the
- * data cites, as two tabs (WAI-ARIA tabs pattern: the arrow keys, Home and
- * End move between them). A citation opens its source in the Sources tab;
- * selecting a part anywhere comes back to Details.
+ * The right-hand column: the selected part's Details, the Sources the data
+ * cites, or the Glossary, as tabs (WAI-ARIA tabs pattern: the arrow keys,
+ * Home and End move between them). A citation opens its source in the
+ * Sources tab, a term link its entry in the Glossary; selecting a part
+ * anywhere comes back to Details.
  */
 export function DetailsColumn() {
   const panel = useViewer((s) => s.panel)
   const showSources = useViewer((s) => s.showSources)
   const showDetails = useViewer((s) => s.showDetails)
+  const showGlossary = useViewer((s) => s.showGlossary)
   const tabs = useRef<HTMLDivElement>(null)
 
-  const open = (id: Panel) => (id === 'details' ? showDetails() : showSources())
+  const open = (id: Panel) =>
+    id === 'details'
+      ? showDetails()
+      : id === 'sources'
+        ? showSources()
+        : showGlossary()
   const onKeyDown = (e: React.KeyboardEvent) => {
     const at = TABS.findIndex((t) => t.id === panel)
     const to =
@@ -80,6 +89,14 @@ export function DetailsColumn() {
         hidden={panel !== 'sources'}
       >
         {panel === 'sources' && <SourcesPanel />}
+      </div>
+      <div
+        id="tabpanel-glossary"
+        role="tabpanel"
+        aria-labelledby="tab-glossary"
+        hidden={panel !== 'glossary'}
+      >
+        {panel === 'glossary' && <GlossaryPanel />}
       </div>
     </>
   )

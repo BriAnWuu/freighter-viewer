@@ -320,6 +320,15 @@
           },
           "title": "Seealso",
           "type": "array"
+        },
+        "notLinkedIn": {
+          "description": "Phrases in which the word means something else, so the viewer does not link it there, e.g. 'bogie pitch' for pitch. Each contains the term or an alias.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Notlinkedin",
+          "type": "array"
         }
       },
       "required": [
@@ -331,7 +340,8 @@
         "aliases",
         "definition",
         "ata",
-        "seeAlso"
+        "seeAlso",
+        "notLinkedIn"
       ],
       "title": "GlossaryTerm",
       "type": "object"

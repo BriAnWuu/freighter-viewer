@@ -347,8 +347,9 @@ def validate_glossary(
     terms: list[Located[GlossaryTerm]], sources: dict[str, Source]
 ) -> list[Issue]:
     """The shared glossary (ADR 0006): unique IDs and names, existing see-also
-    targets, and the usual citation rules, except the aircraft scope: a generic
-    definition may cite an aircraft's document."""
+    targets, not-linked-in phrases that contain the term, and the usual citation
+    rules, except the aircraft scope: a generic definition may cite an
+    aircraft's document."""
     issues: list[Issue] = []
     ids: set[str] = set()
     names: dict[str, str] = {}
@@ -364,6 +365,18 @@ def validate_glossary(
                     Issue(Severity.ERROR, f"name '{name}' is also used by '{names[key]}'", f, t.id)
                 )
             names.setdefault(key, t.id)
+        own = [re.escape(n.casefold()) for n in [t.term, *t.aliases]]
+        word = re.compile(rf"(?<![\w-])(?:{'|'.join(own)})(?:e?s)?(?![\w-])")
+        for phrase in t.not_linked_in:
+            if not word.search(phrase.casefold()):
+                issues.append(
+                    Issue(
+                        Severity.ERROR,
+                        f"not-linked-in phrase '{phrase}' does not contain the term or an alias",
+                        f,
+                        t.id,
+                    )
+                )
         if t.ata and chapter_of(t.ata) not in ATA_CHAPTERS:
             issues.append(
                 Issue(Severity.WARNING, f"ATA chapter '{t.ata}' not in the chapter table", f, t.id)

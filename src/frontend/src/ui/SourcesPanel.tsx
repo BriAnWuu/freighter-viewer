@@ -123,8 +123,48 @@ function SourceCard({
         )}
         <h3>Cited by</h3>
         <CitedByList items={items} lookups={lookups} />
+        <CitedByTerms items={items} />
       </details>
     </li>
+  )
+}
+
+/** The glossary terms a source backs; each opens its entry. */
+function CitedByTerms({ items }: { items: readonly CitedBy[] }) {
+  const showGlossary = useViewer((s) => s.showGlossary)
+  const terms = items.filter((item) => item.kind === 'term')
+  if (terms.length === 0) return null
+  return (
+    <ul className="source-cited-by">
+      <li>
+        <span className="source-cited-aircraft">Glossary</span>
+        <ul>
+          {terms.map((item, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                className="term-link"
+                onClick={() => item.termId && showGlossary(item.termId)}
+              >
+                {item.label}
+              </button>
+              {item.citation.locator && (
+                <span className="source-locator">
+                  {' '}
+                  · {item.citation.locator}
+                </span>
+              )}
+              {item.citation.note && (
+                <span className="info-citation-note">
+                  {' '}
+                  ({item.citation.note})
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </li>
+    </ul>
   )
 }
 

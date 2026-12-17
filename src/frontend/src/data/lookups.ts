@@ -1,7 +1,8 @@
 // Indexes over one configured bundle (the output of applyOptions), built once
 // so the tree, the info panel and the 3D picking can look things up in
 // constant time. Rebuild when the bundle or the option selection changes.
-import type { AircraftBundle, Node, Source } from './schema.ts'
+import { termMatcher, type TermMatcher } from './glossary.ts'
+import type { AircraftBundle, GlossaryTerm, Node, Source } from './schema.ts'
 
 export interface AircraftLookups {
   readonly bundle: AircraftBundle
@@ -17,6 +18,10 @@ export interface AircraftLookups {
   subtree(id: string): readonly Node[]
   /** The source-register entry with this ID. */
   source(id: string): Source | undefined
+  /** The glossary term with this ID. */
+  term(id: string): GlossaryTerm | undefined
+  /** Finds glossary terms in running text. */
+  readonly terms: TermMatcher
 }
 
 const none: readonly Node[] = Object.freeze([])
@@ -24,6 +29,7 @@ const none: readonly Node[] = Object.freeze([])
 export function buildLookups(bundle: AircraftBundle): AircraftLookups {
   const nodesById = new Map(bundle.nodes.map((n) => [n.id, n]))
   const sourcesById = new Map(bundle.sources.map((s) => [s.id, s]))
+  const termsById = new Map(bundle.glossary.map((t) => [t.id, t]))
 
   // A node whose parent is missing becomes a root, so it stays reachable in
   // the tree. The validator rejects missing parents, so valid data has none.
@@ -43,6 +49,8 @@ export function buildLookups(bundle: AircraftBundle): AircraftLookups {
   return {
     bundle,
     node: (id) => nodesById.get(id),
+    term: (id) => termsById.get(id),
+    terms: termMatcher(bundle.glossary),
     roots,
     children: (id) => childrenById.get(id) ?? none,
     ancestors(id) {

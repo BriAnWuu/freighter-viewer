@@ -22,7 +22,8 @@ had to be settled:
 
 - **One shared file, `data/references/glossary.yaml`**, beside the source
   register. Each term has an `id`, the `term`, optional `aliases`, a
-  `definition`, an optional `ata` chapter, `seeAlso` (other term IDs), and
+  `definition`, an optional `ata` chapter, `seeAlso` (other term IDs),
+  `notLinkedIn` (phrases where the word means something else), and
   evidence: `confidence` and `citations`, required as for any record.
 - **Definitions are generic and in our own words.** No aircraft figures: a
   measurement belongs in a specification, cited to the aircraft's documents.
@@ -53,5 +54,6 @@ had to be settled:
 - A term added for one aircraft is available to all, so wording must not
   assume one aircraft.
 - The bundle grows with the glossary: about 25 terms add a few kilobytes.
-- Terms with an everyday meaning (track, roll) may need an opt-out from being
-  linked in descriptions; see the Phase 2 tracker.
+- The viewer links the first mention of each term in a paragraph. Where a
+  word has another meaning in a phrase ("bogie pitch"), the term lists the
+  phrase in `notLinkedIn` and is not linked there.

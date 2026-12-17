@@ -38,10 +38,12 @@ export interface LoadRequest {
   isolateId?: string
   /** Source to open in the Sources tab once loaded; ignored if not cited. */
   sourceId?: string
+  /** Glossary term to open once loaded; ignored if unknown. */
+  termId?: string
 }
 
 /** Which tab the right-hand column shows. */
-export type Panel = 'details' | 'sources'
+export type Panel = 'details' | 'sources' | 'glossary'
 
 /** What the Sources tab opens at: one source, or one confidence level. */
 export type SourcesTarget =
@@ -89,6 +91,8 @@ export type ViewerState = {
   panel: Panel
   /** Where the Sources tab is opened at; only `source` goes in the URL. */
   sourcesTarget: SourcesTarget
+  /** The glossary term the Glossary tab is opened at, if any. */
+  termId: string | null
 
   load(request?: LoadRequest): Promise<void>
   /** Selects a node, or clears the selection. An unknown ID clears it. */
@@ -114,6 +118,8 @@ export type ViewerState = {
   /** Opens the Sources tab, at a source or confidence level if given. */
   showSources(target?: SourcesTarget): void
   showDetails(): void
+  /** Opens the Glossary tab, at a term if given (unknown IDs are dropped). */
+  showGlossary(termId?: string | null): void
 }
 
 export type ViewerStore = ReturnType<typeof createViewerStore>
@@ -152,6 +158,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     filter: NO_FILTER,
     panel: 'details',
     sourcesTarget: null,
+    termId: null,
 
     async load(request = {}) {
       const ticket = ++latestLoad
@@ -172,6 +179,9 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         const sourceId = request.sourceId ?? null
         const cited =
           sourceId !== null && bundle.sources.some((s) => s.id === sourceId)
+        const termId = request.termId ?? null
+        const known =
+          termId !== null && bundle.glossary.some((t) => t.id === termId)
         set({
           status: 'ready',
           index,
@@ -183,8 +193,9 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
             isolateId !== null && lookups.node(isolateId)
               ? { ...NOTHING_HIDDEN, isolatedId: isolateId }
               : NOTHING_HIDDEN,
-          panel: cited ? 'sources' : 'details',
+          panel: known ? 'glossary' : cited ? 'sources' : 'details',
           sourcesTarget: cited ? { source: sourceId } : null,
+          termId: known ? termId : null,
         })
       } catch (cause) {
         if (ticket !== latestLoad) return
@@ -305,6 +316,14 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
 
     showDetails() {
       set({ panel: 'details' })
+    },
+
+    showGlossary(termId = null) {
+      const { bundle } = get()
+      const known =
+        termId !== null &&
+        bundle?.glossary.some((t) => t.id === termId) === true
+      set({ panel: 'glossary', termId: known ? termId : null })
     },
 
     showAll() {

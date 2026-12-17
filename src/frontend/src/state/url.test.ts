@@ -9,13 +9,14 @@ describe('readQuery', () => {
   it('reads the aircraft, the node and every other key as an option', () => {
     expect(
       readQuery(
-        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&source=test-source&engine=beta&x=1',
+        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&source=test-source&term=bogie&engine=beta&x=1',
       ),
     ).toEqual({
       aircraftId: 'test-plane',
       nodeId: 'test-plane.engine',
       isolateId: 'test-plane.engine',
       sourceId: 'test-source',
+      termId: 'bogie',
       options: { engine: 'beta', x: '1' },
     })
   })
@@ -26,6 +27,7 @@ describe('readQuery', () => {
       nodeId: undefined,
       isolateId: undefined,
       sourceId: undefined,
+      termId: undefined,
       options: {},
     })
   })
@@ -40,6 +42,7 @@ describe('writeQuery', () => {
     visibility: NOTHING_HIDDEN,
     panel: 'details' as const,
     sourcesTarget: null,
+    termId: null as string | null,
   }
 
   it('writes the aircraft and leaves out default options', () => {
@@ -83,6 +86,18 @@ describe('writeQuery', () => {
         sourcesTarget: { confidence: 'estimated' },
       }),
     ).toBe('?aircraft=test-plane')
+  })
+
+  it('writes the open term while the Glossary tab shows', () => {
+    expect(writeQuery({ ...ready, panel: 'glossary', termId: 'bogie' })).toBe(
+      '?aircraft=test-plane&term=bogie',
+    )
+    expect(writeQuery({ ...ready, panel: 'glossary' })).toBe(
+      '?aircraft=test-plane',
+    )
+    expect(writeQuery({ ...ready, termId: 'bogie' })).toBe(
+      '?aircraft=test-plane',
+    )
   })
 
   it('writes nothing until the data is ready', () => {

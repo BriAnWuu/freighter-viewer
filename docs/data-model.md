@@ -35,7 +35,7 @@ Evidence = confidence + citations[] (+ basis)      Citation ──► Source (sh
 | **Relationship** | A typed link between two nodes | `from`, `to`, `type`, `when`, `description` |
 | **Source** | A document in the shared register | `id`, `title`, `tier`, `revision`, `url`, `license`, `appliesTo` |
 | **OptionGroup** | A configuration the user can choose, such as the engine | `id`, `label`, `default`, `choices` |
-| **GlossaryTerm** | A word the descriptions use, defined once for every aircraft (ADR 0006) | `id`, `term`, `aliases`, `definition`, `ata`, `seeAlso` |
+| **GlossaryTerm** | A word the descriptions use, defined once for every aircraft (ADR 0006) | `id`, `term`, `aliases`, `definition`, `ata`, `seeAlso`, `notLinkedIn` |
 
 Every aircraft, node, specification, relationship, option group and glossary term carries
 evidence: a `confidence` level, plus `citations` (or a `basis` for estimates).

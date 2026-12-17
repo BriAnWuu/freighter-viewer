@@ -1,9 +1,9 @@
 // Keeps shareable state in the query string (ADR 0003: no router), e.g.
 //   ?aircraft=a330-200f&node=a330-200f.nose-landing-gear&engine=trent-700
 //
-// - `aircraft`, `node`, `isolate` (the isolated node) and `source` (the
-//   source open in the Sources tab) are reserved; every other parameter is
-//   read as an option group.
+// - `aircraft`, `node`, `isolate` (the isolated node), `source` (the source
+//   open in the Sources tab) and `term` (the term open in the Glossary tab)
+//   are reserved; every other parameter is read as an option group.
 // - Hidden parts are not written: they are a working state, and a long list
 //   of them would make links unwieldy. Isolation is what a shared link needs. Unknown groups and choices are ignored (resolveSelection).
 // - Options are written only when they differ from the default, so links stay
@@ -14,7 +14,7 @@
 import { defaultSelection } from '../data/options.ts'
 import type { LoadRequest, ViewerState, ViewerStore } from './store.ts'
 
-const RESERVED = new Set(['aircraft', 'node', 'isolate', 'source'])
+const RESERVED = new Set(['aircraft', 'node', 'isolate', 'source', 'term'])
 
 export function readQuery(search: string): LoadRequest {
   const params = new URLSearchParams(search)
@@ -27,6 +27,7 @@ export function readQuery(search: string): LoadRequest {
     nodeId: params.get('node') ?? undefined,
     isolateId: params.get('isolate') ?? undefined,
     sourceId: params.get('source') ?? undefined,
+    termId: params.get('term') ?? undefined,
     options,
   }
 }
@@ -42,6 +43,7 @@ export function writeQuery(
     | 'visibility'
     | 'panel'
     | 'sourcesTarget'
+    | 'termId'
   >,
 ): string {
   if (state.status !== 'ready' || !state.bundle) return ''
@@ -53,6 +55,9 @@ export function writeQuery(
   const target = state.sourcesTarget
   if (state.panel === 'sources' && target !== null && 'source' in target) {
     params.set('source', target.source)
+  }
+  if (state.panel === 'glossary' && state.termId !== null) {
+    params.set('term', state.termId)
   }
   const defaults = defaultSelection(state.bundle.aircraft)
   for (const [group, choice] of Object.entries(state.options)) {

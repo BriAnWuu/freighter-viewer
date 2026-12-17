@@ -1,6 +1,6 @@
 // A small, valid bundle for unit tests. Typed as AircraftBundle, so a schema
 // change that the types pick up breaks typecheck here as well as in the tests.
-import type { AircraftBundle, Node } from './schema.ts'
+import type { AircraftBundle, Node, GlossaryTerm } from './schema.ts'
 
 export function makeNode(
   id: string,
@@ -26,6 +26,26 @@ export function makeNode(
     specifications: [],
     geometry: 'none',
     modelObjects: [],
+    ...extra,
+  }
+}
+
+/** A glossary term citing the test source; `term` defaults to the ID. */
+export function makeTerm(
+  id: string,
+  extra: Partial<GlossaryTerm> = {},
+): GlossaryTerm {
+  return {
+    confidence: 'general-engineering',
+    citations: [{ source: 'test-source', locator: 'p. 9', note: null }],
+    basis: null,
+    id,
+    term: id,
+    aliases: [],
+    definition: `About ${id}.`,
+    ata: null,
+    seeAlso: [],
+    notLinkedIn: [],
     ...extra,
   }
 }

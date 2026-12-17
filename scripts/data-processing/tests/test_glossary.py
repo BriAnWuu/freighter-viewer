@@ -68,6 +68,13 @@ def test_see_also_must_exist(repo: Paths) -> None:
     assert "see-also 'wheel' is not a term" in messages(repo, Severity.ERROR)
 
 
+def test_not_linked_in_must_contain_the_term(repo: Paths) -> None:
+    write_glossary(repo, BOGIE.replace('    seeAlso: [oleo-strut]\n', '    seeAlso: [oleo-strut]\n    notLinkedIn: ["Bogies of a train", "pitch trimmer"]\n'))
+    errors = messages(repo, Severity.ERROR)
+    assert "not-linked-in phrase 'pitch trimmer' does not contain the term or an alias" in errors
+    assert not any("Bogies of a train" in m for m in errors)
+
+
 def test_unknown_source_and_tier(repo: Paths) -> None:
     write_glossary(repo, BOGIE.replace("source: handbook", "source: nope", 1))
     assert "cites unknown source 'nope'" in messages(repo, Severity.ERROR)

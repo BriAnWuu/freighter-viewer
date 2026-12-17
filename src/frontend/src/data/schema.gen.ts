@@ -208,6 +208,13 @@ export const bundleJsonSchema: Record<string, unknown> = {
           title: 'Seealso',
           type: 'array',
         },
+        notLinkedIn: {
+          description:
+            "Phrases in which the word means something else, so the viewer does not link it there, e.g. 'bogie pitch' for pitch. Each contains the term or an alias.",
+          items: { minLength: 1, type: 'string' },
+          title: 'Notlinkedin',
+          type: 'array',
+        },
       },
       required: [
         'confidence',
@@ -219,6 +226,7 @@ export const bundleJsonSchema: Record<string, unknown> = {
         'definition',
         'ata',
         'seeAlso',
+        'notLinkedIn',
       ],
       title: 'GlossaryTerm',
       type: 'object',
@@ -1046,4 +1054,8 @@ export interface GlossaryTerm {
    * IDs of related terms.
    */
   seeAlso: string[]
+  /**
+   * Phrases in which the word means something else, so the viewer does not link it there, e.g. 'bogie pitch' for pitch. Each contains the term or an alias.
+   */
+  notLinkedIn: string[]
 }
