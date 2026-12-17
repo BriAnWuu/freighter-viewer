@@ -124,4 +124,36 @@ describe('sources panel', () => {
     const card = sourceCard('Test source')
     expect(card.querySelector('details')).toHaveAttribute('open')
   })
+
+  it('explains each confidence level, with how many records carry it', () => {
+    render(<DetailsColumn />)
+    setReady()
+    fireEvent.click(tab('Sources'))
+    const levels = screen.getByRole('region', { name: 'Confidence levels' })
+    const manufacturer = levels.querySelector('#confidence-manufacturer')!
+    expect(manufacturer).toHaveTextContent('Manufacturer4 records')
+    expect(manufacturer).toHaveTextContent(
+      'Needs a citation of a manufacturer document.',
+    )
+    expect(levels.querySelector('#confidence-estimated')).toHaveTextContent(
+      'Needs a stated basis',
+    )
+    // No planned records here, so no "Not yet sourced" entry.
+    expect(levels.querySelector('#confidence-none')).toBeNull()
+  })
+
+  it('opens at a level from a confidence badge in the info panel', () => {
+    render(<DetailsColumn />)
+    setReady()
+    const details = screen.getByRole('region', { name: 'Details' })
+    fireEvent.click(
+      within(details).getAllByRole('button', {
+        name: 'Confidence: Manufacturer',
+      })[0],
+    )
+    expect(tab('Sources')).toHaveAttribute('aria-selected', 'true')
+    expect(document.querySelector('#confidence-manufacturer')).toHaveClass(
+      'confidence-level--target',
+    )
+  })
 })

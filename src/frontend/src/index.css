@@ -728,11 +728,18 @@ button.hierarchy-visibility:disabled {
   cursor: pointer;
 }
 
+/* The tabs stay in view while the column scrolls (to a source, say). The
+   negative top and the padding cover the column's own top padding. */
 .panel-tabs {
+  position: sticky;
+  top: -0.75rem;
+  z-index: 1;
   display: flex;
   gap: 0.25rem;
-  margin: -0.25rem 0 0.5rem;
+  margin: -0.75rem 0 0.5rem;
+  padding-top: 0.5rem;
   border-bottom: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .panel-tab {
@@ -781,7 +788,7 @@ button.hierarchy-visibility:disabled {
 .source-card {
   padding: 0.5rem 0;
   border-top: 1px solid var(--border);
-  scroll-margin-top: 0.5rem;
+  scroll-margin-top: 2.75rem;
 }
 
 .source-card summary {
@@ -849,4 +856,38 @@ button.hierarchy-visibility:disabled {
   margin-left: 0.25rem;
   color: #0b5cad;
   text-decoration: none;
+}
+
+button.confidence {
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+button.confidence:hover {
+  text-decoration: underline;
+}
+
+.confidence-levels {
+  margin: 0.3rem 0 0.75rem;
+}
+
+.confidence-level {
+  padding: 0.3rem 0.4rem;
+  border-radius: 4px;
+}
+
+.confidence-level--target {
+  background: #eef3fb;
+  box-shadow: inset 0 0 0 1px #9ab8ee;
+}
+
+.confidence-level dt {
+  display: flex;
+  align-items: center;
+}
+
+.confidence-level dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
 }

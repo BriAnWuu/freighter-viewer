@@ -277,14 +277,22 @@ function EvidenceLine({
   evidence: Evidence
   lookups: AircraftLookups
 }) {
+  const showSources = useViewer((s) => s.showSources)
   const { label, meaning } = confidenceText(evidence.confidence)
   const level = evidence.confidence ?? 'none'
+  // The badge opens the explanation of its level in the Sources tab.
   return (
     <div className="info-evidence">
-      <span className={`confidence confidence--${level}`} title={meaning}>
+      <button
+        type="button"
+        className={`confidence confidence--${level}`}
+        aria-label={`Confidence: ${label}`}
+        title={`${meaning}. What the levels mean`}
+        onClick={() => showSources({ confidence: evidence.confidence })}
+      >
         <span className="visually-hidden">Confidence: </span>
         {label}
-      </span>
+      </button>
       {evidence.basis && (
         <p className="info-basis">
           <span>Basis of estimate:</span> {evidence.basis}

@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { citationIndex, groupByNode, type CitedBy } from '../data/citations.ts'
+import { CONFIDENCE_LEVELS, confidenceCounts } from '../data/evidence.ts'
 import type { AircraftLookups } from '../data/lookups.ts'
-import type { Source } from '../data/schema.ts'
+import type { Confidence, Source } from '../data/schema.ts'
 import { useViewer } from '../state/store.ts'
-import { TIER_ORDER, enumText } from './format.ts'
+import {
+  TIER_ORDER,
+  confidenceBacking,
+  confidenceText,
+  enumText,
+} from './format.ts'
 
 /**
  * Every source the configuration cites (CLAUDE.md §4.1): what it is, its
@@ -36,6 +42,13 @@ export function SourcesPanel() {
         cites each one. Manufacturer documents are cited and linked, never
         copied.
       </p>
+      <ConfidenceLevels
+        lookups={lookups}
+        target={
+          target && 'confidence' in target ? target.confidence : undefined
+        }
+      />
+      <h3>Documents</h3>
       <ul className="source-list">
         {sources.map((source) => (
           <SourceCard
@@ -176,5 +189,68 @@ function CitedByList({
         )
       })}
     </ul>
+  )
+}
+
+/**
+ * The confidence levels in one place (CLAUDE.md §4.3): what each means, what
+ * backs it, and how many records carry it here. A badge in the info panel
+ * opens the Sources tab at its level.
+ */
+function ConfidenceLevels({
+  lookups,
+  target,
+}: {
+  lookups: AircraftLookups
+  /** The level asked for, if any (undefined: none). */
+  target: Confidence | null | undefined
+}) {
+  const counts = useMemo(() => confidenceCounts(lookups), [lookups])
+  const ref = useRef<HTMLDListElement>(null)
+  useEffect(() => {
+    if (target === undefined) return
+    ref.current
+      ?.querySelector(`#confidence-${target ?? 'none'}`)
+      ?.scrollIntoView?.({ block: 'center' })
+  }, [target])
+  return (
+    <section aria-labelledby="confidence-levels">
+      <h3 id="confidence-levels">Confidence levels</h3>
+      <p className="info-hint">
+        Every fact carries one. It says where the fact comes from, not how
+        likely it is to be right.
+      </p>
+      <dl ref={ref} className="confidence-levels">
+        {CONFIDENCE_LEVELS.filter(
+          (level) => level !== null || counts.has(null),
+        ).map((level) => {
+          const { label, meaning } = confidenceText(level)
+          const count = counts.get(level) ?? 0
+          return (
+            <div
+              key={level ?? 'none'}
+              id={`confidence-${level ?? 'none'}`}
+              className={
+                target === level
+                  ? 'confidence-level confidence-level--target'
+                  : 'confidence-level'
+              }
+            >
+              <dt>
+                <span className={`confidence confidence--${level ?? 'none'}`}>
+                  {label}
+                </span>
+                <span className="source-count">
+                  {count} {count === 1 ? 'record' : 'records'}
+                </span>
+              </dt>
+              <dd>
+                {meaning}. {confidenceBacking(level)}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+    </section>
   )
 }

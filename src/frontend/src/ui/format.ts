@@ -82,3 +82,20 @@ export const TIER_ORDER: readonly string[] = [
   'classification',
   'asset',
 ]
+
+/** What a confidence level needs before the validator accepts it. */
+export function confidenceBacking(confidence: Confidence | null): string {
+  switch (confidence) {
+    case 'manufacturer':
+      return 'Needs a citation of a manufacturer document.'
+    case 'regulatory':
+      return 'Needs a citation of a regulatory document.'
+    case 'educational':
+    case 'general-engineering':
+      return 'Needs at least one citation.'
+    case 'estimated':
+      return 'Needs a stated basis: how the value was derived. Shown with ≈.'
+    case null:
+      return 'Allowed only while a record is planned, before research.'
+  }
+}
