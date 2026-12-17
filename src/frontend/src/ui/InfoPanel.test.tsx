@@ -136,7 +136,12 @@ describe('InfoPanel', () => {
     expect(within(spec).getByText('1050x395R16')).toBeInTheDocument()
     expect(within(spec).getByText('standard tyres')).toBeInTheDocument()
     expect(within(spec).getByText(/Manufacturer/)).toBeInTheDocument()
-    const link = within(spec).getByRole('link', { name: 'Test source' })
+    expect(
+      within(spec).getByRole('button', { name: 'Test source' }),
+    ).toBeInTheDocument()
+    const link = within(spec).getByRole('link', {
+      name: 'Open Test source (new tab)',
+    })
     expect(link).toHaveAttribute('href', 'https://example.test/ac')
     expect(link).toHaveAttribute('target', '_blank')
     expect(within(spec).getByText(/§7-2-0 p\. 5/)).toBeInTheDocument()
@@ -228,6 +233,17 @@ describe('InfoPanel', () => {
     expect(
       screen.getByText('No relationships recorded yet.'),
     ).toBeInTheDocument()
+  })
+
+  it('opens a citation’s source in the Sources tab', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.nose-gear')
+    const spec = screen.getByText('Tyre size').closest('li')!
+    fireEvent.click(within(spec).getByRole('button', { name: 'Test source' }))
+    expect(viewerStore.getState().panel).toBe('sources')
+    expect(viewerStore.getState().sourcesTarget).toEqual({
+      source: 'test-source',
+    })
   })
 
   it('marks an estimate clearly and shows its basis', () => {

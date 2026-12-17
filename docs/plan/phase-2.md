@@ -111,9 +111,12 @@ data that already exists; steps 6 and 7 add data first.
   _Done: 9 added, 22 in all. From the AC: the fuselage houses the nose gear (§2-9-0 p. 6), and the forward, aft and bulk cargo doors connect to the lower-deck compartments (§2-7-0 p. 6, door identification figure). From FAA-H-8083-31B (`general-engineering`): the wings attach to the fuselage (pp. 1-5, 1-9); the ailerons, flaps, slats and spoilers attach to the wings (p. 1-23 and the secondary control surface table, pp. 1-27–1-29). The viewer showed one more gap: clicking an engine selects its variant, whose pylon link sits on the parent "Engine, left". The Related section now also lists each ancestor's relationships, folded under "Through <ancestor>", the nearest opened when the node has none of its own. Left out for want of a source that says so: main gear to wing (the AC only says "located under each wing"), stabilizers to fuselage, crew doors and windows._
 
 ### 5. Sources panel
-- [ ] A panel listing the bundle's sources: title, publisher, tier, revision, link, and the nodes and specifications that cite each one
-- [ ] From an info panel citation, open the source in the panel
-- [ ] The confidence levels explained in one place (CLAUDE.md §4.3)
+- [x] A panel listing the bundle's sources: title, publisher, tier, revision, link, and the nodes and specifications that cite each one
+  _Done: the right-hand column has two tabs, Details and Sources (WAI-ARIA tabs; arrows, Home, End). Sources lists every cited source, manufacturer first: publisher, tier, document type and number, revision, retrieval date, terms of use and notes, a link to the document, and "Cited by": every record citing it, grouped by part (each part selects it), with locator and note (`data/citations.ts`). Each source starts folded with its citation count. It follows the engine option. Selecting a part anywhere returns to Details. `?source=<id>` opens a source from a link, so `source` is now a reserved query name, not an option group._
+- [x] From an info panel citation, open the source in the panel
+  _Done: a citation's title is now a button that opens its source in the Sources tab, unfolded and scrolled into view (and in the URL). A ↗ beside it still opens the document in a new tab._
+- [x] The confidence levels explained in one place (CLAUDE.md §4.3)
+  _Done: the Sources tab opens with "Confidence levels": each level's badge, what it means, what the validator needs before accepting it (a manufacturer or regulatory citation, any citation, or a stated basis for estimates), and how many records carry it here (A330-200F, PW4000: 109 manufacturer, 3 regulatory, 5 educational, 12 general engineering, none estimated). Every confidence badge in the info panel is now a button that opens the tab at its level, so the explanation no longer depends on a hover tooltip. The tabs stay in view while the column scrolls._
 
 ### 6. Glossary (after D2)
 - [ ] ADR 0006, schema bump, and the pipeline: validation, build, tests
@@ -166,3 +169,6 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-16: Step 4: Related section in the info panel, both directions, with sources.
 - 2026-12-16: Step 4: related nodes select on click and light up on hover.
 - 2026-12-16: Step 4 done: 9 sourced relationships added (22 in all); ancestors' relationships shown under "Through".
+- 2026-12-17: Step 5: Sources tab listing every cited source and what cites it; `?source=` in the URL.
+- 2026-12-17: Step 5: citations open their source in the Sources tab.
+- 2026-12-17: Step 5 done: confidence levels explained in the Sources tab; badges link to them.

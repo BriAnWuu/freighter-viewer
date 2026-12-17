@@ -18,7 +18,7 @@ import {
   resolveSelection,
   type OptionSelection,
 } from '../data/options.ts'
-import type { AircraftBundle } from '../data/schema.ts'
+import type { AircraftBundle, Confidence } from '../data/schema.ts'
 import type { ViewPresetId } from '../model/camera.ts'
 import {
   NO_FILTER,
@@ -36,7 +36,16 @@ export interface LoadRequest {
   options?: Partial<Record<string, string>>
   /** Node to isolate once loaded; ignored if it is not in the configuration. */
   isolateId?: string
+  /** Source to open in the Sources tab once loaded; ignored if not cited. */
+  sourceId?: string
 }
+
+/** Which tab the right-hand column shows. */
+export type Panel = 'details' | 'sources'
+
+/** What the Sources tab opens at: one source, or one confidence level. */
+export type SourcesTarget =
+  { source: string } | { confidence: Confidence | null } | null
 
 export type ViewerState = {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -76,6 +85,11 @@ export type ViewerState = {
    */
   filter: Filter
 
+  /** The right-hand column's tab. Selecting a node goes back to Details. */
+  panel: Panel
+  /** Where the Sources tab is opened at; only `source` goes in the URL. */
+  sourcesTarget: SourcesTarget
+
   load(request?: LoadRequest): Promise<void>
   /** Selects a node, or clears the selection. An unknown ID clears it. */
   select(id: string | null): void
@@ -97,6 +111,9 @@ export type ViewerState = {
   /** Adds a value to the filter, or removes it if it is there. */
   toggleFilter(dimension: FilterDimension, value: string): void
   clearFilter(): void
+  /** Opens the Sources tab, at a source or confidence level if given. */
+  showSources(target?: SourcesTarget): void
+  showDetails(): void
 }
 
 export type ViewerStore = ReturnType<typeof createViewerStore>
@@ -133,6 +150,8 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     visibility: NOTHING_HIDDEN,
     searchQuery: '',
     filter: NO_FILTER,
+    panel: 'details',
+    sourcesTarget: null,
 
     async load(request = {}) {
       const ticket = ++latestLoad
@@ -150,6 +169,9 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         const lookups = buildLookups(applyOptions(bundle, options))
         const nodeId = request.nodeId ?? null
         const isolateId = request.isolateId ?? null
+        const sourceId = request.sourceId ?? null
+        const cited =
+          sourceId !== null && bundle.sources.some((s) => s.id === sourceId)
         set({
           status: 'ready',
           index,
@@ -161,6 +183,8 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
             isolateId !== null && lookups.node(isolateId)
               ? { ...NOTHING_HIDDEN, isolatedId: isolateId }
               : NOTHING_HIDDEN,
+          panel: cited ? 'sources' : 'details',
+          sourcesTarget: cited ? { source: sourceId } : null,
         })
       } catch (cause) {
         if (ticket !== latestLoad) return
@@ -179,9 +203,13 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
       }
     },
 
+    // Choosing a part anywhere shows its details, so the choice is seen.
     select(id) {
       const { lookups } = get()
-      set({ selectedId: id !== null && lookups?.node(id) ? id : null })
+      set({
+        selectedId: id !== null && lookups?.node(id) ? id : null,
+        panel: 'details',
+      })
     },
 
     hover(id) {
@@ -264,6 +292,19 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
 
     clearFilter() {
       set({ filter: NO_FILTER })
+    },
+
+    showSources(target = null) {
+      const { bundle } = get()
+      const known =
+        target === null ||
+        !('source' in target) ||
+        bundle?.sources.some((s) => s.id === target.source) === true
+      set({ panel: 'sources', sourcesTarget: known ? target : null })
+    },
+
+    showDetails() {
+      set({ panel: 'details' })
     },
 
     showAll() {

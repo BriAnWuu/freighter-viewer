@@ -66,3 +66,36 @@ export function confidenceText(confidence: Confidence | null): ConfidenceText {
       }
   }
 }
+
+/** A kebab-case enum value as words: "general-engineering" -> "General engineering". */
+export function enumText(value: string): string {
+  const words = value.replaceAll('-', ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** Sort rank of a source tier: manufacturer documents first. */
+export const TIER_ORDER: readonly string[] = [
+  'manufacturer',
+  'regulatory',
+  'educational',
+  'general-engineering',
+  'classification',
+  'asset',
+]
+
+/** What a confidence level needs before the validator accepts it. */
+export function confidenceBacking(confidence: Confidence | null): string {
+  switch (confidence) {
+    case 'manufacturer':
+      return 'Needs a citation of a manufacturer document.'
+    case 'regulatory':
+      return 'Needs a citation of a regulatory document.'
+    case 'educational':
+    case 'general-engineering':
+      return 'Needs at least one citation.'
+    case 'estimated':
+      return 'Needs a stated basis: how the value was derived. Shown with ≈.'
+    case null:
+      return 'Allowed only while a record is planned, before research.'
+  }
+}

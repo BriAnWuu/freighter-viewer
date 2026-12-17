@@ -9,12 +9,13 @@ describe('readQuery', () => {
   it('reads the aircraft, the node and every other key as an option', () => {
     expect(
       readQuery(
-        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&engine=beta&x=1',
+        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&source=test-source&engine=beta&x=1',
       ),
     ).toEqual({
       aircraftId: 'test-plane',
       nodeId: 'test-plane.engine',
       isolateId: 'test-plane.engine',
+      sourceId: 'test-source',
       options: { engine: 'beta', x: '1' },
     })
   })
@@ -24,6 +25,7 @@ describe('readQuery', () => {
       aircraftId: undefined,
       nodeId: undefined,
       isolateId: undefined,
+      sourceId: undefined,
       options: {},
     })
   })
@@ -36,6 +38,8 @@ describe('writeQuery', () => {
     options: { engine: 'alpha' },
     selectedId: null,
     visibility: NOTHING_HIDDEN,
+    panel: 'details' as const,
+    sourcesTarget: null,
   }
 
   it('writes the aircraft and leaves out default options', () => {
@@ -62,6 +66,23 @@ describe('writeQuery', () => {
         },
       }),
     ).toBe('?aircraft=test-plane&isolate=test-plane.landing-gear')
+  })
+
+  it('writes the open source while the Sources tab shows', () => {
+    const target = { source: 'test-source' }
+    expect(
+      writeQuery({ ...ready, panel: 'sources', sourcesTarget: target }),
+    ).toBe('?aircraft=test-plane&source=test-source')
+    expect(writeQuery({ ...ready, sourcesTarget: target })).toBe(
+      '?aircraft=test-plane',
+    )
+    expect(
+      writeQuery({
+        ...ready,
+        panel: 'sources',
+        sourcesTarget: { confidence: 'estimated' },
+      }),
+    ).toBe('?aircraft=test-plane')
   })
 
   it('writes nothing until the data is ready', () => {

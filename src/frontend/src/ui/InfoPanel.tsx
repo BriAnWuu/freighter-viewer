@@ -277,14 +277,22 @@ function EvidenceLine({
   evidence: Evidence
   lookups: AircraftLookups
 }) {
+  const showSources = useViewer((s) => s.showSources)
   const { label, meaning } = confidenceText(evidence.confidence)
   const level = evidence.confidence ?? 'none'
+  // The badge opens the explanation of its level in the Sources tab.
   return (
     <div className="info-evidence">
-      <span className={`confidence confidence--${level}`} title={meaning}>
+      <button
+        type="button"
+        className={`confidence confidence--${level}`}
+        aria-label={`Confidence: ${label}`}
+        title={`${meaning}. What the levels mean`}
+        onClick={() => showSources({ confidence: evidence.confidence })}
+      >
         <span className="visually-hidden">Confidence: </span>
         {label}
-      </span>
+      </button>
       {evidence.basis && (
         <p className="info-basis">
           <span>Basis of estimate:</span> {evidence.basis}
@@ -308,17 +316,36 @@ function CitationItem({
   citation: Citation
   lookups: AircraftLookups
 }) {
+  const showSources = useViewer((s) => s.showSources)
   // The validator rejects unknown sources; show the raw ID if one slips by.
   const source = lookups.source(citation.source)
   const title = source?.title ?? citation.source
+  // The title opens the source in the Sources tab (what it is, its terms,
+  // what else cites it); the arrow goes straight to the document.
   return (
     <li>
-      {source?.url ? (
-        <a href={source.url} target="_blank" rel="noreferrer">
+      {source ? (
+        <button
+          type="button"
+          className="info-citation-source"
+          onClick={() => showSources({ source: source.id })}
+        >
           {title}
-        </a>
+        </button>
       ) : (
         <span>{title}</span>
+      )}
+      {source?.url && (
+        <a
+          className="info-citation-link"
+          href={source.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open ${title} (new tab)`}
+          title="Open the document"
+        >
+          ↗
+        </a>
       )}
       {citation.locator && <>, {citation.locator}</>}
       {citation.note && (

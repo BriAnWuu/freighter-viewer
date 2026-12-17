@@ -727,3 +727,167 @@ button.hierarchy-visibility:disabled {
   font-size: 0.85rem;
   cursor: pointer;
 }
+
+/* The tabs stay in view while the column scrolls (to a source, say). The
+   negative top and the padding cover the column's own top padding. */
+.panel-tabs {
+  position: sticky;
+  top: -0.75rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.25rem;
+  margin: -0.75rem 0 0.5rem;
+  padding-top: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.panel-tab {
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.panel-tab:hover {
+  color: var(--text);
+}
+
+.panel-tab[aria-selected='true'] {
+  border-bottom-color: #0b5cad;
+  color: #0b3d91;
+  font-weight: 600;
+}
+
+.sources-panel h2 {
+  margin: 0.25rem 0 0.2rem;
+  font-size: 1.15rem;
+}
+
+.sources-panel h3 {
+  margin: 0.8rem 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.source-list,
+.source-cited-by,
+.source-cited-by ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.source-card {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 2.75rem;
+}
+
+.source-card summary {
+  cursor: pointer;
+}
+
+.source-title {
+  font-weight: 600;
+}
+
+.source-count {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.source-facts {
+  margin: 0.4rem 0;
+  font-size: 0.85rem;
+}
+
+.source-facts div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.5rem;
+}
+
+.source-facts dt {
+  color: var(--muted);
+}
+
+.source-facts dd {
+  margin: 0;
+}
+
+.source-cited-by > li {
+  margin: 0.35rem 0;
+}
+
+.source-cited-by ul {
+  padding-left: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.source-cited-aircraft {
+  font-weight: 600;
+}
+
+.source-locator {
+  color: var(--muted);
+}
+
+.info-citation-source {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b5cad;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.info-citation-link {
+  margin-left: 0.25rem;
+  color: #0b5cad;
+  text-decoration: none;
+}
+
+button.confidence {
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+button.confidence:hover {
+  text-decoration: underline;
+}
+
+.confidence-levels {
+  margin: 0.3rem 0 0.75rem;
+}
+
+.confidence-level {
+  padding: 0.3rem 0.4rem;
+  border-radius: 4px;
+}
+
+.confidence-level--target {
+  background: #eef3fb;
+  box-shadow: inset 0 0 0 1px #9ab8ee;
+}
+
+.confidence-level dt {
+  display: flex;
+  align-items: center;
+}
+
+.confidence-level dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}

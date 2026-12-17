@@ -1,7 +1,7 @@
 import { Viewer } from './scene/Viewer.tsx'
 import { AppHeader } from './ui/AppHeader.tsx'
+import { DetailsColumn } from './ui/DetailsColumn.tsx'
 import { HierarchyTree } from './ui/HierarchyTree.tsx'
-import { InfoPanel } from './ui/InfoPanel.tsx'
 
 export default function App() {
   return (
@@ -13,7 +13,7 @@ export default function App() {
         </aside>
         <Viewer />
         <aside className="details">
-          <InfoPanel />
+          <DetailsColumn />
         </aside>
       </main>
     </div>
