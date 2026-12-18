@@ -16,6 +16,13 @@ ADR 0005 frame (metres; +Y up, +Z toward the nose, +X to the left):
   first or last section with no width closes to a point. ``exponent`` 2 gives
   ellipses; larger values give squarer sections. ``segments`` around it.
   ``x`` moves the whole loft sideways.
+  Optionally hollow: ``hollow`` ``[fore z, aft z]`` and ``wall`` (thickness)
+  add an inner skin between those stations, capped at both ends, so the loft
+  becomes a closed shell with a cavity (the fuselage's inside). ``openings``
+  then cut through both skins, each ``{"side": "left" | "right", "z": [fore,
+  aft], "y": [bottom, top]}``, with a rim joining the two skins round the hole.
+  The hole follows the loft's segments, so it is the rectangle rounded to the
+  nearest whole faces inside it; a door panel drawn over it should be larger.
 - ``foil``: a lifting surface with an aerofoil section, or a panel lying on
   one. Each of ``sections`` is ``[leading edge, trailing edge, thickness, from,
   to]``: two points, the greatest thickness there, and the part of the chord it
@@ -168,6 +175,30 @@ def _foil(shape: dict) -> Mesh:
     return _skin(verts, rings)
 
 
+_EPS = 1e-9
+
+
+def _with_stations(sections: list, stations: list[float]) -> list:
+    """Sections with extra ones at the given z, interpolated linearly.
+
+    A loft's skin is straight between sections, and each vertex is linear in a
+    section's values, so an interpolated section lies exactly on the skin.
+    """
+    out = [list(s) for s in sections]
+    for z in stations:
+        if any(abs(sec[0] - z) < _EPS for sec in out):
+            continue
+        for k in range(len(out) - 1):
+            a, b = out[k], out[k + 1]
+            if min(a[0], b[0]) < z < max(a[0], b[0]):
+                t = (z - a[0]) / (b[0] - a[0])
+                out.insert(k + 1, [z, *(a[i] + t * (b[i] - a[i]) for i in range(1, 5))])
+                break
+        else:
+            raise ValueError(f"station z={z} is outside the loft")
+    return out
+
+
 def _loft(shape: dict) -> Mesh:
     sections, n = shape["sections"], int(shape["segments"])
     power = 2 / shape.get("exponent", 2)
@@ -175,14 +206,30 @@ def _loft(shape: dict) -> Mesh:
         raise ValueError("a loft needs at least two sections")
     if any(s[2] <= 0 for s in sections[1:-1]):
         raise ValueError("only the ends of a loft can have no width")
+    hollow, wall = shape.get("hollow"), shape.get("wall", 0.0)
+    openings = shape.get("openings", [])
+    if openings and not hollow:
+        raise ValueError("openings need a hollow loft")
+    if hollow:
+        if wall <= 0:
+            raise ValueError("a hollow loft needs a wall thickness")
+        fore, aft = max(hollow), min(hollow)
+        stations = [fore, aft]
+        for o in openings:
+            if o.get("side") not in ("left", "right"):
+                raise ValueError("an opening's side is left or right")
+            if not (aft < min(o["z"]) < max(o["z"]) < fore) or not o["y"][0] < o["y"][1]:
+                raise ValueError("an opening must lie inside the hollow part of the loft")
+            stations += list(o["z"])
+        sections = _with_stations(sections, stations)
 
     def oval(t: float) -> float:
         return math.copysign(abs(t) ** power, t)
 
     x0 = shape.get("x", 0.0)
     verts: list[Vec] = []
-    rings: list[list[int]] = []  # one vertex for an end that closes to a point
-    for z, y, half_width, up, down in sections:
+
+    def ring(z: float, y: float, half_width: float, up: float, down: float) -> list[int]:
         first = len(verts)
         if half_width <= 0:
             verts.append((x0, y, z))
@@ -192,8 +239,74 @@ def _loft(shape: dict) -> Mesh:
                 # Rounded so that the sides at the widest point do not depend on sin(pi).
                 c, s = round(math.cos(a), 12), round(math.sin(a), 12)
                 verts.append((x0 + half_width * oval(c), y + (up if s > 0 else down) * oval(s), z))
-        rings.append(list(range(first, len(verts))))
-    return _skin(verts, rings)
+        return list(range(first, len(verts)))
+
+    rings = [ring(*sec) for sec in sections]  # one vertex for an end that closes to a point
+    if not hollow:
+        return _skin(verts, rings)
+
+    # The cavity: an inner ring for every section between the hollow's ends.
+    inside = [k for k, sec in enumerate(sections) if aft - _EPS <= sec[0] <= fore + _EPS]
+    inner: dict[int, list[int]] = {}
+    for k in inside:
+        z, y, half_width, up, down = sections[k]
+        if min(half_width, up, down) <= wall:
+            raise ValueError(f"the wall is thicker than the loft at z={z}")
+        inner[k] = ring(z, y, half_width - wall, up - wall, down - wall)
+
+    def cut(k: int, i: int) -> bool:
+        """Whether the outer face between rings k and k + 1, segment i, is in an opening."""
+        if k not in inner or k + 1 not in inner:
+            return False
+        pts = [verts[r[m]] for r in (rings[k], rings[k + 1]) for m in (i, (i + 1) % n)]
+        for o in openings:
+            sign = 1 if o["side"] == "left" else -1
+            if (all(min(o["z"]) - _EPS <= p[2] <= max(o["z"]) + _EPS for p in pts)
+                    and all(o["y"][0] <= p[1] <= o["y"][1] for p in pts)
+                    and all(sign * (p[0] - x0) > _EPS for p in pts)):
+                return True
+        return False
+
+    faces: list[list[int]] = []
+    for k, (a, b) in enumerate(zip(rings, rings[1:])):
+        for i in range(n):
+            j = (i + 1) % n
+            if len(a) == 1:
+                faces.append([a[0], b[j], b[i]])
+            elif len(b) == 1:
+                faces.append([a[i], a[j], b[0]])
+            elif not cut(k, i):
+                faces.append([a[i], a[j], b[j], b[i]])
+    if len(rings[0]) > 1:
+        faces.append(list(reversed(rings[0])))
+    if len(rings[-1]) > 1:
+        faces.append(list(rings[-1]))
+
+    # The inner skin faces into the cavity: the outer winding, reversed.
+    for k in inside[:-1]:
+        a, b = inner[k], inner[k + 1]
+        for i in range(n):
+            j = (i + 1) % n
+            if not cut(k, i):
+                faces.append([b[i], b[j], a[j], a[i]])
+    faces.append(list(inner[inside[0]]))
+    faces.append(list(reversed(inner[inside[-1]])))
+
+    # The rim: one quad for each edge of an opening, from the outer skin to the inner.
+    for k in inside[:-1]:
+        a, b, ia, ib = rings[k], rings[k + 1], inner[k], inner[k + 1]
+        for i in range(n):
+            if not cut(k, i):
+                continue
+            j = (i + 1) % n
+            edges = [((a[i], a[j]), (ia[i], ia[j]), cut(k - 1, i)),
+                     ((a[j], b[j]), (ia[j], ib[j]), cut(k, j)),
+                     ((b[j], b[i]), (ib[j], ib[i]), cut(k + 1, i)),
+                     ((b[i], a[i]), (ib[i], ia[i]), cut(k, (i - 1) % n))]
+            for (p, q), (pi, qi), shared in edges:
+                if not shared:
+                    faces.append([p, q, qi, pi])
+    return verts, faces
 
 
 def _revolve(shape: dict) -> Mesh:
