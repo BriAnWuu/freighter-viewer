@@ -35,8 +35,7 @@ are one mesh, so the area filter cannot separate left from right.
   empty shell or nothing at all. Phase 3 needs an inner skin, the main deck
   floor, the lower deck floor and the compartment boundaries. The AC has what
   the public can get: §2-6-1 (lower deck compartments, location and
-  dimensions), §2-6-2 (main deck, FR19 to FR80, 41.04 m, to confirm from the
-  figure), §2-6-3 (main and lower deck cross-sections with ULD contours) and
+  dimensions), §2-6-2 (main deck, FR19 to FR80, 41.04 m), §2-6-3 (main and lower deck cross-sections with ULD contours) and
   §2-5-0. See D3.
 - **P2. The gear has nothing to explode into.** An exploded view moves nodes
   apart, but each gear leg is a single node. Its parts exist as meshes
@@ -56,14 +55,15 @@ are one mesh, so the area filter cannot separate left from right.
 - **P5. Opening a door needs an opening.** The door panels sit on the skin; a
   door that swings up leaves solid fuselage behind it. The main deck door
   needs a hole cut in the fuselage loft (or an inner skin that stops at the
-  door frame). The AC gives the open-door clearances (§2-7-0 p. 15, PDF
-  p. 130: PW 8.45 m, RR 8.13 m, apparently the open door's top above ground;
-  to confirm from the figure); no source gives the opening angle, so it will
-  be `estimated` from that clearance.
+  door frame). The AC's section A-A (§2-7-0 p. 15, PDF p. 130) draws the door
+  open, its outer edge 4.60 m from the centreline and 3.36 m above the main
+  deck floor; no source gives the opening angle, so it will be `estimated`
+  from those values. (The planning draft misread "PW 8.45 m, RR 8.13 m" on the
+  same page as the open door's height; it is the door-to-engine clearance.)
 
 ## Decisions needed before or during the work
 
-- [ ] **D1. Where exploded-view offsets live.** Options:
+- [x] **D1. Where exploded-view offsets live.** Decided 2026-12-18: (a) computed at runtime, with (b) overrides in `geometry.yaml` where the computed direction is wrong, as recommended. Options:
   - **(a) Computed at runtime:** each node moves away from its parent's
     centre (or the aircraft's) along the line between the two centres, scaled
     by one explode factor. No new data.
@@ -77,7 +77,7 @@ are one mesh, so the area filter cannot separate left from right.
     move down and out, not toward the gear's own centre). Model-side only, so
     a hand-built Blender model can carry the same extras. Decide before
     step 3.
-- [ ] **D2. Gear detail for the gate.** Options:
+- [x] **D2. Gear detail for the gate.** Decided 2026-12-18: (a), the drawn gear pieces become component nodes, as recommended. Options:
   - **(a) Promote the gear parts to nodes:** for each leg, `kind: component`
     nodes for the shock strut, bogie beam, side brace (drag brace on the nose
     gear), lock link, torque links, and wheels and tyres (one node per axle
@@ -92,7 +92,7 @@ are one mesh, so the area filter cannot separate left from right.
     click shows sourced data") still holds. Keep it to parts the placeholder
     already draws; brakes, gear doors and actuators wait for a source and a
     mesh. About 12–15 nodes. Decide before step 2.
-- [ ] **D3. How much interior.** Options:
+- [x] **D3. How much interior.** Decided 2026-12-18: (a) structure only. ULD outlines (b) and the cargo loading system (c) go to [ideas.md](ideas.md) as future improvements. Options:
   - **(a) Structure only:** inner skin of the fuselage, main deck floor, lower
     deck floor, the main deck compartment (FR19–FR80) and the forward, aft and
     bulk compartments as nodes with meshes, from AC §2-5-0, §2-6-1, §2-6-2 and
@@ -107,7 +107,7 @@ are one mesh, so the area filter cannot separate left from right.
   - *Recommendation:* (a) now; (b) only if time allows (it makes the
     interior legible); (c) is the Advanced "cargo operations" feature
     (CLAUDE.md §3.1), not Phase 3. Decide before step 1.
-- [ ] **D4. What "system highlighting" means in Phase 3.** Options:
+- [x] **D4. What "system highlighting" means in Phase 3.** Decided 2026-12-18: try (b) first, then fall back to (a) if it does not look right, and keep looking for public sources. Guardrails for (b): a component is drawn only if a public source supports that the A330 has it (A330-specific facts need an A330 source; generic handbook facts are `general-engineering`); positions and routing are `estimated` with a stated basis; schematic parts get their own look (and say "schematic, estimated" in the info panel) so they are never mistaken for modelled structure. Fall back to (a) if the drawing implies routing no source supports, or reads as cluttered or misleading. Options:
   - **(a) Highlight a system and its neighbours:** choosing a system (from
     the tree, the info panel, or a selected part's system) lights up every
     drawn node in its subtree and the drawn nodes of its directly related
@@ -125,15 +125,17 @@ are one mesh, so the area filter cannot separate left from right.
 ## Plan
 
 One PR per item, as before. Step 1 builds the model content the other steps
-need; steps 2 to 5 are mostly frontend; step 6 is frontend on existing data.
+need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 
 ### 0. Housekeeping
-- [ ] Confirm the AC figures P1 and P5 rely on (main deck length and frames,
+- [x] Confirm the AC figures P1 and P5 rely on (main deck length and frames,
   deck heights, cross-section contours, open-door clearance) from the rendered
   pages, and record the readings in `docs/research/a330-200f.md`
-- [ ] Layout format: an `openings` entry (a rectangle cut out of a loft) and an
+  _Done: main deck 41.04 m, FR19–FR80; lower deck forward 11.82 m (FR20–FR39.1), aft 10.19 m (FR53.2–FR65), bulk 4.04 m (FR65–FR73); main deck contour 96 in (2.44 m); open door 4.60 m out and 3.36 m up from section A-A. No frame-to-metre table and no floor heights are public: frames and floors will be placed from the figures as `estimated`. The 8.45/8.13 m on p. 130 is the door-to-engine clearance, not a height (P5 corrected). Also closed the stale "main deck door side" question (left)._
+- [x] Layout format: an `openings` entry (a rectangle cut out of a loft) and an
   inner-skin option for lofts, in `model-layout` and `build_placeholder.py`,
   with tests; the build stays deterministic
+  _Done in `shapes.py`, which both `model-layout` and the Blender script use, so neither needed changes: a loft takes `hollow` (fore and aft z) and `wall` (thickness), which add an inner skin capped at both ends, and `openings` (`side`, `z`, `y`) cut through both skins with a rim joining them. Sections are added at the hollow's and openings' stations by linear interpolation, which lies exactly on the skin. The hole follows whole faces, so the door panel drawn over it must be larger (it already is). 11 new tests: the shell is closed and consistently wound with 0, 1 or 2 openings; its volume is the solid less the cavity; the wall has the given thickness; the hole cuts both skins on its side only; bad input is refused. Existing shapes are unchanged (`model-layout --check` passes, the GLB is untouched). A trial build in Blender 4.3 with the fuselage hollowed and a cut at the main deck door showed a clean hole with its rim, hidden by the closed door. Applying it to the fuselage is step 1._
 
 ### 1. Interior structure (after D3)
 - [ ] Data: the main deck and lower deck compartment nodes switch to
@@ -195,6 +197,9 @@ need; steps 2 to 5 are mostly frontend; step 6 is frontend on existing data.
   closed pick coverage; the interior preset frames the main deck
 
 ### 6. System highlighting (after D4)
+- [ ] Research: which hydraulic, electrical and air-conditioning components the A330 has, from public sources (AC servicing points §5, TCDS, FAA handbook, Airbus public material); record what was found and what was not in `docs/research/a330-200f.md`
+- [ ] Schematic nodes and meshes for the components the research supports (for example hydraulic reservoirs and engine-driven pumps, generators, air-conditioning packs), `estimated` positions with a basis, a distinct schematic material; main lines only as straight schematic links between them, not routed pipes
+- [ ] Review in the browser: keep, trim, or fall back to (a) and record why
 - [ ] "Highlight system" from the info panel and the tree: the system's drawn
   subtree plus its related nodes in a second colour, the rest dimmed (reuses
   `applyDimming`); clears with Escape or "Show all"
@@ -215,10 +220,10 @@ need; steps 2 to 5 are mostly frontend; step 6 is frontend on existing data.
 
 ## Out of scope (Phase 4 and later)
 - Guided tours (Phase 4)
-- Cargo loading system components and loading/unloading sequences (Advanced
-  "cargo operations")
+- Cargo loading system components, ULD outlines and loading/unloading
+  sequences (see [ideas.md](ideas.md))
 - Gear retraction, control-surface deflection animations
-- Hydraulic, electrical and fuel system routing (no public source)
+- Routed hydraulic, electrical and fuel lines (no public source; step 6 draws schematic links only)
 - Splitting the wings and control-surface sets into left and right meshes
   (only if a step needs it)
 - Second aircraft, comparison view, LOD and lazy loading (Phase 5)
@@ -238,3 +243,7 @@ need; steps 2 to 5 are mostly frontend; step 6 is frontend on existing data.
 ## Log
 
 - 2026-12-18: Tracker drafted after Phase 2 closed. Problems P1–P5 found while planning: no interior geometry, gear parts are not nodes, no home for explode offsets, no geometry for systems, doors have no openings. Decisions D1–D4 open.
+- 2026-12-18: D1–D4 decided: computed explode offsets with overrides; gear pieces become nodes; interior structure only (ULDs and loading system to ideas.md); schematic system parts first, falling back to subtree + related.
+
+- 2026-12-18: Step 0: AC interior and door figures read and recorded; P5 corrected (8.45/8.13 m is door-to-engine clearance).
+- 2026-12-18: Step 0 done: hollow lofts with openings in `shapes.py`, tested and checked in a trial Blender build.
