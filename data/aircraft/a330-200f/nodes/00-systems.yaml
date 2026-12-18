@@ -351,6 +351,51 @@ nodes:
     citations:
       - source: airbus-a330-ac
         locator: "§2-11-0 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+  - id: a330-200f.air-data-probes
+    parentId: a330-200f.navigation
+    kind: subsystem
+    name: Air data probes
+    ata: "34"
+    geometry: none
+    status: draft
+    description: >-
+      Probes and ports on the forward fuselage that sample the air around the
+      aircraft: pitot probes, static ports, angle-of-attack sensors and a total
+      air temperature probe. The AC marks them on its antenna and probe views.
+    function: >-
+      Measure the airflow pressures, angle and temperature from which airspeed,
+      altitude, angle of attack and air temperature are worked out.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 pp. 4–5 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, pp. 10-11–10-14, 10-32–10-34, 10-40 (PDF pp. 530–533, 551–553, 559)"
+        note: Function.
+  - id: a330-200f.lights
+    parentId: null
+    kind: system
+    name: Exterior lights
+    ata: "33"
+    geometry: none
+    status: draft
+    description: >-
+      The exterior lighting the AC lists for the A330-200F: navigation lights,
+      upper and lower anti-collision beacons, white strobes, logo lights, wing
+      and engine scan lights, landing lights, taxi and take-off lights, and
+      runway turn-off lights. The AC also lists cargo compartment and landing
+      gear bay lights, which are inside the aircraft and not shown here.
+    function: >-
+      Make the aircraft visible to others, light the ground for landing and
+      taxiing, and light the wings and engines so the crew can check them for
+      ice.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 7–12 (PDF pp. 165, 171–176), FIGURE-2-10-0-991-002-A01"
+      - source: faa-h-8083-31b
+        locator: "Ch. 9, pp. 9-100–9-102 (PDF pp. 516–518)"
+        note: Function.
   - id: a330-200f.cargo-handling
     parentId: null
     kind: system

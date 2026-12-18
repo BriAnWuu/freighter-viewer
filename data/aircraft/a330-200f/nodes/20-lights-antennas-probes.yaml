@@ -1,0 +1,571 @@
+# Exterior lights, antennas and probes (Phase 2 step 7).
+#
+# Where each one is comes from the AC's A330-200F drawings: §2-10-0 (exterior
+# lighting) and §2-11-0 (antennas and probes). The drawings have no dimensions,
+# so positions are not specifications here: the model places the parts from
+# estimates in assets/3d-models/a330-200f/geometry.yaml. What each one does is
+# general engineering, from FAA-H-8083-31B, cited with the note "Function.".
+#
+# One node per kind of light or antenna; each lamp or antenna is a part of its
+# mesh. Locators: AC section, AC page, then PDF page of the Dec 01/26 revision.
+nodes:
+  # --- Exterior lights (ATA 33) ----------------------------------------------
+  - id: a330-200f.navigation-lights
+    parentId: a330-200f.lights
+    kind: assembly
+    name: Navigation lights
+    ata: "33"
+    areas: ["300", "500", "600"]
+    geometry: none
+    status: draft
+    aliases: [position lights, nav lights]
+    description: >-
+      A red light at the left wing tip, a green one at the right wing tip and
+      a white one at the tail cone.
+    function: >-
+      Mark the aircraft's position at night for other aircraft: red is always
+      on the left wing tip, green on the right and white at the rear.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 7, 9 (PDF pp. 165, 171, 173), FIGURE-2-10-0-991-002-A01 sheets 1 and 3"
+      - source: faa-h-8083-31b
+        locator: "Ch. 9, p. 9-100 (PDF p. 516)"
+        note: Function.
+    specifications:
+      - key: color-left
+        label: Left wing tip light color
+        value: red
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-10-0 p. 1 (PDF p. 165), item 2"
+      - key: color-right
+        label: Right wing tip light color
+        value: green
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-10-0 p. 1 (PDF p. 165), item 1"
+      - key: color-tail
+        label: Tail light color
+        value: white
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-10-0 p. 1 (PDF p. 165), item 3"
+  - id: a330-200f.anti-collision-beacons
+    parentId: a330-200f.lights
+    kind: assembly
+    name: Anti-collision beacons
+    ata: "33"
+    areas: ["100", "200"]
+    geometry: none
+    status: draft
+    aliases: [beacon lights, anticollision lights]
+    description: >-
+      Two red flashing lights on the fuselage centerline: one on top, near the
+      wing, and one underneath, a little further forward.
+    function: Warn other aircraft that the aircraft is there, by flashing, especially in busy airspace.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 7, 10 (PDF pp. 165, 171, 174), FIGURE-2-10-0-991-002-A01 sheets 1 and 4"
+      - source: faa-h-8083-31b
+        locator: "Ch. 9, p. 9-101 (PDF p. 517)"
+        note: Function.
+    specifications:
+      - key: color
+        label: Light color
+        value: red
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-10-0 p. 1 (PDF p. 165), items 4 and 5"
+  - id: a330-200f.strobe-lights
+    parentId: a330-200f.lights
+    kind: assembly
+    name: Strobe lights
+    ata: "33"
+    areas: ["300", "500", "600"]
+    geometry: none
+    status: draft
+    description: >-
+      High-intensity white lights at each wing tip, beside the navigation
+      lights, and at the tail cone.
+    function: Make the aircraft easy to see from far away with short, very bright white flashes.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 7, 10 (PDF pp. 165, 171, 174), FIGURE-2-10-0-991-002-A01 sheets 1 and 4"
+      - source: faa-h-8083-31b
+        locator: "Ch. 9, p. 9-101 (PDF p. 517)"
+        note: Function.
+    specifications:
+      - key: color
+        label: Light color
+        value: white
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-10-0 p. 1 (PDF p. 165), items 9 and 10"
+  - id: a330-200f.logo-lights
+    parentId: a330-200f.lights
+    kind: assembly
+    name: Logo lights
+    ata: "33"
+    areas: ["300"]
+    geometry: none
+    status: draft
+    description: >-
+      A light on the upper surface of each horizontal stabilizer. The AC
+      draws their beams pointing at the vertical stabilizer.
+    function: Light up the vertical stabilizer at night.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 7, 11 (PDF pp. 165, 171, 175), FIGURE-2-10-0-991-002-A01 sheets 1 and 5"
+  - id: a330-200f.scan-lights
+    parentId: a330-200f.lights
+    kind: assembly
+    name: Wing and engine scan lights
+    ata: "33"
+    areas: ["200"]
+    geometry: none
+    status: draft
+    aliases: [wing inspection lights, ice inspection lights]
+    description: >-
+      Lights on each side of the fuselage, ahead of the wing. The AC draws the
+      wing scan light's beam along the wing leading edge to the tip and the
+      engine scan light's beam onto the engine.
+    function: Let the crew see the wings and engines at night, for example to check them for ice.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 7, 9–10 (PDF pp. 165, 171, 173–174), FIGURE-2-10-0-991-002-A01 sheets 1, 3 and 4"
+      - source: faa-h-8083-31b
+        locator: "Ch. 9, p. 9-100 (PDF p. 516)"
+        note: Function.
+  - id: a330-200f.landing-lights
+    parentId: a330-200f.lights
+    kind: assembly
+    name: Landing lights
+    ata: "33"
+    areas: ["500", "600"]
+    geometry: none
+    status: draft
+    description: >-
+      Two lights under the wings, close to the fuselage, whose beams the AC
+      draws reaching far ahead of the aircraft.
+    function: Light the runway ahead during night landings.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 8, 10 (PDF pp. 165, 172, 174), FIGURE-2-10-0-991-002-A01 sheets 2 and 4"
+      - source: faa-h-8083-31b
+        locator: "Ch. 9, p. 9-101 (PDF p. 517)"
+        note: Function.
+  - id: a330-200f.taxi-takeoff-lights
+    parentId: a330-200f.lights
+    kind: assembly
+    name: Taxi and take-off lights
+    ata: "33"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    description: >-
+      A pair of forward-facing lights by the nose landing gear. The AC notes
+      that the taxi and take-off lights are the same lights, run at different
+      power settings.
+    function: Light the ground straight ahead while taxiing, and further ahead at higher power for take-off.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 8–9 (PDF pp. 165, 172–173), FIGURE-2-10-0-991-002-A01 sheets 2 and 3"
+      - source: faa-h-8083-31b
+        locator: "Ch. 9, pp. 9-101–9-102 (PDF pp. 517–518)"
+        note: Function.
+  - id: a330-200f.runway-turnoff-lights
+    parentId: a330-200f.lights
+    kind: assembly
+    name: Runway turn-off lights
+    ata: "33"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    description: >-
+      A pair of lights on the nose landing gear leg, below the taxi lights. The
+      AC draws their beams spreading wide to the left and right ahead of the
+      nose.
+    function: Light the ground wide to either side ahead of the nose, as when turning off a runway.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-10-0 pp. 1, 8–9 (PDF pp. 165, 172–173), FIGURE-2-10-0-991-002-A01 sheets 2 and 3"
+
+  # --- Air data probes (ATA 34) ----------------------------------------------
+  - id: a330-200f.pitot-probes
+    parentId: a330-200f.air-data-probes
+    kind: assembly
+    name: Pitot probes
+    ata: "34"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    aliases: [pitot tubes]
+    description: >-
+      Three probes on the nose, below the cockpit windows. The AC's side view
+      shows probe 2 on the right; probes 1 and 3 appear in its detail view of
+      the nose.
+    function: >-
+      Face into the airflow to pick up its ram pressure, which the air data
+      system compares with static pressure to work out airspeed.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 pp. 4–5 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, pp. 10-11–10-12 (PDF pp. 530–531)"
+        note: Function.
+  - id: a330-200f.static-ports
+    parentId: a330-200f.air-data-probes
+    kind: assembly
+    name: Static ports
+    ata: "34"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    aliases: [static probes, static vents]
+    description: >-
+      Three flush ports low on each side of the forward fuselage: static
+      probes 1 and 2 and emergency static probe 3.
+    function: >-
+      Sense the pressure of the still air around the aircraft, for altitude,
+      vertical speed and airspeed. Ports on both sides balance out pressure
+      differences caused by the aircraft's attitude.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 pp. 4–5 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, pp. 10-13–10-14 (PDF pp. 532–533)"
+        note: Function.
+  - id: a330-200f.aoa-sensors
+    parentId: a330-200f.air-data-probes
+    kind: assembly
+    name: Angle-of-attack sensors
+    ata: "34"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    aliases: [AOA sensors, alpha vanes]
+    description: >-
+      Three sensors on the forward fuselage: sensor 1 on the left, and sensor 2
+      and the standby sensor 3 on the right.
+    function: >-
+      A vane free to turn lines up with the local airflow; its angle to the
+      fuselage gives the angle of attack, used to warn of an approaching
+      stall.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 pp. 4–5 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, pp. 10-32–10-34 (PDF pp. 551–553)"
+        note: Function.
+  - id: a330-200f.tat-probe
+    parentId: a330-200f.air-data-probes
+    kind: component
+    name: Total air temperature probe
+    ata: "34"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    aliases: [TAT probe]
+    description: A probe on the right side of the nose, just behind pitot probe 2.
+    function: >-
+      Measures the temperature of the air brought to rest in the probe: the
+      outside air temperature plus the rise caused by the aircraft's speed.
+      Engine and aircraft systems use it.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 pp. 4–5 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, pp. 10-40–10-41 (PDF pp. 559–560)"
+        note: Function.
+
+  # --- Communications antennas (ATA 23) --------------------------------------
+  - id: a330-200f.vhf-antennas
+    parentId: a330-200f.communications
+    kind: assembly
+    name: VHF antennas
+    ata: "23"
+    areas: ["100", "200"]
+    geometry: none
+    status: draft
+    description: >-
+      Four blade antennas: VHF 1 on top of the forward fuselage, VHF 3 on top
+      behind the wing, VHF 4 underneath ahead of the wing and VHF 2 underneath
+      at the back of the belly fairing.
+    function: >-
+      Carry the VHF radios, the main way the crew talks to air traffic control
+      and to other aircraft.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 pp. 4–5 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-31 (PDF p. 634)"
+        note: Function.
+  - id: a330-200f.hf-antenna
+    parentId: a330-200f.communications
+    kind: component
+    name: HF antenna
+    ata: "23"
+    areas: ["300"]
+    geometry: none
+    status: draft
+    description: Built into the leading edge of the vertical stabilizer.
+    function: >-
+      Carries the HF radio, whose signals bounce off the upper atmosphere and
+      so reach far beyond the horizon, for voice contact on long ocean
+      crossings.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, pp. 11-30–11-31 (PDF pp. 633–634)"
+        note: Function.
+  - id: a330-200f.satcom-antenna
+    parentId: a330-200f.communications
+    kind: component
+    name: SATCOM antenna
+    ata: "23"
+    areas: ["200"]
+    geometry: none
+    status: draft
+    aliases: [satellite communication antenna]
+    description: >-
+      On top of the forward fuselage. The AC notes that it depends on the
+      aircraft's configuration, so not every A330-200F has one.
+    function: Satellite communication, as its name says. The AC gives no more.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 5 (PDF p. 196), FIGURE-2-11-0-991-002-A01 sheet 2"
+  - id: a330-200f.elt-antenna
+    parentId: a330-200f.communications
+    kind: component
+    name: ELT antenna
+    ata: "23"
+    areas: ["200"]
+    geometry: none
+    status: draft
+    aliases: [emergency locator transmitter antenna]
+    description: On top of the rear fuselage, ahead of the vertical stabilizer.
+    function: >-
+      Serves the emergency locator transmitter, a battery-powered beacon that
+      a crash sets off and that satellites pick up to locate the aircraft.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-63 (PDF p. 666)"
+        note: Function.
+
+  # --- Navigation antennas (ATA 34) ------------------------------------------
+  - id: a330-200f.gps-antennas
+    parentId: a330-200f.navigation
+    kind: assembly
+    name: GPS antennas
+    ata: "34"
+    areas: ["200"]
+    geometry: none
+    status: draft
+    description: Two antennas on top of the forward fuselage, behind the cockpit.
+    function: Receive the satellite signals from which the aircraft's position is calculated.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-68 (PDF p. 671)"
+        note: Function.
+  - id: a330-200f.tcas-antennas
+    parentId: a330-200f.navigation
+    kind: assembly
+    name: TCAS antennas
+    ata: "34"
+    areas: ["100", "200"]
+    geometry: none
+    status: draft
+    aliases: [traffic collision avoidance system antennas]
+    description: One antenna on top of the forward fuselage and one underneath.
+    function: >-
+      Let the traffic collision avoidance system talk to other aircraft's
+      transponders, track nearby traffic and advise the crew how to avoid it.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-56 (PDF p. 659)"
+        note: Function.
+  - id: a330-200f.atc-antennas
+    parentId: a330-200f.navigation
+    kind: assembly
+    name: ATC transponder antennas
+    ata: "34"
+    areas: ["100", "200"]
+    geometry: none
+    status: draft
+    aliases: [transponder antennas]
+    description: >-
+      Four antennas on the forward fuselage: ATC 1 and 2 low on the left and
+      right sides, ATC 3 and 4 on top.
+    function: >-
+      Let the transponders answer ground radar, so air traffic control sees
+      the aircraft's identity and pressure altitude next to its radar return.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 pp. 4–5 (PDF pp. 195–196), FIGURE-2-11-0-991-002-A01"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-53 (PDF p. 656)"
+        note: Function.
+  - id: a330-200f.dme-antennas
+    parentId: a330-200f.navigation
+    kind: assembly
+    name: DME antennas
+    ata: "34"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    aliases: [distance measuring equipment antennas]
+    description: Two antennas under the forward fuselage.
+    function: Serve the distance measuring equipment, which works out the distance to a ground station.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-50 (PDF p. 653)"
+        note: Function.
+  - id: a330-200f.radio-altimeter-antennas
+    parentId: a330-200f.navigation
+    kind: assembly
+    name: Radio altimeter antennas
+    ata: "34"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    aliases: [radar altimeter antennas]
+    description: >-
+      Two pairs of antennas under the rear fuselage, behind the wing, one pair
+      for each of radio altimeters 1 and 2.
+    function: >-
+      Send a radio signal straight down and receive its echo, giving the
+      height above the ground below, mainly on approach and landing.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-59 (PDF p. 662)"
+        note: Function.
+  - id: a330-200f.marker-antenna
+    parentId: a330-200f.navigation
+    kind: component
+    name: Marker beacon antenna
+    ata: "34"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    description: Under the forward fuselage, behind the DME antennas.
+    function: Picks up the marker beacons on the approach path, which tell the crew how far they are from the runway.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, pp. 11-47–11-48 (PDF pp. 650–651)"
+        note: Function.
+  - id: a330-200f.vor-antenna
+    parentId: a330-200f.navigation
+    kind: component
+    name: VOR antenna
+    ata: "34"
+    areas: ["300"]
+    geometry: none
+    status: draft
+    description: At the top of the vertical stabilizer.
+    function: Receives VHF omnidirectional range stations, which give the aircraft's bearing from each station.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 5 (PDF p. 196), FIGURE-2-11-0-991-002-A01 sheet 2"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-40 (PDF p. 643)"
+        note: Function.
+  - id: a330-200f.adf-antennas
+    parentId: a330-200f.navigation
+    kind: assembly
+    name: ADF antennas
+    ata: "34"
+    areas: ["200"]
+    geometry: none
+    status: draft
+    aliases: [automatic direction finder antennas]
+    description: Two antennas on top of the fuselage, above the wing.
+    function: Serve the automatic direction finders, which point towards a ground beacon (an NDB).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 5 (PDF p. 196), FIGURE-2-11-0-991-002-A01 sheet 2"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-44 (PDF p. 647)"
+        note: Function.
+  - id: a330-200f.ils-antennas
+    parentId: a330-200f.navigation
+    kind: assembly
+    name: ILS antennas
+    ata: "34"
+    geometry: none
+    status: draft
+    aliases: [localizer antenna, glide slope antenna, glideslope antenna]
+    description: >-
+      Localizer and glide slope antennas in the nose, in the area the AC's
+      detail view of the radome shows. Not drawn in the model, which has no
+      radome interior.
+    function: >-
+      Receive the instrument landing system's localizer, which guides the
+      aircraft onto the runway centerline, and its glide slope, which guides
+      it down the approach path.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1, detail A"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, pp. 11-47–11-48 (PDF pp. 650–651)"
+        note: Function.
+  - id: a330-200f.weather-radar
+    parentId: a330-200f.navigation
+    kind: component
+    name: Weather radar antenna
+    ata: "34"
+    geometry: none
+    status: draft
+    description: >-
+      Inside the nose radome (AC detail view). Not drawn in the model, which
+      has no radome interior.
+    function: Detects weather activity ahead of the aircraft and shows it to the crew.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-11-0 p. 4 (PDF p. 195), FIGURE-2-11-0-991-002-A01 sheet 1, detail A"
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-60 (PDF p. 663)"
+        note: Function.
