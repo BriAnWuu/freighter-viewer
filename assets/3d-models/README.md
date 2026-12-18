@@ -61,3 +61,9 @@ and commit `layout.json` and the GLB together.
   windows are closed panels on the skin, with no openings behind them; a
   cargo door's origin is on its hinge line, the top edge, and a crew door's is on its
   front edge.
+- Exterior lights, antennas and probes are small simple shapes (blades, discs,
+  domes, rods) at positions read from the AC's lighting and antenna drawings,
+  which have no dimensions: the positions are estimates (`profiles`) and the
+  sizes typical, not measured (`proportions`). Each starts a little inside the
+  surface it stands on. The lights' colors follow the data's specifications.
+  The weather radar and the ILS antennas, under the radome, are not drawn.

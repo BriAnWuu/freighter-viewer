@@ -139,7 +139,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F model visibility', () => {
       expect(shown).not.toContain(`a330-200f.engine-${side}-${other}`)
     }
     expect(shown).toContain('a330-200f.fuselage')
-    expect(shown).toHaveLength(26) // 28 mesh nodes less the other engine pair
+    expect(shown).toHaveLength(50) // 52 mesh nodes less the other engine pair
   })
 
   /** Node IDs with a drawn part mesh, i.e. what is on screen. */
@@ -170,7 +170,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F model visibility', () => {
     expect(drawn).not.toContain('a330-200f.cabin-windows')
     expect(drawn).not.toContain('a330-200f.nose-gear-fairing')
     expect(drawn).toContain('a330-200f.wings')
-    expect(drawn).toHaveLength(26 - 4)
+    expect(drawn).toHaveLength(50 - 4)
   })
 
   it('frames the shown model: about 60 m long and wide', () => {

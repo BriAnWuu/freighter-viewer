@@ -16,7 +16,7 @@ nodes:
     name: Navigation lights
     ata: "33"
     areas: ["300", "500", "600"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [position lights, nav lights]
     description: >-
@@ -60,7 +60,7 @@ nodes:
     name: Anti-collision beacons
     ata: "33"
     areas: ["100", "200"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [beacon lights, anticollision lights]
     description: >-
@@ -88,7 +88,7 @@ nodes:
     name: Strobe lights
     ata: "33"
     areas: ["300", "500", "600"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: >-
       High-intensity white lights at each wing tip, beside the navigation
@@ -115,7 +115,7 @@ nodes:
     name: Logo lights
     ata: "33"
     areas: ["300"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: >-
       A light on the upper surface of each horizontal stabilizer. The AC
@@ -131,7 +131,7 @@ nodes:
     name: Wing and engine scan lights
     ata: "33"
     areas: ["200"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [wing inspection lights, ice inspection lights]
     description: >-
@@ -152,7 +152,7 @@ nodes:
     name: Landing lights
     ata: "33"
     areas: ["500", "600"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: >-
       Two lights under the wings, close to the fuselage, whose beams the AC
@@ -171,7 +171,7 @@ nodes:
     name: Taxi and take-off lights
     ata: "33"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: >-
       A pair of forward-facing lights by the nose landing gear. The AC notes
@@ -191,7 +191,7 @@ nodes:
     name: Runway turn-off lights
     ata: "33"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: >-
       A pair of lights on the nose landing gear leg, below the taxi lights. The
@@ -210,7 +210,7 @@ nodes:
     name: Pitot probes
     ata: "34"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [pitot tubes]
     description: >-
@@ -233,7 +233,7 @@ nodes:
     name: Static ports
     ata: "34"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [static probes, static vents]
     description: >-
@@ -256,7 +256,7 @@ nodes:
     name: Angle-of-attack sensors
     ata: "34"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [AOA sensors, alpha vanes]
     description: >-
@@ -279,7 +279,7 @@ nodes:
     name: Total air temperature probe
     ata: "34"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [TAT probe]
     description: A probe on the right side of the nose, just behind pitot probe 2.
@@ -302,7 +302,7 @@ nodes:
     name: VHF antennas
     ata: "23"
     areas: ["100", "200"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: >-
       Four blade antennas: VHF 1 on top of the forward fuselage, VHF 3 on top
@@ -324,7 +324,7 @@ nodes:
     name: HF antenna
     ata: "23"
     areas: ["300"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: Built into the leading edge of the vertical stabilizer.
     function: >-
@@ -344,7 +344,7 @@ nodes:
     name: SATCOM antenna
     ata: "23"
     areas: ["200"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [satellite communication antenna]
     description: >-
@@ -361,7 +361,7 @@ nodes:
     name: ELT antenna
     ata: "23"
     areas: ["200"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [emergency locator transmitter antenna]
     description: On top of the rear fuselage, ahead of the vertical stabilizer.
@@ -383,7 +383,7 @@ nodes:
     name: GPS antennas
     ata: "34"
     areas: ["200"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: Two antennas on top of the forward fuselage, behind the cockpit.
     function: Receive the satellite signals from which the aircraft's position is calculated.
@@ -400,7 +400,7 @@ nodes:
     name: TCAS antennas
     ata: "34"
     areas: ["100", "200"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [traffic collision avoidance system antennas]
     description: One antenna on top of the forward fuselage and one underneath.
@@ -420,7 +420,7 @@ nodes:
     name: ATC transponder antennas
     ata: "34"
     areas: ["100", "200"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [transponder antennas]
     description: >-
@@ -442,7 +442,7 @@ nodes:
     name: DME antennas
     ata: "34"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [distance measuring equipment antennas]
     description: Two antennas under the forward fuselage.
@@ -460,7 +460,7 @@ nodes:
     name: Radio altimeter antennas
     ata: "34"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [radar altimeter antennas]
     description: >-
@@ -482,7 +482,7 @@ nodes:
     name: Marker beacon antenna
     ata: "34"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: Under the forward fuselage, behind the DME antennas.
     function: Picks up the marker beacons on the approach path, which tell the crew how far they are from the runway.
@@ -499,7 +499,7 @@ nodes:
     name: VOR antenna
     ata: "34"
     areas: ["300"]
-    geometry: none
+    geometry: mesh
     status: draft
     description: At the top of the vertical stabilizer.
     function: Receives VHF omnidirectional range stations, which give the aircraft's bearing from each station.
@@ -516,7 +516,7 @@ nodes:
     name: ADF antennas
     ata: "34"
     areas: ["200"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [automatic direction finder antennas]
     description: Two antennas on top of the fuselage, above the wing.
