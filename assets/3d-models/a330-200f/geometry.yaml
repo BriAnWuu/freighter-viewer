@@ -889,6 +889,187 @@ profiles:
       - [18.85, 1.93]
       - [32.1, 1.93]
       - [34.1, 1.93]
+  # --- Lights, antennas and probes (Phase 2 step 7) ----------------------------------
+  # The AC's lighting and antenna sheets mark where each one is but give no dimension.
+  # Distances from the nose and heights here are read from the coordinates of the
+  # marker dots in the AC's vector drawing, scaled by the drawn overall length (58.82 m)
+  # and height (16.95 m): about 0.3 m, more where the drawing is schematic. The drawings
+  # show the aircraft slightly nose down; the model is level, so the layout puts each
+  # part on the model's skin at that distance from the nose.
+  # Skin positions: `number` orders the parts (it is not always the AC's number);
+  # `side` is 1 left, -1 right, 0 centreline (on top if `height` is above the
+  # fuselage's middle, otherwise underneath) and 2 both sides.
+  pitot-probe-positions:
+    basis: >-
+      Probe 2 from the right side view, AC §2-11-0 p. 5 (PDF p. 196). Probes 1 and 3 are
+      shown only in the nose detail of p. 4 (PDF p. 195); they are put on the left, 1
+      opposite 2 and 3 a little lower and further aft, which the detail suggests but
+      does not show for certain.
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 2.6, 4.4, 1]
+      - [2, 2.6, 4.4, -1]
+      - [3, 2.9, 4.0, 1]
+  static-port-positions:
+    basis: >-
+      Three dots on each side, AC §2-11-0 pp. 4–5 (PDF pp. 195–196), at the same places
+      to within 0.1 m. Numbered front to back: the drawing labels the three together
+      without tying each label to a dot.
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 12.6, 3.3, 2]
+      - [2, 13.1, 3.3, 2]
+      - [3, 13.7, 3.3, 2]
+  aoa-sensor-positions:
+    basis: Sensor 1 from the left side view, 2 and 3 from the right, AC §2-11-0 pp. 4–5 (PDF pp. 195–196).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 7.4, 4.75, 1]
+      - [2, 7.3, 4.8, -1]
+      - [3, 7.3, 4.3, -1]
+  tat-probe-positions:
+    basis: Right side view, AC §2-11-0 p. 5 (PDF p. 196).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 2.8, 3.7, -1]
+  vhf-antenna-positions:
+    basis: VHF 1, 3 and 4 from the left side view, VHF 2 from the right, AC §2-11-0 pp. 4–5 (PDF pp. 195–196).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 9.5, 8, 0]
+      - [2, 35.0, 2, 0]
+      - [3, 36.4, 8, 0]
+      - [4, 15.6, 2, 0]
+  satcom-antenna-positions:
+    basis: Right side view, AC §2-11-0 p. 5 (PDF p. 196).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 11.1, 8, 0]
+  elt-antenna-positions:
+    basis: Left side view, AC §2-11-0 p. 4 (PDF p. 195).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 41.1, 8, 0]
+  gps-antenna-positions:
+    basis: Left side view, AC §2-11-0 p. 4 (PDF p. 195); the two dots are 0.4 m apart.
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 6.4, 8, 0]
+      - [2, 6.8, 8, 0]
+  tcas-antenna-positions:
+    basis: Top and bottom antennas, left side view, AC §2-11-0 p. 4 (PDF p. 195).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 7.8, 8, 0]
+      - [2, 8.1, 2, 0]
+  atc-antenna-positions:
+    basis: >-
+      ATC 1 and 4 from the left side view, 2 and 3 from the right, AC §2-11-0 pp. 4–5
+      (PDF pp. 195–196). 3 and 4 are both drawn on the crown at the same distance from
+      the nose, so they are put just either side of it.
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 11.6, 2.8, 1]
+      - [2, 11.7, 2.9, -1]
+      - [3, 10.4, 7.9, -1]
+      - [4, 10.4, 7.9, 1]
+  dme-antenna-positions:
+    basis: Left side view, AC §2-11-0 p. 4 (PDF p. 195).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 12.6, 2, 0]
+      - [2, 13.7, 2, 0]
+  radio-altimeter-antenna-positions:
+    basis: >-
+      Left side view, AC §2-11-0 p. 4 (PDF p. 195): two dots for each radio altimeter,
+      1 forward and 2 aft.
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 36.4, 2, 0]
+      - [2, 37.0, 2, 0]
+      - [3, 38.1, 2, 0]
+      - [4, 38.6, 2, 0]
+  marker-antenna-positions:
+    basis: Left side view, AC §2-11-0 p. 4 (PDF p. 195).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 14.8, 2, 0]
+  adf-antenna-positions:
+    basis: Right side view, AC §2-11-0 p. 5 (PDF p. 196).
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 26.3, 8, 0]
+      - [2, 28.6, 8, 0]
+  beacon-light-positions:
+    basis: >-
+      Upper (1) and lower (2) beacons from the plan view, AC §2-10-0 p. 10 (PDF p. 174),
+      scaled by the drawn length; the perspective views of p. 7 (PDF p. 171) agree.
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 23.6, 8, 0]
+      - [2, 20.7, 2, 0]
+  scan-light-positions:
+    basis: >-
+      Where the wing scan (1) and engine scan (2) beams leave the fuselage in the plan
+      views, AC §2-10-0 pp. 9–10 (PDF pp. 173–174). The height is judged from the
+      perspective view of p. 7 (PDF p. 171), to about 0.5 m.
+    columns: [number, from-nose, height, side]
+    rows:
+      - [1, 12.2, 6.0, 2]
+      - [2, 13.2, 6.0, 2]
+  wingtip-light-positions:
+    basis: >-
+      Navigation (first row) and strobe (second row) lights at each wing tip, on the
+      leading edge: placed by eye from AC §2-10-0 pp. 7 and 9 (PDF pp. 171, 173), which
+      show them together at the tip.
+    columns: [inboard-of-tip, aft-of-leading-edge]
+    rows:
+      - [0.15, 0.1]
+      - [0.5, 0.1]
+  tail-light-positions:
+    basis: >-
+      Navigation (1) and strobe (2) lights on the end of the tail cone, AC §2-10-0 p. 7
+      (PDF p. 171). Heights are placed by eye within the cone's end.
+    columns: [number, below-crown]
+    rows:
+      - [1, 0.75]
+      - [2, 0.5]
+  logo-light-positions:
+    basis: >-
+      On each tailplane's upper surface, about halfway out, near the leading edge: by
+      eye from AC §2-10-0 pp. 7 and 11 (PDF pp. 171, 175).
+    columns: [from-centreline, chord-fraction]
+    rows:
+      - [4.5, 0.25]
+  landing-light-positions:
+    basis: >-
+      Front view, AC §2-10-0 p. 8 (PDF p. 172), scaled by the drawn overall height: 3.3 m
+      out from the centreline. From the nose: where the beams start in the plan view,
+      p. 10 (PDF p. 174).
+    columns: [from-centreline, from-nose]
+    rows:
+      - [3.3, 19.6]
+  nose-gear-light-positions:
+    basis: >-
+      Front view, AC §2-10-0 p. 8 (PDF p. 172), scaled by the drawn overall height: the
+      taxi and take-off lights (1) at 2.3 m, the runway turn-off lights (2) at 1.3 m on
+      the gear leg. How far ahead of the leg they are is a guess.
+    columns: [number, from-centreline, height, ahead-of-gear]
+    rows:
+      - [1, 0.44, 2.3, 0.3]
+      - [2, 0.37, 1.33, 0.2]
+  hf-antenna-heights:
+    basis: The slot drawn in the fin's leading edge, left side view, AC §2-11-0 p. 4 (PDF p. 195).
+    columns: [bottom, top]
+    rows:
+      - [9.6, 11.7]
+  vor-antenna-position:
+    basis: >-
+      Right side view, AC §2-11-0 p. 5 (PDF p. 196). The antenna is in the fin tip; it is
+      drawn as a rod along the tip so that it shows.
+    columns: [from-nose, above-fin-top]
+    rows:
+      - [56.2, 0.03]
 
 # Shape choices for the placeholder model: visual proportions, not
 # measurements of the aircraft, and treated as `estimated`. Lengths in metres;
@@ -938,6 +1119,28 @@ proportions:
   cabin-window-width: 0.24
   cabin-window-height: 0.45
   door-inset: 0.05                   # how far the door panels reach inside the skin
+  # Lights, antennas and probes: typical sizes, not measured (the AC gives none),
+  # kept at least about 0.1 m across so they can be seen. Pairs are [height or length,
+  # chord or radius].
+  small-part-segments: 12
+  small-part-sink: 0.03              # how far each part reaches inside its surface
+  vhf-blade-antenna: [0.45, 0.35]
+  small-blade-antenna: [0.2, 0.2]
+  blade-antenna-thickness: 0.05
+  antenna-disc-thickness: 0.05
+  antenna-patch-radius: 0.1
+  antenna-disc-radius: 0.18
+  satcom-antenna-radius: 0.3
+  satcom-antenna-height: 0.15
+  pitot-probe: [0.12, 0.25]          # mast, tube
+  probe-radius: 0.025
+  static-port-radius: 0.07
+  aoa-vane: [0.12, 0.06]
+  tat-probe: [0.15, 0.04]
+  light-radius: 0.1
+  landing-light-radius: 0.15
+  hf-antenna-radius: 0.05
+  vor-antenna: [0.8, 0.07]
 
 # Dimensions the model needs that have not been read from a source yet: none.
 open: []

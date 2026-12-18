@@ -8,6 +8,7 @@ import {
   type CameraView,
   type ViewPresetId,
 } from '../model/camera.ts'
+import { closeUpView } from '../model/closeUp.ts'
 import type { DimensionLine } from '../model/dimensions.ts'
 import { useViewer } from '../state/store.ts'
 
@@ -38,9 +39,10 @@ const prefersReducedMotion = () =>
 /**
  * Drives the camera for the preset views. Each newly loaded model is framed
  * at once from three-quarters; after that, the camera belongs to the user
- * except when the store asks for a move (`showView`): a preset view, or a
+ * except when the store asks for a move: a preset view (`showView`), a
  * refit after isolation changes, which frames what is drawn from the current
- * direction. Either is a short, eased flight. Grabbing the view with the
+ * direction, or a close-up of a node (`zoomTo`), from a direction it can be
+ * seen from. Each is a short, eased flight. Grabbing the view with the
  * mouse ends a flight where it is. The views leave room for `dimensions`,
  * the overlay lines now drawn (none when it is off).
  */
@@ -90,6 +92,27 @@ export function useCameraPresets(
     [camera, controls, scene, isNodeId, aircraftId, lookups, dimensions],
   )
 
+  const closeUpOf = useCallback(
+    (nodeId: string): CameraView | null => {
+      if (!(camera instanceof PerspectiveCamera) || !lookups) return null
+      const ids = new Set(lookups.subtree(nodeId).map((n) => n.id))
+      let current: [number, number, number] | null = null
+      if (controls) {
+        const back = camera.position.clone().sub(controls.target)
+        if (back.lengthSq() > 0) current = [back.x, back.y, back.z]
+      }
+      return closeUpView(
+        scene,
+        isNodeId,
+        ids,
+        current,
+        camera.fov,
+        camera.aspect,
+      )
+    },
+    [camera, controls, scene, isNodeId, lookups],
+  )
+
   // Frame each newly loaded model once.
   useLayoutEffect(() => {
     if (!controls || framed.current === scene) return
@@ -106,7 +129,10 @@ export function useCameraPresets(
   useEffect(() => {
     if (!controls || !request || request.seq === handled.current) return
     handled.current = request.seq
-    const to = viewOf(request.preset)
+    const to =
+      request.preset === 'zoom'
+        ? closeUpOf(request.nodeId)
+        : viewOf(request.preset)
     if (!to) return
     if (prefersReducedMotion()) {
       flight.current = null
@@ -123,7 +149,7 @@ export function useCameraPresets(
       to,
       startedAt: performance.now(),
     }
-  }, [request, controls, camera, viewOf])
+  }, [request, controls, camera, viewOf, closeUpOf])
 
   // The user taking hold of the view ends a flight.
   useEffect(() => {

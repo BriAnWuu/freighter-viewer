@@ -398,3 +398,72 @@ terms:
     citations:
       - source: airbus-a330-ac
         locator: "§2-3-0 p. 1 (PDF p. 73)"
+
+  # --- Air data and radio navigation ------------------------------------------
+  - id: angle-of-attack
+    term: Angle of attack
+    aliases: [AOA, angle-of-attack]
+    definition: >-
+      The angle between a wing's chord line and the oncoming air. Beyond a
+      certain angle the air can no longer follow the wing's upper surface
+      smoothly, lift drops away and the wing stalls.
+    ata: "34"
+    seeAlso: [attitude, pitch]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, p. 10-32 (PDF p. 551)"
+
+  - id: pitot-tube
+    term: Pitot tube
+    aliases: [pitot probe]
+    definition: >-
+      A small tube facing forward into the airflow. Moving through the air
+      raises the pressure inside it; comparing that with the static pressure
+      gives the airspeed.
+    ata: "34"
+    seeAlso: [static-port]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, pp. 10-11–10-12 (PDF pp. 530–531)"
+
+  - id: static-port
+    term: Static port
+    aliases: [static vent, static probe]
+    definition: >-
+      A small opening flush with the skin that senses the pressure of the
+      undisturbed air around the aircraft. The altimeter, the vertical speed
+      indicator and the airspeed indicator all use it.
+    ata: "34"
+    seeAlso: [pitot-tube]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 10, pp. 10-12–10-13 (PDF pp. 531–532)"
+
+  - id: transponder
+    term: Transponder
+    definition: >-
+      A radio that answers automatically when ground radar calls it, sending
+      back an identity code and usually the pressure altitude, so that air
+      traffic control can tell which return on its screen is which aircraft.
+    ata: "34"
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, p. 11-53 (PDF p. 656)"
+
+  - id: ils
+    term: Instrument landing system
+    aliases: [ILS]
+    definition: >-
+      Radio signals from the ground that guide an aircraft on approach: a
+      localizer lines it up with the runway centerline, a glide slope guides
+      its descent, and marker beacons may tell it how far it is from the
+      runway.
+    ata: "34"
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 11, pp. 11-47–11-48 (PDF pp. 650–651)"

@@ -220,6 +220,25 @@ describe('showView', () => {
   })
 })
 
+describe('zoomTo', () => {
+  it('asks for a close-up of a known node, numbered with the presets', async () => {
+    const store = await readyStore()
+    store.getState().showView('top')
+    store.getState().zoomTo('test-plane.engine')
+    expect(store.getState().viewRequest).toEqual({
+      preset: 'zoom',
+      nodeId: 'test-plane.engine',
+      seq: 2,
+    })
+  })
+
+  it('ignores an unknown node', async () => {
+    const store = await readyStore()
+    store.getState().zoomTo('test-plane.no-such-part')
+    expect(store.getState().viewRequest).toBeNull()
+  })
+})
+
 describe('visibility', () => {
   const hidden = (store: Awaited<ReturnType<typeof readyStore>>) => [
     ...store.getState().visibility.hiddenIds,

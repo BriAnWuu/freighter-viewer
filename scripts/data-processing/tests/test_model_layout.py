@@ -467,6 +467,95 @@ def test_windshield_panes_meet_near_the_centreline(layout: dict) -> None:
     assert 0.05 < lo[0] < 0.15
 
 
+# --- lights, antennas and probes (Phase 2 step 7) ------------------------------------
+
+ON_FUSELAGE = ["pitot-probes", "static-ports", "aoa-sensors", "tat-probe", "vhf-antennas",
+               "satcom-antenna", "elt-antenna", "gps-antennas", "tcas-antennas",
+               "atc-antennas", "dme-antennas", "radio-altimeter-antennas", "marker-antenna",
+               "adf-antennas", "anti-collision-beacons", "scan-lights"]
+
+
+def _skins(layout: dict) -> list[list[list[float]]]:
+    """Every loft round the fuselage: the body and the fairings under it."""
+    fuselage = next(o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.fuselage")
+    blister = next(o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.nose-gear-fairing")
+    return [p["shape"]["sections"] for p in [*fuselage["parts"], *blister["parts"]]]
+
+
+def _inside(skins, point) -> bool:
+    """Whether a point is inside any of the lofts, sections joined by straight lines."""
+    x, y, z = point
+    for sections in skins:
+        for a, b in zip(sections, sections[1:]):
+            if not (b[0] <= z <= a[0]) or a[0] == b[0]:
+                continue
+            t = (z - a[0]) / (b[0] - a[0])
+            _, y_c, w, up, down = (a[i] + (b[i] - a[i]) * t for i in range(5))
+            h = up if y >= y_c else down
+            if w > 0 and h > 0 and (x / w) ** 2 + ((y - y_c) / h) ** 2 < 1:
+                return True
+    return False
+
+
+def test_small_parts_stand_out_of_the_fuselage(layout: dict) -> None:
+    # Each part reaches from inside the skin (so no gap shows) to outside it (so it
+    # can be seen and clicked). The lofts are tested with straight lines between
+    # sections and plain ellipses, so allow the belly fairing's squarer corners.
+    skins = _skins(layout)
+    objects = {o["id"]: o for o in layout["objects"]}
+    for node in ON_FUSELAGE:
+        for part in objects[f"{AIRCRAFT}.{node}"]["parts"]:
+            verts, _ = shapes.mesh(part["shape"])
+            assert any(not _inside(skins, v) for v in verts), (node, part["name"])
+            on_belly = node in ("anti-collision-beacons", "vhf-antennas")
+            if not on_belly and not part["name"].endswith("-tube"):  # a pitot tube is on its mast
+                assert any(_inside(skins, v) for v in verts), (node, part["name"])
+
+
+def test_small_parts_on_both_sides_are_mirrored(layout: dict) -> None:
+    objects = {o["id"]: o for o in layout["objects"]}
+    for node in ("static-ports", "scan-lights", "navigation-lights", "strobe-lights",
+                 "logo-lights", "landing-lights", "taxi-takeoff-lights", "runway-turnoff-lights"):
+        names = [p["name"] for p in objects[f"{AIRCRAFT}.{node}"]["parts"]]
+        lefts = [n for n in names if n.endswith("left")]
+        assert lefts, node
+        for name in lefts:
+            lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}", name)
+            r_lo, r_hi = _bounds(layout, f"{AIRCRAFT}.{node}", name[:-4] + "right")
+            assert lo[0] > 0
+            assert (-r_hi[0], *r_lo[1:]) == pytest.approx(lo)
+
+
+def test_light_colors_follow_the_data(inputs, layout: dict) -> None:
+    _, bundle, _ = inputs
+    objects = {o["id"]: o for o in layout["objects"]}
+
+    def material(node: str, part: str) -> str:
+        obj = objects[f"{AIRCRAFT}.{node}"]
+        return next(p.get("material", obj["material"]) for p in obj["parts"] if p["name"] == part)
+
+    nav = f"{AIRCRAFT}.navigation-lights"
+    for part, key in (("left", "color-left"), ("right", "color-right"), ("tail", "color-tail")):
+        color = _spec(bundle, nav, key)
+        assert material("navigation-lights", part) == ("light" if color == "white"
+                                                       else f"light-{color}")
+    assert _spec(bundle, f"{AIRCRAFT}.anti-collision-beacons", "color") == "red"
+    assert {material("anti-collision-beacons", p) for p in ("upper", "lower")} == {"light-red"}
+    assert _spec(bundle, f"{AIRCRAFT}.strobe-lights", "color") == "white"
+    assert objects[f"{AIRCRAFT}.strobe-lights"]["material"] == "light"
+
+
+def test_wing_tip_and_tail_lights_are_at_the_extremities(inputs, layout: dict) -> None:
+    _, bundle, _ = inputs
+    semi = _spec(bundle, AIRCRAFT, "wingspan") / 2
+    for node in ("navigation-lights", "strobe-lights"):
+        lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}", "left")
+        assert semi - 2.5 < lo[0] and hi[0] < semi  # at the tip, inboard of the winglet
+        _, tail_hi = _bounds(layout, f"{AIRCRAFT}.{node}", "tail")
+        f_lo, _ = _bounds(layout, f"{AIRCRAFT}.fuselage", "body")
+        assert tail_hi[2] > f_lo[2] > _bounds(layout, f"{AIRCRAFT}.{node}", "tail")[0][2]
+
+
 def test_layout_records_its_inputs(layout: dict) -> None:
     used = layout["inputs"]
     assert used["specifications"][f"{AIRCRAFT}#overall-length"] == 58.82

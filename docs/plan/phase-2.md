@@ -59,7 +59,7 @@ the GitHub Actions versions.
   - *Recommendation:* (a). Terms such as "bogie", "slat" or "ULD" don't
     depend on the aircraft. Record it in an ADR (0006), with the schema bump.
     Decide before step 6.
-- [ ] **D3. Exterior lights and ATA 33.** Add ATA 33 (lights) to CLAUDE.md
+- [x] **D3. Exterior lights and ATA 33.** Decided 2026-12-18: add ATA 33 to CLAUDE.md §3.3 and a `lights` system, as recommended. Options were: add ATA 33 (lights) to CLAUDE.md
   §3.3 and a `lights` system, or leave the lights out. *Recommendation:* add
   it; the AC documents the lights (§2-10-0). Decide before step 7.
 
@@ -127,9 +127,34 @@ data that already exists; steps 6 and 7 add data first.
   _Done: a third tab, Glossary: every term alphabetically with its other names, ATA chapter, definition and See also, searchable by name, other name or definition, and no citations (ADR 0006). In node descriptions and functions, relationship descriptions, the aircraft summary and definitions, the first mention of each term per paragraph is a dotted-underline link (`TermText`, matcher in `data/glossary.ts`): whole words, plurals in -s or -es, longest name first, abbreviations such as APU only in capitals, never in names or headings. The definition is its tooltip, and clicking opens the entry, highlighted and kept in view whatever the search. `?term=<id>` opens a term from a link, so `term` is reserved. In the Sources tab, "Cited by" lists the glossary terms each source backs, each opening its entry. The real data showed one wrong sense: "bogie pitch trimmer" linked pitch to the aircraft's pitch. Terms now take `notLinkedIn` phrases (the validator checks each contains the term), and pitch lists "bogie pitch". 25 frontend tests (matcher, search, tab, links, URL, store, a real-data check), 1 pytest; checked in headless Chrome on the built app._
 
 ### 7. Antennas, probes and exterior lights (after D3)
-- [ ] Nodes from AC §2-11-0 (antennas and probes, PDF pp. 192–198) and §2-10-0 (exterior lighting, from PDF p. 165), with positions as specifications
-- [ ] Small meshes in `geometry.yaml` and the layout; `model:check` and `pick-coverage.test.ts` updated. Parts under about 30 cm may need larger invisible hit meshes (Phase 1 pivot).
-- [ ] Visibility (step 1) and search (step 2) make them usable despite their size
+What the AC gives, and what it does not:
+- **§2-10-0** (A330-200F sheets, PDF pp. 171–176) names 17 lights, with
+  colours for the navigation, beacon and strobe lights, and draws where they
+  are. **§2-11-0** (A330-200F sheets, PDF pp. 195–196) names about 30 antennas
+  and probes and marks them on side views. Neither gives a dimension.
+- So **positions are not specifications.** They go into `geometry.yaml` as
+  `estimated` model inputs, read from the AC's vector drawing (the marker dots'
+  coordinates, scaled by the drawn overall length and height), with that as
+  their basis. Light colours are specifications (`manufacturer`).
+- Functions come from FAA-H-8083-31B (lights Ch. 9, air data Ch. 10, radios
+  Ch. 11), cited with the note "Function.", as for the flight controls.
+- Left out: the ice detector (ATA 30, not in CLAUDE.md §3.3); the cargo
+  compartment flood lights and the gear bay lights (inside; Phase 3). The
+  weather radar and the localizer and glide slope antennas sit under the
+  radome, so they get nodes but no mesh.
+
+Nodes (one per kind of light or antenna; each lamp or antenna is a part of its mesh):
+- **Lights (ATA 33)**, a new system: navigation, anti-collision beacons, strobes, logo, wing and engine scan, landing, nose gear (taxi, take-off and runway turn-off).
+- **Air data probes (ATA 34)**, a subsystem of navigation: pitot probes, static ports, angle-of-attack sensors, TAT probe.
+- **Communications (ATA 23):** VHF, HF, SATCOM and ELT antennas.
+- **Navigation (ATA 34):** GPS, TCAS, ATC transponder, DME, radio altimeter, marker, VOR and ADF antennas; ILS antennas and weather radar (no mesh).
+
+- [x] D3 recorded: ATA 33 in CLAUDE.md §3.3; the nodes above from AC §2-10-0 and §2-11-0, light colours as specifications, glossary terms where descriptions need them
+  _Done: 28 nodes (77 in all): the `lights` system with 8 assemblies, the `air-data-probes` subsystem with 4, 4 communications and 10 navigation antenna nodes. Descriptions say where each one is, from the AC; functions are from the FAA handbook (Ch. 9–11), except the logo and runway turn-off lights (AC figure only) and SATCOM (name only; no public source). Five light colors are specifications. New glossary terms: angle of attack, pitot tube, static port, transponder, instrument landing system (35 in all). Open questions in `docs/research/a330-200f.md`: which static port is which, the side of pitot probes 1 and 3. The nodes are `geometry: none` until their meshes exist._
+- [x] Small meshes from estimated positions in `geometry.yaml` and the layout; `model:check` and `pick-coverage.test.ts` updated. Sizes are typical, not measured, and labelled so. Larger invisible hit meshes only if picking fails (Phase 1 pivot).
+  _Done: 24 objects, 62 parts (50 drawn nodes in all; GLB 412 → 474 kB). Positions come from the coordinates of the marker dots in the AC's vector drawing, scaled by the drawn length and height, in one profile per node, with the basis stated; the layout puts each part on the model's skin at that distance from the nose, on the lowest of the fuselage and its fairings for parts underneath. Sizes are typical proportions, at least about 0.1 m across. New materials for antennas, probes and lights, with the navigation lights red and green as the data says. Pick coverage passes for every part, so no hit meshes were needed. 4 pytest (parts reach from inside the skin to outside, both sides mirrored, light colors match the data, tip and tail lights at the extremities); the skin test fails if parts float off the surface._
+- [x] Visibility (step 1) and search (step 2) make them usable despite their size: checked by a test that isolating a small part and choosing a preset view frames it
+  _Done, differently: isolating a part and choosing a preset frames the part alone, which hides where it is. Instead, a **Zoom to** button beside Hide and Isolate flies the camera to a close-up of the selected node with the rest of the aircraft still drawn (at least 8 m around it). The direction is chosen by raycasting the part's points, as the pick-coverage test does: the current view if it shows at least half as much of the part as the best of 11 standard views, otherwise the first of those that does, so blade antennas underneath are seen at an angle rather than edge-on from below. Search or the tree, then Zoom to, finds any part. Tests: every one of the 50 drawn parts is in sight from its close-up and framed closer than the whole aircraft (fails, with parts under the fuselage unseen, if the current direction is always kept); parts underneath turn the view to below; a part that is not drawn gives no move; store and button tests. Checked in headless Chrome on the built app._
 
 ### 8. Docs and exit
 - [ ] `docs/architecture.md`, `docs/data-model.md` and the frontend README updated
@@ -179,3 +204,7 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-17: Step 6: glossary schema (1.5.0), validation, build and the own-words check.
 - 2026-12-17: Step 6: first 30 glossary terms, sourced and checked for own wording.
 - 2026-12-17: Step 6 done: Glossary tab, term links in descriptions, glossary terms in the Sources tab.
+- 2026-12-18: D3 decided: ATA 33 and a `lights` system. Step 7 planned: positions from the AC's drawings are estimated model inputs, not specifications.
+- 2026-12-18: Step 7: lights, air data probes and antennas as nodes; five glossary terms.
+- 2026-12-18: Step 7: meshes for 24 light, antenna and probe nodes from estimated positions.
+- 2026-12-18: Step 7 done: Zoom to, a close-up of the selected part from a direction it can be seen from.

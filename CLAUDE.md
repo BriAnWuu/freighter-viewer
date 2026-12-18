@@ -59,7 +59,7 @@ Tiers: **MVP** = must have for v1. **Int** = intermediate. **Adv** = advanced or
 
 ### 3.3 Systems covered (tagged by ATA iSpec 2200 chapter)
 
-Airframe structure (51–57), wings and high-lift devices (57, 27), fuselage and cargo compartment (53, 25), doors (52), landing gear (32), powerplant (71–80), flight controls (27), hydraulics (29), electrical (24), fuel (28), environmental control (21), avionics and navigation (22, 23, 31, 34), cargo loading and handling (25).
+Airframe structure (51–57), wings and high-lift devices (57, 27), fuselage and cargo compartment (53, 25), doors (52), landing gear (32), powerplant (71–80), flight controls (27), hydraulics (29), electrical (24), fuel (28), environmental control (21), avionics and navigation (22, 23, 31, 34), exterior lights (33), cargo loading and handling (25).
 
 Users can explore each system, inspect its components, and see how it interacts with others.
 

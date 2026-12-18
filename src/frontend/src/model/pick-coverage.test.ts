@@ -92,7 +92,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
     'every drawn part can be clicked from a preset view (%s)',
     (engine) => {
       const result = coverage(engine)
-      expect(result.size).toBe(26)
+      expect(result.size).toBe(50)
       const hidden = [...result].filter(([, presets]) => presets.size === 0)
       expect(hidden.map(([id]) => id)).toEqual([])
     },

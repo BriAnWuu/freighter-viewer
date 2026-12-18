@@ -901,7 +901,247 @@ def twin_jet(g: Inputs) -> list[dict]:
         obj.append(door(f"{a}.{key}", g.dim("lower-deck-cargo-doors-side"),
                         g.dim(f"{key}-centre-from-nose"), g.dim(f"{key}-width"), low, **height))
 
+    obj += small_parts(g, a, SmallPartFrame(
+        crown=crown, section=section, skin_angle=skin_angle, skin_point=skin_point,
+        blister=blister, belly=belly, wing=wing, wing_tip=(x_tip, y_tip),
+        tailplane=tailplane, fin=fin, fin_top=fin_top, z_nose_gear=z_nlg,
+        fuselage_end=outline.x[-1]))
     return obj
+
+
+@dataclass
+class SmallPartFrame:
+    """What the small parts are placed on: the airframe shapes of the twin-jet layout."""
+
+    crown: float
+    section: Callable[[float], tuple[float, float, float]]
+    skin_angle: Callable[[str, float, float], float]
+    skin_point: Callable[[float, float, float], Vec]
+    blister: Profile
+    belly: Profile
+    wing: Surface
+    wing_tip: tuple[float, float]
+    tailplane: Surface
+    fin: Fin
+    fin_top: float
+    z_nose_gear: float
+    fuselage_end: float
+
+    def lowest(self, d: float) -> float:
+        """Height of the underside at ``d`` from the nose: the fuselage or a fairing below it."""
+        y_c, h, _ = self.section(-d)
+        heights = [y_c - h]
+        for fairing in (self.blister, self.belly):
+            if fairing.x[0] <= d <= fairing.x[-1]:
+                heights.append(self.crown - fairing.at(d)[1])  # both list the bottom second
+        return min(heights)
+
+    def on_skin(self, node: str, d: float, height: float, side: float) -> tuple[Vec, Vec]:
+        """A point on the outside and the outward normal there.
+
+        ``side`` 1 is the left, -1 the right: the point is at ``height`` on that
+        side. 0 is the centreline: on top if ``height`` is above the section's
+        middle, otherwise underneath, on whichever fairing is lowest.
+        """
+        z = -d
+        y_c, _, _ = self.section(z)
+        if side == 0:
+            if height > y_c:
+                return [0.0, y_c + self.section(z)[1], z], [0.0, 1.0, 0.0]
+            return [0.0, self.lowest(d), z], [0.0, -1.0, 0.0]
+        s = 1.0 if side > 0 else -1.0
+        t = self.skin_angle(node, z, height)
+        x, y, _ = self.skin_point(z, t, 0)
+        _, h, w = self.section(z)
+        nx, ny = math.cos(t) / w, math.sin(t) / h
+        n = math.hypot(nx, ny)
+        return [s * x, y, z], [s * nx / n, ny / n, 0.0]
+
+
+def _along(p: Vec, n: Vec, k: float) -> Vec:
+    return [p[i] + n[i] * k for i in range(3)]
+
+
+# How each kind of small part is drawn. Sizes are proportions in geometry.yaml.
+_SKIN_PARTS: list[tuple[str, str, str, str, tuple[str, ...]]] = [
+    # node, positions profile, shape, material, part names by row (else numbers)
+    ("pitot-probes", "pitot-probe-positions", "pitot", "probe", ()),
+    ("static-ports", "static-port-positions", "port", "probe", ()),
+    ("aoa-sensors", "aoa-sensor-positions", "vane", "probe", ()),
+    ("tat-probe", "tat-probe-positions", "stub", "probe", ()),
+    ("vhf-antennas", "vhf-antenna-positions", "blade", "antenna", ()),
+    ("satcom-antenna", "satcom-antenna-positions", "dome", "antenna", ()),
+    ("elt-antenna", "elt-antenna-positions", "small-blade", "antenna", ()),
+    ("gps-antennas", "gps-antenna-positions", "patch", "antenna", ()),
+    ("tcas-antennas", "tcas-antenna-positions", "disc", "antenna", ("top", "bottom")),
+    ("atc-antennas", "atc-antenna-positions", "small-blade", "antenna", ()),
+    ("dme-antennas", "dme-antenna-positions", "small-blade", "antenna", ()),
+    ("radio-altimeter-antennas", "radio-altimeter-antenna-positions", "patch", "antenna", ()),
+    ("marker-antenna", "marker-antenna-positions", "disc", "antenna", ()),
+    ("adf-antennas", "adf-antenna-positions", "disc", "antenna", ()),
+    ("anti-collision-beacons", "beacon-light-positions", "lamp", "light-red", ("upper", "lower")),
+    ("scan-lights", "scan-light-positions", "lamp", "light", ("wing", "engine")),
+]
+
+
+def small_parts(g: Inputs, a: str, f: SmallPartFrame) -> list[dict]:
+    """Lights, antennas and probes (Phase 2 step 7).
+
+    Positions are estimates read from the AC's drawings (profiles in
+    geometry.yaml); sizes are typical, not measured (proportions). Each part
+    starts a little inside the surface it stands on, so no gap shows.
+    """
+    sink = g.prop("small-part-sink")
+    segs = int(g.prop("small-part-segments"))
+    disc_t = g.prop("antenna-disc-thickness")
+
+    def stub(p: Vec, n: Vec, length: float, r0: float, r1: float) -> dict:
+        return _frustum(_along(p, n, -sink), _along(p, n, length), r0, r1, segs)
+
+    def blade(p: Vec, n: Vec, size: list[float]) -> dict:
+        height, chord = size
+        # Swept back, with the tip chord half the root chord.
+        lateral = [n[1], -n[0], 0.0]  # perpendicular to the normal and to the chord (z)
+        root = _along(p, n, -sink)
+        tip = _along(p, n, height)
+        tip[2] -= chord * 0.6
+        return {"type": "foil", "normal": lateral, "chordwise": 6, "sections": [
+            [root, [root[0], root[1], root[2] - chord], g.prop("blade-antenna-thickness"), 0, 1],
+            [tip, [tip[0], tip[1], tip[2] - chord / 2], g.prop("blade-antenna-thickness"), 0, 1],
+        ]}
+
+    def shapes(kind: str, name: str, p: Vec, n: Vec) -> list[dict]:
+        if kind == "pitot":
+            mast, tube = g.prop("pitot-probe")
+            r = g.prop("probe-radius")
+            top = _along(p, n, mast)
+            return [_part(f"{name}-mast", stub(p, n, mast, r * 1.4, r)),
+                    _part(f"{name}-tube", _rod([top[0], top[1], top[2] - r],
+                                               [top[0], top[1], top[2] + tube], r, segs))]
+        if kind == "port":
+            r = g.prop("static-port-radius")
+            return [_part(name, stub(p, n, disc_t / 2, r, r))]
+        if kind == "vane":
+            length, r = g.prop("aoa-vane")
+            return [_part(name, stub(p, n, length, r, r / 3))]
+        if kind == "stub":
+            length, r = g.prop("tat-probe")
+            return [_part(name, stub(p, n, length, r, r * 0.7))]
+        if kind == "blade":
+            return [_part(name, blade(p, n, g.prop("vhf-blade-antenna")))]
+        if kind == "small-blade":
+            return [_part(name, blade(p, n, g.prop("small-blade-antenna")))]
+        if kind == "dome":
+            r = g.prop("satcom-antenna-radius")
+            return [_part(name, stub(p, n, g.prop("satcom-antenna-height"), r, r * 0.6))]
+        if kind in ("patch", "disc"):
+            r = g.prop(f"antenna-{kind}-radius")
+            return [_part(name, stub(p, n, disc_t, r, r * 0.85))]
+        if kind == "lamp":
+            r = g.prop("light-radius")
+            return [_part(name, stub(p, n, r * 0.8, r, r * 0.6))]
+        raise LayoutError(f"unknown small part shape {kind!r}")
+
+    out: list[dict] = []
+    for node, key, kind, material, names in _SKIN_PARTS:
+        nid = f"{a}.{node}"
+        parts: list[dict] = []
+        origin: Vec | None = None
+        for number, d, height, side in g.panels(key):
+            label = names[int(number) - 1] if names else f"{int(number)}"
+            places = [(1, "left"), (-1, "right")] if side == 2 else [(side, None)]
+            for s, word in places:
+                p, n = f.on_skin(nid, d, height, s)
+                origin = origin or p
+                parts += shapes(kind, f"{label}-{word}" if word else label, p, n)
+        out.append(_obj(nid, origin, material, parts))
+
+    # Wing tip lights: navigation (red left, green right) and strobe, on the leading edge.
+    x_tip, y_tip = f.wing_tip
+    r = g.prop("light-radius")
+    (nav_in, nav_aft), (strobe_in, strobe_aft) = g.panels("wingtip-light-positions")
+
+    def tip_lamp(side: str, inboard: float, aft: float) -> dict:
+        s = _side_sign(side)
+        x = x_tip - inboard
+        le = f.wing.at(x)[0]
+        y = f.wing.at(x)[2]
+        return _frustum([s * x, y, -(le + aft)], [s * x, y, -(le - r * 0.8)], r, r * 0.6, segs)
+
+    # Tail lights: on the end of the tail cone, facing aft.
+    end = -f.fuselage_end
+
+    def tail_lamp(below_crown: float) -> dict:
+        y = f.crown - below_crown
+        return _frustum([0, y, end + sink], [0, y, end - r * 0.8], r, r * 0.6, segs)
+
+    (_, nav_down), (_, strobe_down) = g.panels("tail-light-positions")
+    nav = [_part(side, tip_lamp(side, nav_in, nav_aft),
+                 "light-red" if side == "left" else "light-green") for side in ("left", "right")]
+    nav.append(_part("tail", tail_lamp(nav_down)))
+    out.append(_obj(f"{a}.navigation-lights", nav[0]["shape"]["end"], "light", nav))
+    strobes = [_part(side, tip_lamp(side, strobe_in, strobe_aft)) for side in ("left", "right")]
+    strobes.append(_part("tail", tail_lamp(strobe_down)))
+    out.append(_obj(f"{a}.strobe-lights", strobes[0]["shape"]["end"], "light", strobes))
+
+    # Logo lights: on the tailplane's upper surface, shining at the fin.
+    logo = []
+    for x, c in g.panels("logo-light-positions"):
+        le, te, y, t = f.tailplane.at(x)
+        up = y + t * foil_half_thickness(c)
+        for side in ("left", "right"):
+            s = _side_sign(side)
+            logo.append(_part(side, _frustum([s * x, up - sink, -(le + c * (te - le))],
+                                             [s * x, up + r * 0.8, -(le + c * (te - le))],
+                                             r, r * 0.6, segs)))
+    out.append(_obj(f"{a}.logo-lights", logo[0]["shape"]["start"], "light", logo))
+
+    # Landing lights: under the wing, close to the fuselage.
+    big = g.prop("landing-light-radius")
+    landing = []
+    for x, d in g.panels("landing-light-positions"):
+        y = f.wing.lower(x, d)
+        for side in ("left", "right"):
+            s = _side_sign(side)
+            landing.append(_part(side, _frustum([s * x, y + sink, -d], [s * x, y - disc_t, -d],
+                                                big, big * 0.85, segs)))
+    out.append(_obj(f"{a}.landing-lights", landing[0]["shape"]["start"], "light", landing))
+
+    # Taxi, take-off and runway turn-off lights by the nose gear, facing forward.
+    # A lamp the drawing puts inside the model's fairing is lowered to its underside.
+    (_, taxi_x, taxi_y, taxi_fwd), (_, turn_x, turn_y, turn_fwd) = g.panels(
+        "nose-gear-light-positions")
+    z_g = f.z_nose_gear
+
+    def gear_lamp(s: float, x: float, y: float, fwd: float) -> dict:
+        y = min(y, f.lowest(-(z_g + fwd)) - r)
+        return _frustum([s * x, y, z_g + fwd - sink], [s * x, y, z_g + fwd + r * 0.8], r, r * 0.6, segs)
+
+    out.append(_obj(f"{a}.taxi-takeoff-lights", [0, taxi_y, z_g + taxi_fwd], "light", [
+        _part(side, gear_lamp(_side_sign(side), taxi_x, taxi_y, taxi_fwd)) for side in ("left", "right")
+    ]))
+    out.append(_obj(f"{a}.runway-turnoff-lights", [0, turn_y, z_g + turn_fwd], "light", [
+        *(_part(side, gear_lamp(_side_sign(side), turn_x, turn_y, turn_fwd))
+          for side in ("left", "right")),
+        _part("bracket", _rod([turn_x, turn_y, z_g + turn_fwd - sink],
+                              [-turn_x, turn_y, z_g + turn_fwd - sink], r / 3, segs), "probe"),
+    ]))
+
+    # HF antenna: a strip along the fin's leading edge. VOR antenna: in the fin tip.
+    ((h0, h1),) = g.panels("hf-antenna-heights")
+    strip_r = g.prop("hf-antenna-radius")
+    le0, le1 = f.fin.at(h0)[0], f.fin.at(h1)[0]
+    out.append(_obj(f"{a}.hf-antenna", [0, h0, -le0], "antenna", [
+        _part("strip", _rod([0, h0, -le0 + strip_r / 2], [0, h1, -le1 + strip_r / 2], strip_r, segs)),
+    ]))
+    ((d_vor, above_top),) = g.panels("vor-antenna-position")
+    vor_len, vor_r = g.prop("vor-antenna")
+    y_vor = f.fin_top + above_top
+    out.append(_obj(f"{a}.vor-antenna", [0, y_vor, -d_vor], "antenna", [
+        _part("element", _rod([0, y_vor, -d_vor + vor_len / 2], [0, y_vor, -d_vor - vor_len / 2],
+                              vor_r, segs)),
+    ]))
+    return out
 
 
 LAYOUTS: dict[str, Callable[[Inputs], list[dict]]] = {"twin-jet": twin_jet}
