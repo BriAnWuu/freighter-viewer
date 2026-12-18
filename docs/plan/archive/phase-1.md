@@ -4,7 +4,7 @@
 > data (step 8), and CI fails on a mesh ↔ data mismatch. The site is live at
 > https://brianwuu.github.io/freighter-viewer/ (PR #37; CI fix in PR #39). Kept
 > as a record of the plan, pivots and decisions; it is no longer updated.
-> Phase 0 record: [phase-0.md](phase-0.md). Phase 2: [../phase-2.md](../phase-2.md).
+> Phase 0 record: [phase-0.md](phase-0.md). Phase 2: [phase-2.md](phase-2.md).
 
 **Gate:** any mesh click shows sourced data; CI fails on a mesh without data or
 data without a mesh.

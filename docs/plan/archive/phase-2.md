@@ -1,9 +1,10 @@
 # Phase 2 tracker: Data depth
 
-> Working plan for Phase 2 (CLAUDE.md §7). Update the checkboxes, the log and
-> the pivots as work happens. Move to `archive/` when the gate passes.
-> Earlier phases: [archive/phase-0.md](archive/phase-0.md),
-> [archive/phase-1.md](archive/phase-1.md).
+> **Archived 2026-12-18.** The gate passed: every node can be found by search,
+> with its source shown, by test (`src/gate.test.tsx`) and on the live site
+> (step 8). Kept as a record of the plan, pivots and decisions; it is no
+> longer updated. Earlier phases: [phase-0.md](phase-0.md),
+> [phase-1.md](phase-1.md).
 
 **Gate:** any component can be found by search, with its source shown.
 
@@ -157,9 +158,12 @@ Nodes (one per kind of light or antenna; each lamp or antenna is a part of its m
   _Done, differently: isolating a part and choosing a preset frames the part alone, which hides where it is. Instead, a **Zoom to** button beside Hide and Isolate flies the camera to a close-up of the selected node with the rest of the aircraft still drawn (at least 8 m around it). The direction is chosen by raycasting the part's points, as the pick-coverage test does: the current view if it shows at least half as much of the part as the best of 11 standard views, otherwise the first of those that does, so blade antennas underneath are seen at an angle rather than edge-on from below. Search or the tree, then Zoom to, finds any part. Tests: every one of the 50 drawn parts is in sight from its close-up and framed closer than the whole aircraft (fails, with parts under the fuselage unseen, if the current direction is always kept); parts underneath turn the view to below; a part that is not drawn gives no move; store and button tests. Checked in headless Chrome on the built app._
 
 ### 8. Docs and exit
-- [ ] `docs/architecture.md`, `docs/data-model.md` and the frontend README updated
-- [ ] Gate: every node can be found by search, with its source shown. Checked by the test in step 2 and by hand on the live site.
-- [ ] Archive this tracker
+- [x] `docs/architecture.md`, `docs/data-model.md` and the frontend README updated
+  _Done: architecture: status, the layer diagram (glossary file, new UI), runtime-flow steps for visibility, search and filter, and the three tabs; the URL state; Zoom to; the gate test in CI. Data model: the glossary in the entity diagram, where shared records are authored, every bundle key listed. Frontend README: the new URL parameters with working examples, things to try (search, filter, visibility, tabs), the folder table, the gate and close-up tests. The top-level README's roadmap marks Phases 0–2 done._
+- [x] Gate: every node can be found by search, with its source shown. Checked by the test in step 2 and by hand on the live site.
+  _Done: `src/gate.test.tsx` passes under both engine options (390 frontend tests pass; `validate --strict` clean). On the live site, whose bundle is byte-identical to the local build (77 nodes, hash `7902928baa239fda`), a scripted sweep in headless Chrome typed each node's name in the search box and pressed Enter: under each engine option 75 of 75 nodes (77 less the other option's two engines) were selected, in the URL, with their name in the Details panel and at least one cited source._
+- [x] Archive this tracker
+  _Done: moved to `docs/plan/archive/phase-2.md`._
 
 ## Out of scope (Phase 3 and later)
 - Exterior and interior views, exploded view, clipping planes, cargo door animation, system highlighting (Phase 3)
@@ -208,3 +212,4 @@ Nodes (one per kind of light or antenna; each lamp or antenna is a part of its m
 - 2026-12-18: Step 7: lights, air data probes and antennas as nodes; five glossary terms.
 - 2026-12-18: Step 7: meshes for 24 light, antenna and probe nodes from estimated positions.
 - 2026-12-18: Step 7 done: Zoom to, a close-up of the selected part from a direction it can be seen from.
+- 2026-12-18: Step 8 done: docs updated; gate checked by test and on the live site. Phase 2 closed; tracker archived.
