@@ -1,12 +1,18 @@
-// Who cites what (Phase 2, step 5): for each source, every record in this
-// configuration that cites it, with the locator and note. The Sources tab
-// lists them under each source.
+// Who cites what (Phase 2, steps 5 and 6): for each source, every record in
+// this configuration that cites it, glossary terms included, with the
+// locator and note. The Sources tab lists them under each source.
 import type { AircraftLookups } from './lookups.ts'
 import { RELATION_WORDS } from './relationships.ts'
 import type { Citation } from './schema.ts'
 
 export type CitingKind =
-  'aircraft' | 'option' | 'specification' | 'node' | 'relationship' | 'areas'
+  | 'aircraft'
+  | 'option'
+  | 'specification'
+  | 'node'
+  | 'relationship'
+  | 'areas'
+  | 'term'
 
 export interface CitedBy {
   kind: CitingKind
@@ -17,14 +23,16 @@ export interface CitedBy {
    * relationship), or null for the aircraft and the shared area zones.
    */
   nodeId: string | null
+  /** The glossary term, for kind `term`. */
+  termId?: string
   citation: Citation
 }
 
 /**
  * Every citation in the configuration, by source ID, in bundle order:
  * aircraft, its options and specifications, then each node with its
- * specifications, then relationships, then the area zones. Specifications
- * and relationships the options leave out are not included.
+ * specifications, then relationships, the area zones and the glossary.
+ * Specifications and relationships the options leave out are not included.
  */
 export function citationIndex(
   lookups: AircraftLookups,
@@ -35,16 +43,19 @@ export function citationIndex(
     label: string,
     nodeId: string | null,
     citations: readonly Citation[],
+    termId?: string,
   ) => {
     for (const citation of citations) {
       const list = index.get(citation.source)
-      const entry = { kind, label, nodeId, citation }
+      const entry: CitedBy = { kind, label, nodeId, citation }
+      if (termId !== undefined) entry.termId = termId
       if (list) list.push(entry)
       else index.set(citation.source, [entry])
     }
   }
 
-  const { aircraft, nodes, relationships, areaScheme } = lookups.bundle
+  const { aircraft, nodes, relationships, areaScheme, glossary } =
+    lookups.bundle
   add('aircraft', aircraft.name, null, aircraft.citations)
   for (const option of aircraft.options) {
     add('option', `${option.label} option`, null, option.citations)
@@ -67,6 +78,9 @@ export function citationIndex(
   if (areaScheme) {
     add('areas', 'Area zones', null, areaScheme.citations)
   }
+  for (const term of glossary) {
+    add('term', term.term, null, term.citations, term.id)
+  }
   return index
 }
 
@@ -76,11 +90,15 @@ export interface CitedByGroup {
   items: CitedBy[]
 }
 
-/** One source's citations grouped by node, aircraft-level ones first. */
+/**
+ * One source's citations grouped by node, aircraft-level ones first.
+ * Glossary terms are left out: the Sources tab lists them on their own.
+ */
 export function groupByNode(items: readonly CitedBy[]): CitedByGroup[] {
   const groups = new Map<string | null, CitedBy[]>()
   groups.set(null, [])
   for (const item of items) {
+    if (item.kind === 'term') continue
     const list = groups.get(item.nodeId)
     if (list) list.push(item)
     else groups.set(item.nodeId, [item])

@@ -17,6 +17,7 @@ from .models import (
     Confidence,
     Evidence,
     Geometry,
+    GlossaryTerm,
     NodeKind,
     ResearchStatus,
     Source,
@@ -338,22 +339,113 @@ def _check_options(ds: Dataset, nodes: dict[str, Located]) -> list[Issue]:
     return issues
 
 
-def cited_sources(datasets: Iterable[Dataset]) -> set[str]:
-    """IDs of every source cited by the given datasets."""
+# A measurement in a definition: aircraft figures belong in specifications.
+FIGURE_RE = re.compile(r"\b\d+(?:[.,]\d+)?\s?(?:mm|cm|m|km|kg|t|lb|ft|in|kn|%|°)(?![a-z])", re.I)
+
+
+def validate_glossary(
+    terms: list[Located[GlossaryTerm]], sources: dict[str, Source]
+) -> list[Issue]:
+    """The shared glossary (ADR 0006): unique IDs and names, existing see-also
+    targets, not-linked-in phrases that contain the term, and the usual citation
+    rules, except the aircraft scope: a generic definition may cite an
+    aircraft's document."""
+    issues: list[Issue] = []
+    ids: set[str] = set()
+    names: dict[str, str] = {}
+    for loc in terms:
+        t, f = loc.item, loc.file
+        if t.id in ids:
+            issues.append(Issue(Severity.ERROR, "duplicate term id", f, t.id))
+        ids.add(t.id)
+        for name in [t.term, *t.aliases]:
+            key = name.casefold()
+            if key in names and names[key] != t.id:
+                issues.append(
+                    Issue(Severity.ERROR, f"name '{name}' is also used by '{names[key]}'", f, t.id)
+                )
+            names.setdefault(key, t.id)
+        own = [re.escape(n.casefold()) for n in [t.term, *t.aliases]]
+        word = re.compile(rf"(?<![\w-])(?:{'|'.join(own)})(?:e?s)?(?![\w-])")
+        for phrase in t.not_linked_in:
+            if not word.search(phrase.casefold()):
+                issues.append(
+                    Issue(
+                        Severity.ERROR,
+                        f"not-linked-in phrase '{phrase}' does not contain the term or an alias",
+                        f,
+                        t.id,
+                    )
+                )
+        if t.ata and chapter_of(t.ata) not in ATA_CHAPTERS:
+            issues.append(
+                Issue(Severity.WARNING, f"ATA chapter '{t.ata}' not in the chapter table", f, t.id)
+            )
+        if FIGURE_RE.search(t.definition):
+            issues.append(
+                Issue(
+                    Severity.WARNING,
+                    "definition gives a measurement: keep definitions generic "
+                    "(figures belong in specifications)",
+                    f,
+                    t.id,
+                )
+            )
+    for loc in terms:
+        t = loc.item
+        for other in t.see_also:
+            if other not in ids:
+                issues.append(Issue(Severity.ERROR, f"see-also '{other}' is not a term", loc.file, t.id))
+            elif other == t.id:
+                issues.append(Issue(Severity.ERROR, "see-also points to itself", loc.file, t.id))
+        for c in t.citations:
+            if c.source not in sources:
+                issues.append(
+                    Issue(Severity.ERROR, f"cites unknown source '{c.source}'", loc.file, t.id)
+                )
+            elif sources[c.source].tier in LOCATOR_EXPECTED_TIERS and not c.locator:
+                issues.append(
+                    Issue(Severity.WARNING, f"citation of '{c.source}' has no locator", loc.file, t.id)
+                )
+        needed = CONFIDENCE_REQUIRES_TIER.get(t.confidence) if t.confidence else None
+        if needed:
+            tiers = {sources[c.source].tier for c in t.citations if c.source in sources}
+            if not tiers & needed:
+                issues.append(
+                    Issue(
+                        Severity.ERROR,
+                        f"confidence '{t.confidence}' needs a citation of a "
+                        f"{'/'.join(sorted(needed))} source",
+                        loc.file,
+                        t.id,
+                    )
+                )
+    return issues
+
+
+def cited_sources(
+    datasets: Iterable[Dataset], glossary: Iterable[Located[GlossaryTerm]] = ()
+) -> set[str]:
+    """IDs of every source cited by the given datasets and glossary terms."""
     return {
         c.source
         for ds in datasets
         for _, ev, _ in _evidence_items(ds)
         for c in ev.citations
-    }
+    } | {c.source for loc in glossary for c in loc.item.citations}
 
 
 def validate(result: LoadResult) -> list[Issue]:
     issues = list(result.issues)
-    issues.extend(validate_sources(result.sources, cited_sources(result.datasets.values())))
+    issues.extend(
+        validate_sources(
+            result.sources, cited_sources(result.datasets.values(), result.glossary)
+        )
+    )
     sources = {s.item.id: s.item for s in result.sources}
     for ds in result.datasets.values():
         issues.extend(validate_dataset(ds, sources))
+    issues.extend(validate_glossary(result.glossary, sources))
     return issues
 
 

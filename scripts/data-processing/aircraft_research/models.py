@@ -17,7 +17,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 
 _KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 KEBAB_RE = re.compile(rf"^{_KEBAB}$")
@@ -370,6 +370,38 @@ class AreaScheme(Evidence):
     )
 
 
+class GlossaryTerm(Evidence):
+    """A term in the shared glossary (``data/references/glossary.yaml``, ADR 0006).
+
+    Definitions are generic and in our own words: no aircraft figures, which
+    belong in specifications. Evidence is required, as for any record, but the
+    viewer shows it in the Sources tab rather than beside the definition.
+    """
+
+    id: Slug
+    term: NonEmpty
+    aliases: list[NonEmpty] = Field(
+        default_factory=list, description="Other names and abbreviations, e.g. 'CG'."
+    )
+    definition: NonEmpty
+    ata: AtaRef | None = Field(default=None, description="ATA chapter the term belongs to, if any.")
+    see_also: list[Slug] = Field(default_factory=list, description="IDs of related terms.")
+    not_linked_in: list[NonEmpty] = Field(
+        default_factory=list,
+        description=(
+            "Phrases in which the word means something else, so the viewer does not "
+            "link it there, e.g. 'bogie pitch' for pitch. Each contains the term or an alias."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _evidence(self) -> GlossaryTerm:
+        problems = self.evidence_problems(required=True)
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
 class Bundle(Model):
     """Compiled, validated data for one aircraft: what the viewer loads."""
 
@@ -389,4 +421,8 @@ class Bundle(Model):
     area_scheme: AreaScheme | None = Field(
         default=None,
         description="The major zones `areas` refer to; null when no node has areas.",
+    )
+    glossary: list[GlossaryTerm] = Field(
+        default_factory=list,
+        description="The shared glossary, copied into every bundle (ADR 0006).",
     )

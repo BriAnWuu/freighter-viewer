@@ -891,3 +891,70 @@ button.confidence:hover {
   margin: 0.15rem 0 0;
   font-size: 0.85rem;
 }
+
+/* Glossary (Phase 2, step 6). A term link reads as part of the sentence:
+   dotted underline, no colour change, the definition as its tooltip. */
+.term-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.18em;
+  cursor: help;
+}
+
+.term-link:hover,
+.term-link:focus-visible {
+  color: #0b5cad;
+  text-decoration-style: solid;
+}
+
+.glossary-see-also .term-link,
+.source-cited-by .term-link {
+  color: #0b5cad;
+  cursor: pointer;
+}
+
+.glossary-search {
+  margin-bottom: 0.6rem;
+}
+
+.glossary-list {
+  margin: 0;
+}
+
+.glossary-entry {
+  padding: 0.4rem 0.4rem 0.5rem;
+  border-radius: 4px;
+  scroll-margin-top: 3rem;
+}
+
+.glossary-entry--target {
+  background: #eef3fb;
+  box-shadow: inset 0 0 0 1px #9ab8ee;
+}
+
+.glossary-entry dt {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.glossary-entry dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+}
+
+.glossary-ata {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.glossary-see-also {
+  color: var(--muted);
+}

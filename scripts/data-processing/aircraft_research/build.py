@@ -9,7 +9,7 @@ from pathlib import Path
 from .areas import AREA_SCHEME
 from .ata import ATA_CHAPTERS, chapter_of
 from .loader import Dataset, Paths
-from .models import SCHEMA_VERSION, Bundle, Node, Source
+from .models import SCHEMA_VERSION, Bundle, GlossaryTerm, Node, Source
 
 SCHEMA_FILE = "aircraft-bundle.schema.json"
 
@@ -34,15 +34,19 @@ def _tree_order(nodes: list[Node]) -> list[Node]:
     return out
 
 
-def make_bundle(ds: Dataset, sources: dict[str, Source]) -> Bundle:
-    """Assumes ``ds`` has passed validation."""
+def make_bundle(
+    ds: Dataset, sources: dict[str, Source], glossary: list[GlossaryTerm] | None = None
+) -> Bundle:
+    """Assumes ``ds`` and the glossary have passed validation. The shared
+    glossary is copied in whole, sorted by term, with the sources it cites."""
+    terms = sorted(glossary or [], key=lambda t: t.term.casefold())
     assert ds.aircraft is not None
     nodes = _tree_order([n.item for n in ds.nodes])
     rels = [r.item for r in ds.relationships]
 
     area_scheme = AREA_SCHEME if any(n.areas for n in nodes) else None
     cited: set[str] = set()
-    for rec in [ds.aircraft.item, *nodes, *rels, *([area_scheme] if area_scheme else [])]:
+    for rec in [ds.aircraft.item, *nodes, *rels, *([area_scheme] if area_scheme else []), *terms]:
         cited.update(c.source for c in rec.citations)
         for spec in getattr(rec, "specifications", []):
             cited.update(c.source for c in spec.citations)
@@ -56,6 +60,7 @@ def make_bundle(ds: Dataset, sources: dict[str, Source]) -> Bundle:
             ch: ATA_CHAPTERS[ch] for ch in sorted({chapter_of(n.ata) for n in nodes})
         },
         area_scheme=area_scheme,
+        glossary=terms,
     )
     payload = bundle.model_dump(mode="json", by_alias=True, exclude={"content_hash"})
     bundle.content_hash = hashlib.sha256(_dump(payload).encode()).hexdigest()[:16]

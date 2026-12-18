@@ -50,7 +50,7 @@ the GitHub Actions versions.
   - *Recommendation:* (a) with a separate `area` field, so `zone` stays free
     for real manufacturer numbers if a usable source ever turns up. Decide
     before step 3.
-- [ ] **D2. Where glossary terms live.** Options:
+- [x] **D2. Where glossary terms live.** Decided 2026-12-17: (a), one shared file; citations kept in the data but not shown in the glossary (ADR 0006). Options:
   - **(a) One shared file, `data/references/glossary.yaml`**, like
     `sources.yaml`. Each term has an ID, a definition in our own words,
     optional aliases, citations and confidence, and optionally the ATA
@@ -119,9 +119,12 @@ data that already exists; steps 6 and 7 add data first.
   _Done: the Sources tab opens with "Confidence levels": each level's badge, what it means, what the validator needs before accepting it (a manufacturer or regulatory citation, any citation, or a stated basis for estimates), and how many records carry it here (A330-200F, PW4000: 109 manufacturer, 3 regulatory, 5 educational, 12 general engineering, none estimated). Every confidence badge in the info panel is now a button that opens the tab at its level, so the explanation no longer depends on a hover tooltip. The tabs stay in view while the column scrolls._
 
 ### 6. Glossary (after D2)
-- [ ] ADR 0006, schema bump, and the pipeline: validation, build, tests
-- [ ] A first set of terms, from the words the descriptions already use (for example bogie, slat, spoiler, nacelle, pylon, ULD, CG, MRW), each with a source and confidence
-- [ ] Glossary panel with search; terms in descriptions link to it
+- [x] ADR 0006, schema bump, and the pipeline: validation, build, tests
+  _Done: ADR 0006 (one shared `data/references/glossary.yaml`; definitions generic and in our own words; evidence required in the data, shown in the Sources tab rather than beside the definition). `GlossaryTerm` (`id`, `term`, `aliases`, `definition`, `ata`, `seeAlso`, evidence) and `glossary` in every bundle, sorted, with the sources it cites (schema 1.5.0). Validation: unique IDs and names (case-insensitive), `seeAlso` targets, citation and tier rules, a warning for a definition giving a measurement. A local "own words" check (`wording.py`, run by `validate` when `research-cache/` has the source's text) warns when a definition repeats 8+ words in a row of a source it cites. 12 tests._
+- [x] A first set of terms, from the words the descriptions already use (for example bogie, slat, spoiler, nacelle, pylon, ULD, CG, MRW), each with a source and confidence
+  _Done: 30 terms in `data/references/glossary.yaml`, each checked against the page it cites and written in our own words. Airframe (fuselage, empennage, horizontal and vertical stabilizer, fairing); engines (nacelle, pylon, APU, bleed air); flight controls and motion (aileron, elevator, rudder, flap, slat, spoiler, fly-by-wire, pitch, roll, yaw, attitude, center of gravity); landing gear (bogie, oleo strut, trunnion, drag strut); cargo and doors (ULD, LD3, pallet, bulk cargo, door sill). 24 are `general-engineering` from FAA-H-8083-31B (text and its glossary); the pylon and the cargo terms are `manufacturer` from the AC. The own-words check passes on all 30 and flags a copied handbook sentence. Left out: turbofan (no cached powerplant source), wheelbase and track (no source defines them), MRW and the other weights (abbreviations of specifications, not words the descriptions use), BSCU (an Airbus unit, better as a component)._
+- [x] Glossary panel with search; terms in descriptions link to it
+  _Done: a third tab, Glossary: every term alphabetically with its other names, ATA chapter, definition and See also, searchable by name, other name or definition, and no citations (ADR 0006). In node descriptions and functions, relationship descriptions, the aircraft summary and definitions, the first mention of each term per paragraph is a dotted-underline link (`TermText`, matcher in `data/glossary.ts`): whole words, plurals in -s or -es, longest name first, abbreviations such as APU only in capitals, never in names or headings. The definition is its tooltip, and clicking opens the entry, highlighted and kept in view whatever the search. `?term=<id>` opens a term from a link, so `term` is reserved. In the Sources tab, "Cited by" lists the glossary terms each source backs, each opening its entry. The real data showed one wrong sense: "bogie pitch trimmer" linked pitch to the aircraft's pitch. Terms now take `notLinkedIn` phrases (the validator checks each contains the term), and pitch lists "bogie pitch". 25 frontend tests (matcher, search, tab, links, URL, store, a real-data check), 1 pytest; checked in headless Chrome on the built app._
 
 ### 7. Antennas, probes and exterior lights (after D3)
 - [ ] Nodes from AC §2-11-0 (antennas and probes, PDF pp. 192–198) and §2-10-0 (exterior lighting, from PDF p. 165), with positions as specifications
@@ -172,3 +175,7 @@ data that already exists; steps 6 and 7 add data first.
 - 2026-12-17: Step 5: Sources tab listing every cited source and what cites it; `?source=` in the URL.
 - 2026-12-17: Step 5: citations open their source in the Sources tab.
 - 2026-12-17: Step 5 done: confidence levels explained in the Sources tab; badges link to them.
+- 2026-12-17: D2 decided: one shared glossary; citations in the data, not in the glossary view (ADR 0006).
+- 2026-12-17: Step 6: glossary schema (1.5.0), validation, build and the own-words check.
+- 2026-12-17: Step 6: first 30 glossary terms, sourced and checked for own wording.
+- 2026-12-17: Step 6 done: Glossary tab, term links in descriptions, glossary terms in the Sources tab.

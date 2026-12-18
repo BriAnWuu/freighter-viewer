@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DataLoadError, type LoadedAircraft } from '../data/loader.ts'
 import type { AircraftBundle } from '../data/schema.ts'
-import { makeBundle, makeNode } from '../data/test-fixtures.ts'
+import { makeBundle, makeNode, makeTerm } from '../data/test-fixtures.ts'
 import { createViewerStore } from './store.ts'
 
 // test-plane, option engine: alpha (default) | beta, with
@@ -372,6 +372,23 @@ describe('panel', () => {
     expect(store.getState().sourcesTarget).toEqual({ confidence: 'estimated' })
   })
 
+  it('opens the Glossary at a known term, and drops an unknown one', async () => {
+    const store = createViewerStore(
+      vi.fn(async () => loaded({ ...bundle(), glossary: [makeTerm('bogie')] })),
+    )
+    await store.getState().load()
+    store.getState().showGlossary('bogie')
+    expect(store.getState().panel).toBe('glossary')
+    expect(store.getState().termId).toBe('bogie')
+    store.getState().showGlossary('nope')
+    expect(store.getState().termId).toBeNull()
+    store.getState().showGlossary('bogie')
+    store.getState().showGlossary()
+    expect(store.getState().termId).toBeNull()
+    store.getState().select('test-plane.engine')
+    expect(store.getState().panel).toBe('details')
+  })
+
   it('goes back to Details on select or showDetails', async () => {
     const store = await readyStore()
     store.getState().showSources()
@@ -388,5 +405,17 @@ describe('panel', () => {
     expect(opened.getState().sourcesTarget).toEqual({ source: 'test-source' })
     const ignored = await readyStore({ sourceId: 'nope' })
     expect(ignored.getState().panel).toBe('details')
+  })
+
+  it('opens a glossary term requested on load if it exists', async () => {
+    const withTerm = () => ({ ...bundle(), glossary: [makeTerm('bogie')] })
+    const opened = createViewerStore(vi.fn(async () => loaded(withTerm())))
+    await opened.getState().load({ termId: 'bogie', sourceId: 'test-source' })
+    expect(opened.getState().panel).toBe('glossary')
+    expect(opened.getState().termId).toBe('bogie')
+    const ignored = createViewerStore(vi.fn(async () => loaded(withTerm())))
+    await ignored.getState().load({ termId: 'nope' })
+    expect(ignored.getState().panel).toBe('details')
+    expect(ignored.getState().termId).toBeNull()
   })
 })

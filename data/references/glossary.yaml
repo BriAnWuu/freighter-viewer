@@ -1,0 +1,400 @@
+# Shared glossary (ADR 0006): words the component descriptions use, defined
+# once for every aircraft.
+#
+# - Definitions are in our own words and generic: no aircraft names or
+#   figures (those belong in specifications). `validate` warns, where
+#   research-cache/ holds the source's text, if a definition repeats 8 or more
+#   words in a row of a source it cites.
+# - Evidence is required as for any record. The viewer lists it in the Sources
+#   tab, not beside the definition.
+# - `notLinkedIn` lists phrases where the word means something else, so the
+#   viewer does not link it there.
+# - Locators: chapter and printed page, then PDF page.
+terms:
+  # --- Airframe ------------------------------------------------------------
+  - id: fuselage
+    term: Fuselage
+    definition: >-
+      The main body of an aircraft. It holds the crew, cargo and equipment,
+      and the wings and tail are joined to it.
+    ata: "53"
+    seeAlso: [empennage]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-5, 1-7 (PDF pp. 31, 33)"
+
+  - id: empennage
+    term: Empennage
+    aliases: [tail section]
+    definition: >-
+      The tail of an aircraft: the fixed horizontal and vertical stabilizers
+      and the elevators and rudder hinged to them.
+    ata: "55"
+    seeAlso: [horizontal-stabilizer, vertical-stabilizer]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-21 (PDF p. 47); Glossary, p. G-14 (PDF p. 1006)"
+
+  - id: horizontal-stabilizer
+    term: Horizontal stabilizer
+    aliases: [tailplane]
+    definition: >-
+      The fixed horizontal surface of the tail. It steadies the aircraft in
+      pitch, and the elevators are hinged to its rear edge.
+    ata: "55"
+    seeAlso: [elevator, pitch, empennage]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-21, 1-23 (PDF pp. 47, 49)"
+
+  - id: vertical-stabilizer
+    term: Vertical stabilizer
+    aliases: [fin, vertical fin]
+    definition: >-
+      The fixed upright surface of the tail. Like a weathervane it keeps the
+      nose pointing into the airflow, and the rudder is hinged to its rear
+      edge.
+    ata: "55"
+    seeAlso: [rudder, yaw, empennage]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-21, 1-23 (PDF pp. 47, 49); Glossary, p. G-38 (PDF p. 1030)"
+
+  - id: fairing
+    term: Fairing
+    definition: >-
+      A shaped cover that smooths the airflow where two surfaces meet or
+      over a part that sticks out.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Glossary, p. G-15 (PDF p. 1007)"
+
+  # --- Engines and nacelles ------------------------------------------------
+  - id: nacelle
+    term: Nacelle
+    aliases: [engine nacelle, pod]
+    definition: >-
+      The streamlined housing around an engine and its accessories. It can be
+      built into a wing, hung below it on a pylon, or mounted on the fuselage.
+    ata: "54"
+    seeAlso: [pylon]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-17–1-18 (PDF pp. 43–44)"
+      - source: airbus-a330-ac
+        locator: "§2-12-0 p. 3 (PDF p. 201)"
+        note: Nacelle hung from a pylon below the wing.
+
+  - id: pylon
+    term: Pylon
+    aliases: [engine pylon]
+    definition: >-
+      The strut, fixed below the wing, from which an engine nacelle hangs.
+    ata: "54"
+    seeAlso: [nacelle]
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-12-0 pp. 3–4 (PDF pp. 201–202)"
+
+  - id: apu
+    term: Auxiliary power unit
+    aliases: [APU]
+    definition: >-
+      A small engine carried in the aircraft, separate from the main engines,
+      that supplies electrical power and compressed air when the main engines
+      are not running.
+    ata: "49"
+    seeAlso: [bleed-air]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Glossary, p. G-4 (PDF p. 996)"
+
+  - id: bleed-air
+    term: Bleed air
+    definition: >-
+      Hot compressed air taken from the compressor of a turbine engine or the
+      APU. It is used to pressurize and air-condition the cabin, to keep ice
+      off the wings and engine inlets, and to start the main engines.
+    ata: "36"
+    seeAlso: [apu]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 15, p. 15-4 (PDF p. 884); Ch. 16, pp. 16-25–16-26 (PDF pp. 936–937)"
+      - source: airbus-a330-ac
+        locator: "§2-12-1 p. 1 (PDF p. 219)"
+        note: APU bleed air for engine starting.
+
+  # --- Flight controls and motion ------------------------------------------
+  - id: aileron
+    term: Aileron
+    definition: >-
+      A control surface on the outer part of each wing's trailing edge.
+      Moving the ailerons rolls the aircraft, lowering one wing and raising
+      the other.
+    ata: "27"
+    seeAlso: [roll, spoiler]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-23–1-24 (PDF pp. 49–50)"
+
+  - id: elevator
+    term: Elevator
+    definition: >-
+      The control surface on the rear edge of the horizontal stabilizer.
+      Moving it pitches the nose up or down.
+    ata: "27"
+    seeAlso: [horizontal-stabilizer, pitch]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-23 (PDF p. 49)"
+
+  - id: rudder
+    term: Rudder
+    definition: >-
+      The control surface on the rear edge of the vertical stabilizer.
+      Moving it swings the nose left or right.
+    ata: "27"
+    seeAlso: [vertical-stabilizer, yaw]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-23 (PDF p. 49)"
+
+  - id: flap
+    term: Flap
+    definition: >-
+      A movable section of the wing's trailing edge, near the fuselage. Let
+      down for take-off and landing, it curves the wing more, giving extra
+      lift, and extra drag, at low speed.
+    ata: "27"
+    seeAlso: [slat]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-27–1-28 (PDF pp. 53–54); Glossary, p. G-16 (PDF p. 1008)"
+
+  - id: slat
+    term: Slat
+    definition: >-
+      A movable section of the wing's leading edge. Run forward and down on
+      curved tracks, it lets the wing reach a steeper angle to the airflow
+      before it stalls.
+    ata: "27"
+    seeAlso: [flap]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-28–1-29 (PDF pp. 54–55); Glossary, p. G-32 (PDF p. 1024)"
+
+  - id: spoiler
+    term: Spoiler
+    definition: >-
+      A panel lying flush in the upper surface of the wing that tilts up to
+      cut lift and add drag. In flight, spoilers help the ailerons roll the
+      aircraft; after touchdown they add drag to slow it down.
+    ata: "27"
+    seeAlso: [aileron]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-29 (PDF p. 55); Glossary, p. G-33 (PDF p. 1025)"
+
+  - id: fly-by-wire
+    term: Fly-by-wire
+    definition: >-
+      A flight control system in which the pilot's inputs go to computers,
+      which then command the actuators that move the control surfaces,
+      instead of cables or rods moving them directly.
+    ata: "27"
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Glossary, p. G-16 (PDF p. 1008)"
+
+  - id: pitch
+    term: Pitch
+    definition: >-
+      Turning of the aircraft about its lateral axis, the line from wingtip
+      to wingtip: the nose moves up or down.
+    seeAlso: [roll, yaw, attitude, elevator]
+    # A bogie pitches about its own pivot, not the aircraft's lateral axis.
+    notLinkedIn: [bogie pitch]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-23 (PDF p. 49); Glossary, p. G-21 (PDF p. 1013)"
+
+  - id: roll
+    term: Roll
+    definition: >-
+      Turning of the aircraft about its longitudinal axis, the line from nose
+      to tail: one wing goes down and the other up.
+    seeAlso: [pitch, yaw, attitude, aileron]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, pp. 1-23–1-24 (PDF pp. 49–50); Glossary, p. G-21 (PDF p. 1013)"
+
+  - id: yaw
+    term: Yaw
+    definition: >-
+      Turning of the aircraft about its vertical axis: the nose swings left
+      or right.
+    seeAlso: [pitch, roll, rudder]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-23 (PDF p. 49); Glossary, p. G-38 (PDF p. 1030)"
+
+  - id: attitude
+    term: Attitude
+    definition: >-
+      How the aircraft is oriented relative to the horizon, described by its
+      pitch and roll angles.
+    seeAlso: [pitch, roll]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Glossary, p. G-3 (PDF p. 995)"
+        note: In the entry for the attitude indicator.
+
+  - id: center-of-gravity
+    term: Center of gravity
+    aliases: [CG, centre of gravity]
+    definition: >-
+      The point through which the aircraft's whole weight can be taken to
+      act. The pitch, roll and yaw axes all pass through it.
+    seeAlso: [pitch, roll, yaw]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Glossary, pp. G-7, G-21, G-38 (PDF pp. 999, 1013, 1030)"
+
+  # --- Landing gear ----------------------------------------------------------
+  - id: bogie
+    term: Bogie
+    aliases: [bogie truck]
+    definition: >-
+      The frame at the foot of a landing gear leg that holds more than two
+      wheels, on two or more axles, so that the load spreads over them.
+    ata: "32"
+    seeAlso: [oleo-strut]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, pp. 13-4–13-5 (PDF pp. 735–736)"
+
+  - id: oleo-strut
+    term: Oleo strut
+    aliases: [shock strut, oleo-pneumatic shock absorber]
+    definition: >-
+      A landing gear shock absorber made of two tubes sliding one inside the
+      other. On touchdown, oil is pushed through a small opening into a
+      chamber of compressed gas, which then carries the aircraft's weight.
+    ata: "32"
+    seeAlso: [bogie, trunnion]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-7 (PDF p. 738); Glossary, p. G-24 (PDF p. 1016)"
+
+  - id: trunnion
+    term: Trunnion
+    definition: >-
+      The pivot at the top of a retractable gear leg: the leg swings about it
+      when the gear goes up or down.
+    ata: "32"
+    seeAlso: [drag-strut]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-17 (PDF p. 748); Glossary, p. G-37 (PDF p. 1029)"
+
+  - id: drag-strut
+    term: Drag strut
+    aliases: [drag brace, dragstay]
+    definition: >-
+      A brace between a gear leg and the aircraft structure. With the gear
+      down it stops the leg swinging about its trunnion; it folds at a hinge
+      so the gear can retract.
+    ata: "32"
+    seeAlso: [trunnion]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-17 (PDF p. 748), Figure 13-33"
+
+  # --- Cargo and doors -------------------------------------------------------
+  - id: uld
+    term: Unit load device
+    aliases: [ULD]
+    definition: >-
+      A container or pallet that groups many items of cargo into one load,
+      so it can be moved on and off the aircraft as a unit.
+    ata: "25"
+    seeAlso: [ld3, pallet, bulk-cargo]
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§1-2-1 p. 2 (PDF p. 44); §2-6-2 p. 3 (PDF p. 110)"
+
+  - id: ld3
+    term: LD3
+    definition: >-
+      A standard type of lower-deck cargo container, one kind of unit load
+      device. Hold volumes may be given for a load of LD3s.
+    ata: "25"
+    seeAlso: [uld]
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-1-1 p. 14 (PDF p. 59)"
+
+  - id: pallet
+    term: Pallet
+    aliases: [cargo pallet]
+    definition: >-
+      A flat platform on which cargo is built up into one load. Like a
+      container, it is a kind of unit load device.
+    ata: "25"
+    seeAlso: [uld]
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-1-1 p. 14 (PDF p. 59); §2-6-1 p. 3 (PDF p. 106)"
+
+  - id: bulk-cargo
+    term: Bulk cargo
+    definition: >-
+      Cargo loaded piece by piece, rather than in a container or on a
+      pallet.
+    ata: "25"
+    seeAlso: [uld]
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-1-1 p. 14 (PDF p. 59)"
+        note: Bulk cargo compartment listed apart from the container holds.
+
+  - id: door-sill
+    term: Door sill
+    aliases: [sill]
+    definition: >-
+      The bottom edge of a door opening. A door's height above the ground is
+      measured to the middle of its sill.
+    ata: "52"
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 1 (PDF p. 73)"

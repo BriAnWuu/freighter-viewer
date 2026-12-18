@@ -239,6 +239,113 @@
       "title": "Geometry",
       "type": "string"
     },
+    "GlossaryTerm": {
+      "additionalProperties": false,
+      "description": "A term in the shared glossary (``data/references/glossary.yaml``, ADR 0006).\n\nDefinitions are generic and in our own words: no aircraft figures, which\nbelong in specifications. Evidence is required, as for any record, but the\nviewer shows it in the Sources tab rather than beside the definition.",
+      "properties": {
+        "confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Confidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How an estimated value was derived. Required for `estimated`.",
+          "title": "Basis"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "term": {
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        },
+        "aliases": {
+          "description": "Other names and abbreviations, e.g. 'CG'.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "definition": {
+          "minLength": 1,
+          "title": "Definition",
+          "type": "string"
+        },
+        "ata": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{2}(-\\d{2}){0,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ATA chapter the term belongs to, if any.",
+          "title": "Ata"
+        },
+        "seeAlso": {
+          "description": "IDs of related terms.",
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Seealso",
+          "type": "array"
+        },
+        "notLinkedIn": {
+          "description": "Phrases in which the word means something else, so the viewer does not link it there, e.g. 'bogie pitch' for pitch. Each contains the term or an alias.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Notlinkedin",
+          "type": "array"
+        }
+      },
+      "required": [
+        "confidence",
+        "citations",
+        "basis",
+        "id",
+        "term",
+        "aliases",
+        "definition",
+        "ata",
+        "seeAlso",
+        "notLinkedIn"
+      ],
+      "title": "GlossaryTerm",
+      "type": "object"
+    },
     "Node": {
       "additionalProperties": false,
       "properties": {
@@ -953,7 +1060,7 @@
   "description": "Compiled, validated data for one aircraft: what the viewer loads.",
   "properties": {
     "schemaVersion": {
-      "default": "1.4.0",
+      "default": "1.5.0",
       "title": "Schemaversion",
       "type": "string"
     },
@@ -1005,6 +1112,14 @@
       ],
       "default": null,
       "description": "The major zones `areas` refer to; null when no node has areas."
+    },
+    "glossary": {
+      "description": "The shared glossary, copied into every bundle (ADR 0006).",
+      "items": {
+        "$ref": "#/$defs/GlossaryTerm"
+      },
+      "title": "Glossary",
+      "type": "array"
     }
   },
   "required": [
@@ -1015,7 +1130,8 @@
     "relationships",
     "sources",
     "ataChapters",
-    "areaScheme"
+    "areaScheme",
+    "glossary"
   ],
   "title": "Aircraft research bundle",
   "type": "object",
