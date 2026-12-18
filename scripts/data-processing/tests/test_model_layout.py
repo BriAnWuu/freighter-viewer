@@ -158,6 +158,87 @@ def test_a_loft_cannot_close_in_the_middle() -> None:
         shapes.mesh({"type": "loft", "segments": 8, "sections": sections})
 
 
+# A pointed fuselage-like loft, hollow from z = -2 to -10, with a door on each side.
+HOLLOW = {"type": "loft", "segments": 24, "exponent": 2,
+          "sections": [[0, 3, 0, 0, 0], [-2, 3, 2, 2, 2], [-12, 3, 2, 2, 2], [-14, 3, 0, 0, 0]],
+          "hollow": [-1.5, -10.5], "wall": 0.1}
+DOOR = {"side": "left", "z": [-3, -5], "y": [2.5, 4.5]}
+
+
+def _edge_counts(faces: list[list[int]]) -> dict[tuple[int, int], int]:
+    counts: dict[tuple[int, int], int] = {}
+    for f in faces:
+        for a, b in zip(f, f[1:] + f[:1]):
+            counts[(a, b)] = counts.get((a, b), 0) + 1
+    return counts
+
+
+def _assert_closed(faces: list[list[int]]) -> None:
+    """Every edge is used once in each direction: closed, and wound consistently."""
+    counts = _edge_counts(faces)
+    assert all(c == 1 for c in counts.values())
+    assert all((b, a) in counts for a, b in counts)
+
+
+@pytest.mark.parametrize("openings", [[], [DOOR], [DOOR, {**DOOR, "side": "right"}]],
+                         ids=["no opening", "one door", "both sides"])
+def test_hollow_loft_is_a_closed_shell(openings: list) -> None:
+    shape = {**HOLLOW, "openings": openings}
+    verts, faces = shapes.mesh(shape)
+    _assert_closed(faces)
+    solid = shapes.signed_volume(*shapes.mesh({**HOLLOW, "hollow": None}))
+    # The cavity is the loft through the inner sections (the section 1.5 m from the
+    # nose is interpolated: half-width 1.5, less the wall).
+    cavity = shapes.signed_volume(*shapes.mesh({"type": "loft", "segments": 24, "sections": [
+        [-1.5, 3, 1.4, 1.4, 1.4], [-2, 3, 1.9, 1.9, 1.9], [-10.5, 3, 1.9, 1.9, 1.9]]}))
+    volume = shapes.signed_volume(verts, faces)
+    if not openings:
+        assert volume == pytest.approx(solid - cavity)
+    else:  # each door takes a little wall away
+        assert solid - cavity - 0.5 * len(openings) < volume < solid - cavity
+    assert shapes.bounds(shape) == shapes.bounds({**HOLLOW, "hollow": None})
+
+
+def test_hollow_loft_without_openings_keeps_its_outside() -> None:
+    verts, _ = shapes.mesh(HOLLOW)
+    outer = [v for v in verts if abs(v[0]) > 1.95 and -12 <= v[2] <= -2]
+    assert outer  # the outer skin is still at the full half-width
+    inner_x = max(abs(v[0]) for v in verts
+                  if -10.5 <= v[2] <= -2 and v[1] == 3 and abs(v[0]) < 1.99)
+    assert inner_x == pytest.approx(1.9)
+
+
+def test_opening_cuts_through_both_skins() -> None:
+    verts, faces = shapes.mesh({**HOLLOW, "openings": [DOOR]})
+
+    def in_door(f: list[int]) -> bool:
+        cx, cy, cz = (sum(verts[i][k] for i in f) / len(f) for k in range(3))
+        return cx > 0 and -5 < cz < -3 and 2.6 < cy < 4.4
+
+    # Inside the door only the rim's faces remain, and they run through the wall.
+    left = [f for f in faces if in_door(f)]
+    assert left
+    for f in left:
+        xs = [verts[i][0] for i in f]
+        assert max(xs) - min(xs) > 0.05 or all(abs(verts[i][2] - verts[f[0]][2]) < 1e-9 for i in f)
+    # The right side is untouched: its outer skin still covers the same place.
+    assert any(sum(verts[i][0] for i in f) / len(f) < -1.95
+               and -5 < sum(verts[i][2] for i in f) / len(f) < -3 for f in faces)
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"hollow": None, "openings": [DOOR]}, "openings need a hollow loft"),
+    ({"wall": 0}, "needs a wall thickness"),
+    ({"wall": 2.5}, "the wall is thicker"),
+    ({"openings": [{**DOOR, "z": [-1, -5]}]}, "inside the hollow part"),
+    ({"openings": [{**DOOR, "side": "up"}]}, "left or right"),
+    ({"hollow": [5, -10.5]}, "outside the loft"),
+])
+def test_hollow_loft_rejects(change: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        shapes.mesh({**HOLLOW, **change})
+
+
 def test_unknown_shape() -> None:
     with pytest.raises(ValueError, match="unknown shape type"):
         shapes.mesh({"type": "sphere"})
