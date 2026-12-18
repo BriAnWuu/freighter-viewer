@@ -88,6 +88,22 @@ describe('visibility in the info panel', () => {
     expect(visibility().isolatedId).toBeNull()
   })
 
+  it('zooms to the selected node, unless it is hidden', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.nose-gear')
+    fireEvent.click(button('Zoom to'))
+    expect(viewerStore.getState().viewRequest).toMatchObject({
+      preset: 'zoom',
+      nodeId: 'test-plane.nose-gear',
+    })
+    fireEvent.click(button('Hide'))
+    expect(button('Zoom to')).toBeDisabled()
+    expect(button('Zoom to')).toHaveAttribute(
+      'title',
+      'Hidden: show it to zoom to it',
+    )
+  })
+
   it('locks Hide under a hidden ancestor', () => {
     render(<InfoPanel />)
     setReady('test-plane.nose-gear')
@@ -97,6 +113,7 @@ describe('visibility in the info panel', () => {
       'title',
       'Hidden with test-plane.landing-gear',
     )
+    expect(button('Zoom to')).toBeDisabled()
   })
 
   it('has no controls for the aircraft until something is hidden', () => {

@@ -64,8 +64,11 @@ export function VisibilityToolbar() {
 }
 
 /**
- * Hide, Isolate and Show all for the node in the info panel. Nodes with no
- * geometry in their subtree get only "Show all", when something is hidden.
+ * Hide, Isolate, Zoom to and Show all for the node in the info panel. Zoom to
+ * flies the camera to a close-up of the node with the rest of the aircraft
+ * still drawn, which is how small parts such as probes and lights are found.
+ * Nodes with no geometry in their subtree get only "Show all", when
+ * something is hidden.
  */
 export function NodeVisibilityActions({
   id,
@@ -78,6 +81,7 @@ export function NodeVisibilityActions({
   const setHidden = useViewer((s) => s.setHidden)
   const isolate = useViewer((s) => s.isolate)
   const showAll = useViewer((s) => s.showAll)
+  const zoomTo = useViewer((s) => s.zoomTo)
   const drawableSet = useDrawable(lookups)
   const node = id === null ? undefined : lookups.node(id)
   const drawable = node !== undefined && drawableSet.has(node.id)
@@ -108,6 +112,18 @@ export function NodeVisibilityActions({
             onClick={() => isolate(isolated ? null : node.id)}
           >
             Isolate
+          </button>
+          <button
+            type="button"
+            disabled={hidden || locked !== null}
+            title={
+              hidden
+                ? 'Hidden: show it to zoom to it'
+                : (locked ?? `Show ${node.name} close up`)
+            }
+            onClick={() => zoomTo(node.id)}
+          >
+            Zoom to
           </button>
         </>
       )}

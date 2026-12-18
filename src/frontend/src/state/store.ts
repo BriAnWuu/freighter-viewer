@@ -49,6 +49,11 @@ export type Panel = 'details' | 'sources' | 'glossary'
 export type SourcesTarget =
   { source: string } | { confidence: Confidence | null } | null
 
+/** A camera move for the 3D view to make (see `ViewerState.viewRequest`). */
+export type ViewRequest =
+  | { preset: ViewPresetId | 'refit'; seq: number }
+  | { preset: 'zoom'; nodeId: string; seq: number }
+
 export type ViewerState = {
   status: 'idle' | 'loading' | 'ready' | 'error'
   error: { kind: DataLoadErrorKind | 'unexpected'; message: string } | null
@@ -61,12 +66,12 @@ export type ViewerState = {
   selectedId: string | null
   hoveredId: string | null
   /**
-   * The last camera move asked for: a preset view, or `refit` to frame what
-   * is drawn from the current direction (after isolation changes). `seq`
-   * grows with every request, so asking for the same view again (after
-   * orbiting away) moves the camera.
+   * The last camera move asked for: a preset view, `refit` to frame what is
+   * drawn from the current direction (after isolation changes), or `zoom` to
+   * a close-up of node `nodeId`. `seq` grows with every request, so asking
+   * for the same view again (after orbiting away) moves the camera.
    */
-  viewRequest: { preset: ViewPresetId | 'refit'; seq: number } | null
+  viewRequest: ViewRequest | null
 
   /** Whether the dimensions overlay is drawn. */
   showDimensions: boolean
@@ -101,6 +106,8 @@ export type ViewerState = {
   setOption(group: string, choice: string): void
   /** Moves the camera to a preset view, or refits the current one. */
   showView(preset: ViewPresetId | 'refit'): void
+  /** Moves the camera to a close-up of a node, keeping the rest in view. */
+  zoomTo(id: string): void
   toggleDimensions(): void
   /** Hides or shows a node and its subtree. Unknown IDs are ignored. */
   setHidden(id: string, hidden: boolean): void
@@ -261,6 +268,12 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     showView(preset) {
       const seq = (get().viewRequest?.seq ?? 0) + 1
       set({ viewRequest: { preset, seq } })
+    },
+
+    zoomTo(id) {
+      if (!get().lookups?.node(id)) return
+      const seq = (get().viewRequest?.seq ?? 0) + 1
+      set({ viewRequest: { preset: 'zoom', nodeId: id, seq } })
     },
 
     toggleDimensions() {
