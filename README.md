@@ -50,13 +50,13 @@ loop and links to try by hand.
 
 ## Roadmap
 
-| Phase | Scope |
-|-------|-------|
-| 0 – Foundations | ADRs, schema, first A330-200F hierarchy (~30 nodes) |
-| 1 – Viewer MVP | R3F viewer, orbit/select/highlight, info panel, deploy |
-| 2 – Data depth | Visibility, search, relationships, sources panel |
-| 3 – Advanced viz | Interior, exploded view, clipping planes, cargo door |
-| 4 – Learning | Guided tours |
-| 5 – Second aircraft | 747-8F, comparison view, LOD, optional backend |
+| Phase | Scope | Status |
+|-------|-------|--------|
+| 0 – Foundations | ADRs, schema, first A330-200F hierarchy (~30 nodes) | Done |
+| 1 – Viewer MVP | R3F viewer, orbit/select/highlight, info panel, deploy | Done |
+| 2 – Data depth | Visibility and isolate, search and filter, relationships, sources panel, glossary | Done |
+| 3 – Advanced viz | Interior, exploded view, clipping planes, cargo door | Next |
+| 4 – Learning | Guided tours | |
+| 5 – Second aircraft | 747-8F, comparison view, LOD, optional backend | |
 
 > This project is an educational and visualization tool. It is not an approved maintenance manual or airworthiness reference.

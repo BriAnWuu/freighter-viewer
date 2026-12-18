@@ -24,8 +24,15 @@ Aircraft 1 ── * OptionGroup 1 ── * OptionChoice
            ├── * modelObjects  (glTF node names; default: the node ID)
            └── ◄── Relationship (from, to, type) ──► Node
 
+GlossaryTerm ── seeAlso ──► GlossaryTerm      (shared by every aircraft, ADR 0006)
+    └── Evidence
+
 Evidence = confidence + citations[] (+ basis)      Citation ──► Source (shared register)
 ```
+
+Each aircraft's records are authored under `data/aircraft/<id>/`. The source
+register (`data/references/sources.yaml`) and the glossary
+(`data/references/glossary.yaml`) are shared by all aircraft.
 
 | Entity | What it is | Key fields |
 |---|---|---|
@@ -37,8 +44,8 @@ Evidence = confidence + citations[] (+ basis)      Citation ──► Source (sh
 | **OptionGroup** | A configuration the user can choose, such as the engine | `id`, `label`, `default`, `choices` |
 | **GlossaryTerm** | A word the descriptions use, defined once for every aircraft (ADR 0006) | `id`, `term`, `aliases`, `definition`, `ata`, `seeAlso`, `notLinkedIn` |
 
-Every aircraft, node, specification, relationship, option group and glossary term carries
-evidence: a `confidence` level, plus `citations` (or a `basis` for estimates).
+Every aircraft, node, specification, relationship, option group and glossary
+term carries evidence: a `confidence` level, plus `citations` (or a `basis` for estimates).
 
 CLAUDE.md §6.3 also names `ModelAsset` and `ModelObject`. They are not separate
 records yet: the GLB for an aircraft is found by convention
@@ -58,6 +65,8 @@ for example lazily loaded assemblies.
   aircraft, with one shared piece of evidence: the bundle's `areaScheme`.
   `zone` is kept for a manufacturer's own zone number, which needs a source
   the project can use.
+- In the viewer, the filter matches a node on its own `ata` and `areas`, not
+  its parent's, and dims the meshes outside it.
 - `status` (`planned`, `draft`, `reviewed`) records how far research has got. A
   `planned` node has an ID and an ATA chapter but no evidence yet.
 
@@ -116,14 +125,17 @@ owning node or endpoints are visible.
 - `index.json` contains `schemaVersion` and, for each aircraft, its `id`,
   `name`, `file`, `nodeCount` and `contentHash`.
 - `<aircraft-id>.json` contains `schemaVersion`, `contentHash`, `aircraft`,
-  `nodes`, `relationships`, `sources` and `ataChapters`. `sources` holds only
+  `nodes`, `relationships`, `sources`, `ataChapters`, `areaScheme` and
+  `glossary`. `sources` holds only
   the sources that this aircraft's data cites. `ataChapters` gives a short
   title for each ATA chapter the nodes use (`"32": "Landing gear"`), for the
   viewer's filter; the titles are UI labels, not the spec's wording.
   `areaScheme` holds the major-zone labels and their evidence (confidence and
   citations), or `null` when no node has `areas`. `glossary` is the shared
   glossary (ADR 0006), the same in every bundle, sorted by term; the sources it
-  cites are in `sources`.
+  cites are in `sources`. A glossary definition is generic and in the
+  project's own words; its citations are kept in the data and shown in the
+  viewer's Sources tab, not beside the definition.
 - Nodes are in tree order. Optional fields are present with a value of `null`
   or an empty list, so the viewer never has to check whether a key exists.
 - `contentHash` changes whenever the content changes. Use it to bust caches.

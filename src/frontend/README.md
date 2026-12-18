@@ -77,11 +77,28 @@ can be pasted directly:
 | `/?node=a330-200f.landing-gear`      | A system: all of its parts highlighted                       |
 | `/?engine=trent-700`                 | The non-default engine option                                |
 | `/?aircraft=a330-200f`               | A given aircraft (the first in `index.json` by default)      |
+| `/?isolate=a330-200f.landing-gear`   | Only that node and its descendants drawn, framed             |
+| `/?source=airbus-a330-ac`            | The Sources tab, with that source open and what cites it     |
+| `/?term=bogie`                       | The Glossary tab, with that term highlighted                 |
 
-`aircraft` and `node` are reserved; any other parameter is an option group.
-Unknown groups and choices are ignored. The toolbar under the model has the
-preset views (3/4, front, side, top, bottom, landing gear) and the dimensions
-overlay.
+`aircraft`, `node`, `isolate`, `source` and `term` are reserved; any other
+parameter is an option group. Unknown groups and choices are ignored. Hidden
+parts and the filter are not written to the URL.
+
+The toolbar under the model has the preset views (3/4, front, side, top,
+bottom, landing gear), the dimensions overlay, Isolate and Show all. Things to
+try:
+
+- **Search:** press `/`, type (for example `pitot` or `bogie`), use the arrows
+  and Enter; Escape clears it and brings the tree back.
+- **Filter:** open Filter under the search box and pick ATA chapters or areas;
+  parts outside it fade in 3D.
+- **Visibility:** the eye button on a tree row hides a node and its
+  descendants; Hide, Isolate and **Zoom to** in the info panel act on the
+  selection. Zoom to is the way to find a small antenna or light.
+- **Tabs:** Details (with Related), Sources and Glossary. A citation opens its
+  source, a confidence badge opens the explanation of the levels, and an
+  underlined word in a description opens its glossary term.
 
 CI runs `gen:schema:check`, `lint`, `typecheck`, `test`, `model:check` and `build` in
 `.github/workflows/frontend.yml`. When that passes on `main`,
@@ -91,19 +108,22 @@ the dev server stays at `/`.
 
 ## Layout
 
-| Folder       | Holds                                                                                                 |
-| ------------ | ----------------------------------------------------------------------------------------------------- |
-| `src/scene/` | The R3F canvas, the model, camera presets and the dimensions overlay                                  |
-| `src/data/`  | Loading, Zod validation, option filtering, lookups                                                    |
-| `src/ui/`    | Info panel, tree, options control and other React UI                                                  |
-| `src/state/` | The shared Zustand store                                                                              |
-| `src/model/` | Scene logic without React: node IDs, picking, highlight, visibility, preset views and dimension lines |
-| `scripts/`   | Build helpers run with Node (TypeScript, run without a compile step)                                  |
+| Folder       | Holds                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `src/scene/` | The R3F canvas, the model, camera presets and the dimensions overlay                                             |
+| `src/data/`  | Loading, Zod validation, option filtering, lookups, search, relationships, citations, glossary matching          |
+| `src/ui/`    | Tree, search, filter, visibility controls, the Details, Sources and Glossary tabs, and other React UI            |
+| `src/state/` | The shared Zustand store, visibility, the filter and the URL mirror                                              |
+| `src/model/` | Scene logic without React: node IDs, picking, highlight and dimming, preset views, close-ups and dimension lines |
+| `scripts/`   | Build helpers run with Node (TypeScript, run without a compile step)                                             |
 
 Tests that load the A330-200F GLB or bundle (`src/model/`, some of
 `src/data/`) skip themselves when `data/dist/` has not been built, so run the
 research build first. `pick-coverage.test.ts` checks that every drawn part
-can be clicked from at least one preset view.
+can be clicked from at least one preset view; `closeUp.test.ts` that every
+drawn part is in sight from its Zoom to close-up. `src/gate.test.tsx` is the
+Phase 2 gate: every node is found by typing its name in the search box, and
+its info panel shows a cited source, under each engine option.
 
 jsdom has no WebGL, so component tests replace the 3D scene with a stub (see
 `src/App.test.tsx`).
