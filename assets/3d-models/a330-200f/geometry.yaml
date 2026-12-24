@@ -37,6 +37,12 @@ fromData:
   a330-200f.nose-landing-gear: [nose-to-gear, wheel-spacing]
   a330-200f.main-landing-gear-left: [nose-to-gear, bogie-wheelbase, axle-wheel-spacing]
   a330-200f.main-deck-cargo-door: [sill-height]
+  a330-200f.main-deck-cargo-compartment: [length, contour-height]
+  a330-200f.lower-deck-cargo-compartments: [length-fwd, length-aft, length-bulk]
+  a330-200f.main-deck-floor: [floor-height]
+  # The AC measures cargo door sills from floor level, so these are also the
+  # lower deck door sill heights.
+  a330-200f.lower-deck-floor: [floor-height-fwd, floor-height-aft, floor-height-bulk]
   a330-200f.crew-door-left: [nose-to-door, sill-height, clear-opening-width, clear-opening-height]
   a330-200f.engine-left-pw4000: [nose-to-intake, nacelle-ground-clearance]
   a330-200f.engine-left-trent-700: [nose-to-intake, nacelle-ground-clearance]
@@ -505,33 +511,6 @@ dimensions:
     citations:
       - source: airbus-a330-ac
         locator: "§2-7-0 p. 17 (PDF p. 132), FIGURE-2-7-0-991-021-A01"
-  fwd-cargo-door-sill-height:
-    value: 2.93
-    unit: m
-    measures: >-
-      Ground to the centre of the door sill. Maximum ramp weight, forward CG.
-    confidence: manufacturer
-    citations:
-      - source: airbus-a330-ac
-        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C1"
-  aft-cargo-door-sill-height:
-    value: 3.15
-    unit: m
-    measures: >-
-      Ground to the centre of the door sill. Maximum ramp weight, forward CG.
-    confidence: manufacturer
-    citations:
-      - source: airbus-a330-ac
-        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C2"
-  bulk-cargo-door-sill-height:
-    value: 3.25
-    unit: m
-    measures: >-
-      Ground to the centre of the door sill. Maximum ramp weight, forward CG.
-    confidence: manufacturer
-    citations:
-      - source: airbus-a330-ac
-        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C3"
   bulk-cargo-door-width:
     value: 0.95
     unit: m
@@ -550,6 +529,32 @@ dimensions:
     citations:
       - source: airbus-a330-ac
         locator: "§2-7-0 p. 19 (PDF p. 134), FIGURE-2-7-0-991-023-A01"
+
+  # --- Cargo compartments (placed from the doors; the AC gives no frame positions) --
+  main-deck-compartment-start-from-nose:
+    value: 8.08
+    unit: m
+    measures: Nose to the forward end of the main deck cargo compartment (FR19).
+    confidence: estimated
+    basis: >-
+      AC §2-6-2 p. 2 (PDF p. 109) draws the main deck cargo door at the compartment's
+      forward end, so FR19 is taken at the door's forward edge: 9.92 − 3.69 / 2.
+  fwd-compartment-start-from-nose:
+    value: 8.18
+    unit: m
+    measures: Nose to the forward end of the forward lower deck compartment (FR20).
+    confidence: estimated
+    basis: >-
+      AC §2-6-1 p. 2 (PDF p. 105) draws the forward cargo door at the compartment's
+      forward end, so FR20 is taken at the door's forward edge: 9.53 − 2.70 / 2.
+  aft-compartment-end-from-nose:
+    value: 40.39
+    unit: m
+    measures: Nose to the aft end of the aft lower deck compartment (FR65), where the bulk compartment starts.
+    confidence: estimated
+    basis: >-
+      AC §2-6-1 p. 2 (PDF p. 105) draws the aft cargo door at the compartment's aft
+      end, so FR65 is taken at the door's aft edge: 39.03 + 2.72 / 2.
 
 # Outlines measured from the AC drawings: curves that no figure dimensions, so
 # all are `estimated`. Metres: `from-nose` along the aircraft, the other columns
@@ -701,10 +706,12 @@ profiles:
       The straight part, the tip and the root trailing edge are the sourced fin dimensions.
       The dorsal fillet below 1.87 m was measured from the side view, AC §2-2-0 p. 12
       (PDF p. 71), to about 0.05 m. The root thickness was judged from the front and plan
-      views there; the AC gives none. The first row is inside the fuselage.
+      views there; the AC gives none. The first row is inside the fuselage: deep enough
+      to meet the skin under the trailing edge, where the crown drops, and no deeper
+      than the fuselage wall, so the fin does not show inside the cargo cavity.
     columns: [above-crown, leading, trailing, thickness]
     rows:
-      - [-0.4, 44.8, 55.53, 0.92]
+      - [-0.19, 45.09, 55.6, 0.91]
       - [0, 45.4, 55.67, 0.9]
       - [0.5, 46.74, 55.85, 0.87]
       - [0.85, 47.45, 55.97, 0.85]
@@ -1077,6 +1084,8 @@ profiles:
 proportions:
   fuselage-segments: 48
   belly-fairing-squareness: 2.6      # 2 is an ellipse; larger is squarer
+  belly-fairing-rows: 32             # steps round the panel, side to side
+  belly-fairing-thickness: 0.05
   nose-gear-fairing-segments: 32
   wing-chordwise: 20
   tail-chordwise: 14
@@ -1119,6 +1128,13 @@ proportions:
   cabin-window-width: 0.24
   cabin-window-height: 0.45
   door-inset: 0.05                   # how far the door panels reach inside the skin
+  # Interior (Phase 3). Not measured: no public source gives them.
+  fuselage-wall: 0.2                 # skin and frames, between the outer and inner skins
+  cavity-start-from-nose: 8.0        # just ahead of the cargo doors; the cockpit and crew area are not modelled
+  floor-thickness: 0.12
+  min-floor-half-width: 1.0          # floors rise where the fuselage narrows, as the bulk compartment's does (AC PDF p. 105)
+  interior-clearance: 0.02           # between the inner skin and the floors and cargo spaces
+  interior-steps: 1.0                # metres between the sections of floors and cargo spaces
   # Lights, antennas and probes: typical sizes, not measured (the AC gives none),
   # kept at least about 0.1 m across so they can be seen. Pairs are [height or length,
   # chord or radius].

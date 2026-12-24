@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { buildLookups, type AircraftLookups } from '../data/lookups.ts'
 import { applyOptions, defaultSelection } from '../data/options.ts'
 import type { AircraftBundle } from '../data/schema.ts'
+import { drawnIds } from '../state/visibility.ts'
 import { CLOSE_UP_SIZE, closeUpView, partVisibility } from './closeUp.ts'
 import { applyNodeVisibility } from './scene.ts'
 import { loadGlb, repoPath } from './test-glb.ts'
@@ -21,6 +22,13 @@ const ASPECT = 1.4
 const THREE_QUARTER = [1, 0.55, 1] as const
 /** Raycasting without an acceleration structure: see pick-coverage.test.ts. */
 const TIMEOUT_MS = 30_000
+/** Drawn inside the fuselage: in sight once isolated (Phase 3 step 1). */
+const INTERIOR = [
+  'a330-200f.lower-deck-cargo-compartments',
+  'a330-200f.lower-deck-floor',
+  'a330-200f.main-deck-cargo-compartment',
+  'a330-200f.main-deck-floor',
+]
 
 describe.skipIf(!existsSync(bundlePath))('A330-200F close-ups', () => {
   let gltf: GLTF
@@ -47,10 +55,24 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F close-ups', () => {
       const model = new Box3().setFromObject(gltf.scene)
       const span = model.getSize(new Vector3()).length()
       const parts = lookups.bundle.nodes.filter((n) => n.geometry === 'mesh')
-      expect(parts.length).toBe(50)
+      expect(parts.length).toBe(54)
       const unseen: string[] = []
       for (const node of parts) {
         const ids = subtree(node.id)
+        const isolated = INTERIOR.includes(node.id)
+        if (isolated) {
+          // Zoom to on an isolated node, as the viewer shows it.
+          const drawn = drawnIds(lookups, {
+            hiddenIds: new Set(),
+            isolatedId: node.id,
+          })
+          applyNodeVisibility(
+            gltf.scene,
+            isNodeId,
+            (id) => !!lookups.node(id),
+            (id) => drawn.has(id),
+          )
+        }
         const view = closeUpView(
           gltf.scene,
           isNodeId,
@@ -70,6 +92,9 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F close-ups', () => {
         const size = new Box3().setFromPoints(points).getSize(new Vector3())
         if (Math.max(size.x, size.y, size.z) < CLOSE_UP_SIZE) {
           expect(back.length(), node.id).toBeLessThan(span / 2)
+        }
+        if (isolated) {
+          applyNodeVisibility(gltf.scene, isNodeId, (id) => !!lookups.node(id))
         }
       }
       expect(unseen).toEqual([])

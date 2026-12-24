@@ -690,7 +690,8 @@ nodes:
     kind: subsystem
     name: Main deck cargo compartment
     ata: "25"
-    geometry: none
+    areas: ["200"]
+    geometry: mesh
     status: draft
     aliases: [MDCC]
     description: Main deck cargo compartment of the A330-200F, loaded through the main deck cargo door.
@@ -742,7 +743,8 @@ nodes:
     kind: subsystem
     name: Lower deck cargo compartments
     ata: "25"
-    geometry: none
+    areas: ["100"]
+    geometry: mesh
     status: draft
     description: Forward, aft and bulk cargo compartments below the main deck.
     function: Carry containers (LD3), pallets and bulk cargo.

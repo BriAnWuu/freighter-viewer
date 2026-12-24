@@ -1,5 +1,4 @@
 # Interior structure (Phase 3, step 1): the deck floors inside the fuselage.
-# geometry: none until the model draws them (Phase 3 step 1, model item).
 # Locators: AC section, AC page, then PDF page of the Dec 01/26 revision.
 nodes:
   - id: a330-200f.main-deck-floor
@@ -8,7 +7,7 @@ nodes:
     name: Main deck floor
     ata: "53"
     areas: ["100", "200"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [main deck cargo floor]
     description: >-
@@ -43,7 +42,7 @@ nodes:
     name: Lower deck floor
     ata: "53"
     areas: ["100"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [lower deck cargo floor]
     description: >-

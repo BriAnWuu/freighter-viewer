@@ -48,6 +48,9 @@ MATERIALS = {
     "light": (0.97, 0.96, 0.88, 1.0),
     "light-red": (0.85, 0.10, 0.10, 1.0),
     "light-green": (0.10, 0.70, 0.25, 1.0),
+    "floor": (0.36, 0.38, 0.40, 1.0),
+    # Cargo spaces are ghosted: see-through, so the floors and the skin show through.
+    "cargo-space": (0.35, 0.62, 0.85, 0.18),
 }
 
 
@@ -64,6 +67,14 @@ def material(name: str) -> bpy.types.Material:
         bsdf = mat.node_tree.nodes["Principled BSDF"]
         bsdf.inputs["Base Color"].default_value = MATERIALS[name]
         bsdf.inputs["Roughness"].default_value = 0.6
+        alpha = MATERIALS[name][3]
+        if alpha < 1:
+            # The glTF exporter writes alphaMode BLEND from the Alpha input.
+            bsdf.inputs["Alpha"].default_value = alpha
+            mat.surface_render_method = "BLENDED"
+            # One-sided, so from inside a cargo space its far walls neither hide nor
+            # catch clicks meant for what is behind them.
+            mat.use_backface_culling = True
     return mat
 
 
