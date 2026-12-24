@@ -1,0 +1,92 @@
+# Interior structure (Phase 3, step 1): the deck floors inside the fuselage.
+# geometry: none until the model draws them (Phase 3 step 1, model item).
+# Locators: AC section, AC page, then PDF page of the Dec 01/26 revision.
+nodes:
+  - id: a330-200f.main-deck-floor
+    parentId: a330-200f.fuselage
+    kind: assembly
+    name: Main deck floor
+    ata: "53"
+    areas: ["100", "200"]
+    geometry: none
+    status: draft
+    aliases: [main deck cargo floor]
+    description: >-
+      Floor of the main deck cargo compartment, level with the main deck
+      cargo door sill. On transport aircraft a floor is built from floor beams across
+      the fuselage carrying floor panels, often honeycomb sandwich panels or
+      composite. Generic construction; the A330-200F floor structure is not
+      described in a public source.
+    function: Carries the main deck cargo and separates the main deck from the lower deck.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-17 (PDF p. 43); Ch. 7, p. 7-1 (PDF p. 338)"
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, note"
+    specifications:
+      - key: floor-height
+        label: Floor height above ground, at the main deck cargo door
+        value: 4.88
+        unit: m
+        condition: at maximum ramp weight, forward CG
+        notes: >-
+          Row C4, the main deck cargo door sill; the AC measures cargo door
+          clearances from floor level. 4.88–5.06 m depending on weight and CG.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C4"
+  - id: a330-200f.lower-deck-floor
+    parentId: a330-200f.fuselage
+    kind: assembly
+    name: Lower deck floor
+    ata: "53"
+    areas: ["100"]
+    geometry: none
+    status: draft
+    aliases: [lower deck cargo floor]
+    description: >-
+      Floor of the forward, aft and bulk lower deck cargo compartments, level
+      with the lower deck cargo door sills. On transport aircraft a floor is
+      built from floor beams carrying floor panels, often honeycomb sandwich
+      panels or composite. Generic construction; the A330-200F floor
+      structure is not described in a public source.
+    function: Carries the containers, pallets and bulk cargo in the lower deck compartments.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 1, p. 1-17 (PDF p. 43); Ch. 7, p. 7-1 (PDF p. 338)"
+      - source: airbus-a330-ac
+        locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, note"
+    specifications:
+      - key: floor-height-fwd
+        label: Floor height above ground, at the forward cargo door
+        value: 2.93
+        unit: m
+        condition: at maximum ramp weight, forward CG
+        notes: Row C1, the forward lower deck cargo door sill, measured from floor level.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C1"
+      - key: floor-height-aft
+        label: Floor height above ground, at the aft cargo door
+        value: 3.15
+        unit: m
+        condition: at maximum ramp weight, forward CG
+        notes: Row C2, the aft lower deck cargo door sill, measured from floor level.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C2"
+      - key: floor-height-bulk
+        label: Floor height above ground, at the bulk cargo door
+        value: 3.25
+        unit: m
+        condition: at maximum ramp weight, forward CG
+        notes: Row C3, the bulk cargo door sill, measured from floor level.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-3-0 p. 4 (PDF p. 76), FIGURE-2-3-0-991-001-C01, row C3"

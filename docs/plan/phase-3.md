@@ -138,13 +138,15 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
   _Done in `shapes.py`, which both `model-layout` and the Blender script use, so neither needed changes: a loft takes `hollow` (fore and aft z) and `wall` (thickness), which add an inner skin capped at both ends, and `openings` (`side`, `z`, `y`) cut through both skins with a rim joining them. Sections are added at the hollow's and openings' stations by linear interpolation, which lies exactly on the skin. The hole follows whole faces, so the door panel drawn over it must be larger (it already is). 11 new tests: the shell is closed and consistently wound with 0, 1 or 2 openings; its volume is the solid less the cavity; the wall has the given thickness; the hole cuts both skins on its side only; bad input is refused. Existing shapes are unchanged (`model-layout --check` passes, the GLB is untouched). A trial build in Blender 4.3 with the fuselage hollowed and a cut at the main deck door showed a clean hole with its rim, hidden by the closed door. Applying it to the fuselage is step 1._
 
 ### 1. Interior structure (after D3)
-- [ ] Data: the main deck and lower deck compartment nodes switch to
+- [x] Data: the main deck and lower deck compartment nodes switch to
   `geometry: mesh`; new nodes for the main deck floor and lower deck floor
   (ATA 53), with sources; any dimension the viewer should show becomes a
   specification
+  _Done: new `nodes/30-interior-structure.yaml` with `main-deck-floor` and `lower-deck-floor` (assemblies under the fuselage, ATA 53). Their construction is generic (FAA-H-8083-31B: floor beams and panels), and their heights come from the AC ground clearances (§2-3-0 p. 4, rows C1–C4 at MRW, forward CG), which the AC measures at the door sill "from floor level": main deck 4.88 m; lower deck 2.93 / 3.15 / 3.25 m at the forward, aft and bulk doors. So the floor heights are `manufacturer`, not `estimated` as the step 0 note expected. The compartments gained their lengths (main 41.04 m; lower 11.82 / 10.19 / 4.04 m, frames in the condition) and the 96 in (2.44 m) loading contour. All four nodes stay `geometry: none` for now: the layout check refuses a `mesh` node with no object, so the switch moves to the model item below._
 - [ ] Model: inner skin (or a wall thickness) for the fuselage; floors and
   compartment volumes (ghosted material) from `geometry.yaml`; the main deck
-  cargo door opening cut into the loft (P5)
+  cargo door opening cut into the loft (P5). The two compartments and the two
+  floors switch to `geometry: mesh` here, with their objects
 - [ ] `model:check`, `pick-coverage.test.ts` and the mesh ↔ data check
   extended: interior nodes are pickable from an interior view, not from the
   exterior presets
@@ -247,3 +249,4 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 
 - 2026-12-18: Step 0: AC interior and door figures read and recorded; P5 corrected (8.45/8.13 m is door-to-engine clearance).
 - 2026-12-18: Step 0 done: hollow lofts with openings in `shapes.py`, tested and checked in a trial Blender build.
+- 2026-12-24: Step 1 data done: floor nodes and compartment lengths. Floor heights found in the AC ground clearance table (measured from floor level), so they are sourced, not estimated. `geometry: mesh` moves to the model item.

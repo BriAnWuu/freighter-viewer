@@ -709,6 +709,26 @@ nodes:
         citations:
           - source: airbus-a330-ac
             locator: "§2-1-1 p. 14 (PDF p. 59)"
+      - key: length
+        label: Compartment length
+        value: 41.04
+        unit: m
+        condition: FR19 to FR80
+        notes: Depending on aircraft configuration (note on the figure).
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-6-2 p. 2 (PDF p. 109), FIGURE-2-6-2-991-006-A01"
+      - key: contour-height
+        label: Loading contour height
+        value: 2.44
+        unit: m
+        condition: reference cargo configuration, pallets side by side
+        notes: 96 in.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§2-6-3 p. 2 (PDF p. 115), FIGURE-2-6-3-991-001-A01"
       - key: water-volume
         label: Water volume
         value: 466.5
@@ -757,3 +777,29 @@ nodes:
         citations:
           - source: airbus-a330-ac
             locator: "§2-1-1 p. 14 (PDF p. 59)"
+      - key: length-fwd
+        label: Length, forward compartment
+        value: 11.82
+        unit: m
+        condition: FR20 to FR39.1
+        notes: Approximate, depending on aircraft configuration (note on the figure).
+        confidence: manufacturer
+        citations: &lower-deck-lengths
+          - source: airbus-a330-ac
+            locator: "§2-6-1 p. 2 (PDF p. 105), FIGURE-2-6-1-991-003-A01, A330-200/-200F/-800 row"
+      - key: length-aft
+        label: Length, aft compartment
+        value: 10.19
+        unit: m
+        condition: FR53.2 to FR65
+        notes: Approximate, depending on aircraft configuration (note on the figure).
+        confidence: manufacturer
+        citations: *lower-deck-lengths
+      - key: length-bulk
+        label: Length, bulk compartment
+        value: 4.04
+        unit: m
+        condition: FR65 to FR73
+        notes: Approximate, depending on aircraft configuration (note on the figure).
+        confidence: manufacturer
+        citations: *lower-deck-lengths
