@@ -1160,3 +1160,30 @@ proportions:
 
 # Dimensions the model needs that have not been read from a source yet: none.
 open: []
+
+# Exploded-view offsets (docs/plan/phase-3.md, decision D1 b), for the objects
+# whose worked-out direction is wrong. The viewer otherwise moves each object
+# away from its parent's centre (src/frontend/src/model/explode.ts). Presentation
+# only, not measurements: [x, y, z] in metres at full explode, in the frame
+# above. [0, 0, 0] keeps an object in place.
+#
+# Landing gear: the parts of a leg share a centre (the wheels and the bogie
+# beam, the strut and its torque link), so worked-out directions cannot part
+# them. The shock strut stays on its trunnion; the wheels drop clear of the
+# bogie beam and the beam clear of the strut; braces and links move off along
+# their thin axis.
+explode:
+  a330-200f.nose-landing-gear-shock-strut: [0, 0, 0]
+  a330-200f.nose-landing-gear-wheels: [0, -1.2, 0]
+  a330-200f.nose-landing-gear-torque-link: [0, 0, -0.8]   # aft
+  a330-200f.nose-landing-gear-dragstay: [0, 0, 1.2]       # forward
+  a330-200f.main-landing-gear-left-shock-strut: [0, 0, 0]
+  a330-200f.main-landing-gear-left-bogie-beam: [0, -0.9, 0]
+  a330-200f.main-landing-gear-left-wheels: [0, -2.0, 0]
+  a330-200f.main-landing-gear-left-sidestay: [-1.5, 0, 0]  # inboard
+  a330-200f.main-landing-gear-left-lockstay: [0, 0, -1.0]  # aft
+  a330-200f.main-landing-gear-right-shock-strut: [0, 0, 0]
+  a330-200f.main-landing-gear-right-bogie-beam: [0, -0.9, 0]
+  a330-200f.main-landing-gear-right-wheels: [0, -2.0, 0]
+  a330-200f.main-landing-gear-right-sidestay: [1.5, 0, 0]  # inboard
+  a330-200f.main-landing-gear-right-lockstay: [0, 0, -1.0] # aft

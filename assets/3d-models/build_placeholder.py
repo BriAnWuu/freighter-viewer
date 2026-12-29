@@ -10,7 +10,10 @@ This script only turns it into Blender objects and exports them:
 
 - one empty per node, named with the node ID, at the node's origin (pivot);
 - one mesh per part under it, named ``<node-id>/<part>`` (ADR 0005 §2);
-- nested nodes (the nose-gear fairing under the fuselage) parented in turn.
+- nested nodes (the nose-gear fairing under the fuselage) parented in turn;
+- an authored exploded-view offset (``explode``, decision D1 b of Phase 3)
+  as the empty's custom property, which the exporter writes to the node's
+  extras. It stays in the glTF frame: custom properties are not converted.
 
 The layout is in the glTF frame (+Y up, +Z nose, +X left). Blender is +Z up,
 so a point (x, y, z) goes in as (x, -z, y) and the glTF exporter turns it
@@ -86,6 +89,8 @@ def make_object(obj: dict, parent: bpy.types.Object | None, parent_origin) -> bp
     origin = obj["origin"]
     empty.parent = parent
     empty.location = to_blender([origin[i] - parent_origin[i] for i in range(3)])
+    if "explode" in obj:
+        empty["explode"] = [float(v) for v in obj["explode"]]
 
     for part in obj["parts"]:
         name = f"{obj['id']}/{part['name']}"
