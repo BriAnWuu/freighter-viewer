@@ -1,7 +1,8 @@
 # Landing gear parts (Phase 3, step 2): the pieces of each gear leg the
 # placeholder model draws, so that an exploded gear can be selected part by
 # part (D2 in docs/plan/phase-3.md). Brakes, gear doors and actuators wait for
-# a source and a mesh.
+# a source and a mesh. In the model each leg is an empty on its trunnion and
+# these are the objects under it, origins on their pivots.
 # Locators: AC section, AC page, then PDF page of the Dec 01/26 revision;
 # FAA-H-8083-31B chapter and printed page, then PDF page.
 nodes:
@@ -12,7 +13,7 @@ nodes:
     name: Nose gear shock strut
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [nose gear shock absorber, nose gear leg]
     description: >-
@@ -33,7 +34,7 @@ nodes:
     name: Nose gear dragstay
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [nose gear drag brace, nose gear drag strut]
     description: >-
@@ -53,7 +54,7 @@ nodes:
     name: Nose gear torque link
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [nose gear torque arm, nose gear torsion link]
     description: >-
@@ -73,7 +74,7 @@ nodes:
     name: Nose wheels and tyres
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: [nose wheels, nose tyres, nose tires]
     description: >-
@@ -112,7 +113,7 @@ nodes:
     name: Main gear shock strut, left
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: &mlg-strut-aliases [main gear shock absorber, main gear leg]
     description: &mlg-strut-description >-
@@ -134,7 +135,7 @@ nodes:
     name: Main gear bogie beam, left
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: &mlg-bogie-aliases [bogie, bogie truck]
     description: &mlg-bogie-description >-
@@ -154,7 +155,7 @@ nodes:
     name: Main gear sidestay, left
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: &mlg-sidestay-aliases [side brace, side strut, folding sidestay]
     description: &mlg-sidestay-description >-
@@ -174,7 +175,7 @@ nodes:
     name: Main gear lockstay, left
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: &mlg-lockstay-aliases [lock link, locking link, downlock link]
     description: &mlg-lockstay-description >-
@@ -194,7 +195,7 @@ nodes:
     name: Main wheels and tyres, left
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: &mlg-wheels-aliases [main wheels, main tyres, main tires]
     description: &mlg-wheels-description >-
@@ -232,7 +233,7 @@ nodes:
     name: Main gear shock strut, right
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: *mlg-strut-aliases
     description: *mlg-strut-description
@@ -245,7 +246,7 @@ nodes:
     name: Main gear bogie beam, right
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: *mlg-bogie-aliases
     description: *mlg-bogie-description
@@ -258,7 +259,7 @@ nodes:
     name: Main gear sidestay, right
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: *mlg-sidestay-aliases
     description: *mlg-sidestay-description
@@ -271,7 +272,7 @@ nodes:
     name: Main gear lockstay, right
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: *mlg-lockstay-aliases
     description: *mlg-lockstay-description
@@ -284,7 +285,7 @@ nodes:
     name: Main wheels and tyres, right
     ata: "32"
     areas: ["700"]
-    geometry: none
+    geometry: mesh
     status: draft
     aliases: *mlg-wheels-aliases
     description: *mlg-wheels-description

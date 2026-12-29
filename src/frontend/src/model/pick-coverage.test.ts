@@ -36,6 +36,14 @@ const INTERIOR = [
   'a330-200f.main-deck-cargo-compartment',
   'a330-200f.main-deck-floor',
 ]
+/**
+ * Outside parts no preset sees. The right lockstay lies above its sidestay and
+ * under the wing, in the strut's plane, so only a view from the right shows
+ * it; the presets look from the left, where they see its mirror image. Zoom to
+ * reaches it (closeUp.test.ts).
+ */
+const OUT_OF_SIGHT = ['a330-200f.main-landing-gear-right-lockstay']
+const NOT_FROM_PRESETS = [...INTERIOR, ...OUT_OF_SIGHT].sort()
 /** The node whose own meshes are the skin an interior view leaves out. */
 const SKIN = 'a330-200f.fuselage'
 
@@ -126,17 +134,19 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
     'every drawn part can be clicked from a preset view (%s)',
     (engine) => {
       const result = coverage(engine)
-      expect(result.size).toBe(54)
+      // 68 mesh nodes less the other engine pair, and the three gear legs,
+      // which are empties: their meshes are the part nodes'.
+      expect(result.size).toBe(65)
       const hidden = [...result].filter(([, presets]) => presets.size === 0)
-      expect(hidden.map(([id]) => id).sort()).toEqual(INTERIOR)
+      expect(hidden.map(([id]) => id).sort()).toEqual(NOT_FROM_PRESETS)
     },
     TIMEOUT_MS,
   )
 
   it(
-    'the interior can be clicked from a preset view once isolated',
+    'the interior, and parts out of sight, can be clicked from a preset view once isolated',
     () => {
-      for (const id of INTERIOR) {
+      for (const id of NOT_FROM_PRESETS) {
         const result = coverage('pw4000', { isolatedId: id })
         expect([...result.keys()], id).toEqual([id])
         expect(result.get(id)!.size, id).toBeGreaterThan(0)

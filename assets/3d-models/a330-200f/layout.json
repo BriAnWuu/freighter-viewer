@@ -15236,6 +15236,17 @@
         -6.67
       ],
       "material": "gear",
+      "parts": []
+    },
+    {
+      "id": "a330-200f.nose-landing-gear-shock-strut",
+      "parent": "a330-200f.nose-landing-gear",
+      "origin": [
+        0,
+        2.325,
+        -6.67
+      ],
+      "material": "gear",
       "parts": [
         {
           "name": "strut",
@@ -15340,9 +15351,21 @@
             "endRadius": 0.07,
             "segments": 12
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.nose-landing-gear-torque-link",
+      "parent": "a330-200f.nose-landing-gear",
+      "origin": [
+        0,
+        1.58,
+        -6.87
+      ],
+      "material": "gear",
+      "parts": [
         {
-          "name": "torque-link-1",
+          "name": "link-1",
           "shape": {
             "type": "frustum",
             "start": [
@@ -15361,7 +15384,7 @@
           }
         },
         {
-          "name": "torque-link-2",
+          "name": "link-2",
           "shape": {
             "type": "frustum",
             "start": [
@@ -15378,7 +15401,19 @@
             "endRadius": 0.05,
             "segments": 12
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.nose-landing-gear-dragstay",
+      "parent": "a330-200f.nose-landing-gear",
+      "origin": [
+        0,
+        2.5,
+        -5.47
+      ],
+      "material": "gear",
+      "parts": [
         {
           "name": "brace-left",
           "shape": {
@@ -15398,6 +15433,37 @@
             "segments": 12
           }
         },
+        {
+          "name": "brace-right",
+          "shape": {
+            "type": "frustum",
+            "start": [
+              0,
+              1.85,
+              -6.57
+            ],
+            "end": [
+              -0.55,
+              2.5,
+              -5.47
+            ],
+            "startRadius": 0.05,
+            "endRadius": 0.05,
+            "segments": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.nose-landing-gear-wheels",
+      "parent": "a330-200f.nose-landing-gear",
+      "origin": [
+        0,
+        0.525,
+        -6.67
+      ],
+      "material": "gear",
+      "parts": [
         {
           "name": "wheel-left",
           "shape": {
@@ -15567,25 +15633,6 @@
             ],
             "segments": 32,
             "axis": "x"
-          }
-        },
-        {
-          "name": "brace-right",
-          "shape": {
-            "type": "frustum",
-            "start": [
-              0,
-              1.85,
-              -6.57
-            ],
-            "end": [
-              -0.55,
-              2.5,
-              -5.47
-            ],
-            "startRadius": 0.05,
-            "endRadius": 0.05,
-            "segments": 12
           }
         },
         {
@@ -20742,6 +20789,17 @@
         -28.85
       ],
       "material": "gear",
+      "parts": []
+    },
+    {
+      "id": "a330-200f.main-landing-gear-left-shock-strut",
+      "parent": "a330-200f.main-landing-gear-left",
+      "origin": [
+        5.342,
+        4.0899,
+        -28.85
+      ],
+      "material": "gear",
       "parts": [
         {
           "name": "strut",
@@ -20797,9 +20855,21 @@
             "segments": 32,
             "axis": "y"
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.main-landing-gear-left-bogie-beam",
+      "parent": "a330-200f.main-landing-gear-left",
+      "origin": [
+        5.342,
+        0.7,
+        -28.85
+      ],
+      "material": "gear",
+      "parts": [
         {
-          "name": "bogie",
+          "name": "beam",
           "shape": {
             "type": "frustum",
             "start": [
@@ -20814,44 +20884,6 @@
             ],
             "startRadius": 0.17,
             "endRadius": 0.17,
-            "segments": 12
-          }
-        },
-        {
-          "name": "brace",
-          "shape": {
-            "type": "frustum",
-            "start": [
-              5.342,
-              1.8,
-              -28.85
-            ],
-            "end": [
-              4.042,
-              3.9317,
-              -28.85
-            ],
-            "startRadius": 0.08,
-            "endRadius": 0.08,
-            "segments": 12
-          }
-        },
-        {
-          "name": "lock-link",
-          "shape": {
-            "type": "frustum",
-            "start": [
-              4.562,
-              3.079,
-              -28.85
-            ],
-            "end": [
-              5.342,
-              3.7899,
-              -28.85
-            ],
-            "startRadius": 0.048,
-            "endRadius": 0.048,
             "segments": 12
           }
         },
@@ -20874,6 +20906,99 @@
             "segments": 12
           }
         },
+        {
+          "name": "axle-aft",
+          "shape": {
+            "type": "frustum",
+            "start": [
+              4.6435,
+              0.7,
+              -29.8405
+            ],
+            "end": [
+              6.0405,
+              0.7,
+              -29.8405
+            ],
+            "startRadius": 0.09,
+            "endRadius": 0.09,
+            "segments": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.main-landing-gear-left-sidestay",
+      "parent": "a330-200f.main-landing-gear-left",
+      "origin": [
+        4.042,
+        3.9317,
+        -28.85
+      ],
+      "material": "gear",
+      "parts": [
+        {
+          "name": "brace",
+          "shape": {
+            "type": "frustum",
+            "start": [
+              5.342,
+              1.8,
+              -28.85
+            ],
+            "end": [
+              4.042,
+              3.9317,
+              -28.85
+            ],
+            "startRadius": 0.08,
+            "endRadius": 0.08,
+            "segments": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.main-landing-gear-left-lockstay",
+      "parent": "a330-200f.main-landing-gear-left",
+      "origin": [
+        5.342,
+        3.7899,
+        -28.85
+      ],
+      "material": "gear",
+      "parts": [
+        {
+          "name": "link",
+          "shape": {
+            "type": "frustum",
+            "start": [
+              4.562,
+              3.079,
+              -28.85
+            ],
+            "end": [
+              5.342,
+              3.7899,
+              -28.85
+            ],
+            "startRadius": 0.048,
+            "endRadius": 0.048,
+            "segments": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.main-landing-gear-left-wheels",
+      "parent": "a330-200f.main-landing-gear-left",
+      "origin": [
+        5.342,
+        0.7,
+        -28.85
+      ],
+      "material": "gear",
+      "parts": [
         {
           "name": "wheel-fwd-inner",
           "shape": {
@@ -21214,25 +21339,6 @@
             ],
             "segments": 32,
             "axis": "x"
-          }
-        },
-        {
-          "name": "axle-aft",
-          "shape": {
-            "type": "frustum",
-            "start": [
-              4.6435,
-              0.7,
-              -29.8405
-            ],
-            "end": [
-              6.0405,
-              0.7,
-              -29.8405
-            ],
-            "startRadius": 0.09,
-            "endRadius": 0.09,
-            "segments": 12
           }
         },
         {
@@ -21588,6 +21694,17 @@
         -28.85
       ],
       "material": "gear",
+      "parts": []
+    },
+    {
+      "id": "a330-200f.main-landing-gear-right-shock-strut",
+      "parent": "a330-200f.main-landing-gear-right",
+      "origin": [
+        -5.342,
+        4.0899,
+        -28.85
+      ],
+      "material": "gear",
       "parts": [
         {
           "name": "strut",
@@ -21643,9 +21760,21 @@
             "segments": 32,
             "axis": "y"
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.main-landing-gear-right-bogie-beam",
+      "parent": "a330-200f.main-landing-gear-right",
+      "origin": [
+        -5.342,
+        0.7,
+        -28.85
+      ],
+      "material": "gear",
+      "parts": [
         {
-          "name": "bogie",
+          "name": "beam",
           "shape": {
             "type": "frustum",
             "start": [
@@ -21660,44 +21789,6 @@
             ],
             "startRadius": 0.17,
             "endRadius": 0.17,
-            "segments": 12
-          }
-        },
-        {
-          "name": "brace",
-          "shape": {
-            "type": "frustum",
-            "start": [
-              -5.342,
-              1.8,
-              -28.85
-            ],
-            "end": [
-              -4.042,
-              3.9317,
-              -28.85
-            ],
-            "startRadius": 0.08,
-            "endRadius": 0.08,
-            "segments": 12
-          }
-        },
-        {
-          "name": "lock-link",
-          "shape": {
-            "type": "frustum",
-            "start": [
-              -4.562,
-              3.079,
-              -28.85
-            ],
-            "end": [
-              -5.342,
-              3.7899,
-              -28.85
-            ],
-            "startRadius": 0.048,
-            "endRadius": 0.048,
             "segments": 12
           }
         },
@@ -21720,6 +21811,99 @@
             "segments": 12
           }
         },
+        {
+          "name": "axle-aft",
+          "shape": {
+            "type": "frustum",
+            "start": [
+              -6.0405,
+              0.7,
+              -29.8405
+            ],
+            "end": [
+              -4.6435,
+              0.7,
+              -29.8405
+            ],
+            "startRadius": 0.09,
+            "endRadius": 0.09,
+            "segments": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.main-landing-gear-right-sidestay",
+      "parent": "a330-200f.main-landing-gear-right",
+      "origin": [
+        -4.042,
+        3.9317,
+        -28.85
+      ],
+      "material": "gear",
+      "parts": [
+        {
+          "name": "brace",
+          "shape": {
+            "type": "frustum",
+            "start": [
+              -5.342,
+              1.8,
+              -28.85
+            ],
+            "end": [
+              -4.042,
+              3.9317,
+              -28.85
+            ],
+            "startRadius": 0.08,
+            "endRadius": 0.08,
+            "segments": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.main-landing-gear-right-lockstay",
+      "parent": "a330-200f.main-landing-gear-right",
+      "origin": [
+        -5.342,
+        3.7899,
+        -28.85
+      ],
+      "material": "gear",
+      "parts": [
+        {
+          "name": "link",
+          "shape": {
+            "type": "frustum",
+            "start": [
+              -4.562,
+              3.079,
+              -28.85
+            ],
+            "end": [
+              -5.342,
+              3.7899,
+              -28.85
+            ],
+            "startRadius": 0.048,
+            "endRadius": 0.048,
+            "segments": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "a330-200f.main-landing-gear-right-wheels",
+      "parent": "a330-200f.main-landing-gear-right",
+      "origin": [
+        -5.342,
+        0.7,
+        -28.85
+      ],
+      "material": "gear",
+      "parts": [
         {
           "name": "wheel-fwd-inner",
           "shape": {
@@ -22060,25 +22244,6 @@
             ],
             "segments": 32,
             "axis": "x"
-          }
-        },
-        {
-          "name": "axle-aft",
-          "shape": {
-            "type": "frustum",
-            "start": [
-              -6.0405,
-              0.7,
-              -29.8405
-            ],
-            "end": [
-              -4.6435,
-              0.7,
-              -29.8405
-            ],
-            "startRadius": 0.09,
-            "endRadius": 0.09,
-            "segments": 12
           }
         },
         {
@@ -49448,5 +49613,5 @@
       ]
     }
   ],
-  "contentHash": "26b15caca4cfce98"
+  "contentHash": "f56086dcb5578ff6"
 }

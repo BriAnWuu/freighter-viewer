@@ -88,11 +88,22 @@ describe.skipIf(!existsSync(bundlePath))('highlight on the A330-200F', () => {
       subtree('a330-200f.landing-gear'),
       subtree('a330-200f.wings'),
     )
-    expect(lit('selected')).toEqual([
-      'a330-200f.main-landing-gear-left',
-      'a330-200f.main-landing-gear-right',
-      'a330-200f.nose-landing-gear',
-    ])
+    // The legs are empties: their meshes belong to their part nodes.
+    const parts = (leg: string, names: string[]) =>
+      names.map((n) => `a330-200f.${leg}-${n}`)
+    const main = ['bogie-beam', 'lockstay', 'shock-strut', 'sidestay', 'wheels']
+    expect(lit('selected')).toEqual(
+      [
+        ...parts('main-landing-gear-left', main),
+        ...parts('main-landing-gear-right', main),
+        ...parts('nose-landing-gear', [
+          'dragstay',
+          'shock-strut',
+          'torque-link',
+          'wheels',
+        ]),
+      ].sort(),
+    )
     expect(lit('hovered')).toEqual(['a330-200f.wings'])
   })
 

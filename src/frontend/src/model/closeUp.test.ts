@@ -55,7 +55,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F close-ups', () => {
       const model = new Box3().setFromObject(gltf.scene)
       const span = model.getSize(new Vector3()).length()
       const parts = lookups.bundle.nodes.filter((n) => n.geometry === 'mesh')
-      expect(parts.length).toBe(54)
+      expect(parts.length).toBe(68)
       const unseen: string[] = []
       for (const node of parts) {
         const ids = subtree(node.id)

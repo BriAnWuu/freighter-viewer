@@ -661,26 +661,36 @@ def twin_jet(g: Inputs) -> list[dict]:
     wheel_segs, rod_segs = g.prop("wheel-segments"), g.prop("gear-rod-segments")
     _check(nw_spacing > nw_w, "nose wheels overlap")
     axle_r, link_r = g.prop("nose-axle-radius"), g.prop("nose-torque-link-radius")
-    nose_parts = [
+    # The leg is an empty on its trunnion; each piece is a node of its own,
+    # with its origin on the axis it moves about (ADR 0005, D2).
+    nlg = f"{a}.nose-landing-gear"
+    obj.append(_obj(nlg, [0, keel, z_nlg], "gear", []))
+    obj.append(_obj(f"{nlg}-shock-strut", [0, keel, z_nlg], "gear", [
         _part("strut", _strut([0, 0, z_nlg], g.panels("nose-strut-outline"),
                               g.prop("nose-strut-top"), wheel_segs)),
         _part("axle", _rod([-nw_spacing / 2, nw_d / 2, z_nlg], [nw_spacing / 2, nw_d / 2, z_nlg],
                            axle_r, rod_segs)),
-    ]
-    # The torque link: an elbow behind the strut.
+    ]))
+    # The torque link: an elbow behind the strut, hinged at its upper end.
     link = [[0, y, z_nlg - aft] for y, aft in g.panels("nose-torque-link")]
-    for i, (p, q) in enumerate(zip(link, link[1:]), 1):
-        nose_parts.append(_part(f"torque-link-{i}", _rod(
-            p, q, link_r, rod_segs)))
+    obj.append(_obj(f"{nlg}-torque-link", max(link, key=lambda p: p[1]), "gear", [
+        _part(f"link-{i}", _rod(p, q, link_r, rod_segs))
+        for i, (p, q) in enumerate(zip(link, link[1:]), 1)
+    ]))
+    # The dragstay: a V from the strut up to the fuselage, hinged across its top.
     (foot_y, foot_fwd), (top_y, top_fwd) = g.panels("nose-brace")
+    spread = g.prop("nose-brace-half-spread")
+    obj.append(_obj(f"{nlg}-dragstay", [0, top_y, z_nlg + top_fwd], "gear", [
+        _part(f"brace-{side}", _rod([0, foot_y, z_nlg + foot_fwd],
+                                    [s * spread, top_y, z_nlg + top_fwd],
+                                    g.prop("nose-brace-radius"), rod_segs))
+        for side, s in (("left", 1.0), ("right", -1.0))
+    ]))
+    wheels = []
     for side, s in (("left", 1.0), ("right", -1.0)):
-        nose_parts.append(_part(f"brace-{side}", _rod(
-            [0, foot_y, z_nlg + foot_fwd],
-            [s * g.prop("nose-brace-half-spread"), top_y, z_nlg + top_fwd],
-            g.prop("nose-brace-radius"), rod_segs)))
-        nose_parts += _wheel(f"wheel-{side}", [s * nw_spacing / 2, nw_d / 2, z_nlg], nw_d, nw_w,
-                             g.dim("nose-wheel-rim-diameter"), wheel_segs)
-    obj.append(_obj(f"{a}.nose-landing-gear", [0, keel, z_nlg], "gear", nose_parts))
+        wheels += _wheel(f"wheel-{side}", [s * nw_spacing / 2, nw_d / 2, z_nlg], nw_d, nw_w,
+                         g.dim("nose-wheel-rim-diameter"), wheel_segs)
+    obj.append(_obj(f"{nlg}-wheels", [0, nw_d / 2, z_nlg], "gear", wheels))
 
     # The fairing is a blister: its edges lie on the fuselage skin, and it bulges
     # below the keel. The sections reach a little way inside the fuselage.
@@ -866,28 +876,39 @@ def twin_jet(g: Inputs) -> list[dict]:
         x_g = s * track / 2
         y_leg = wing.at(track / 2)[2]
         y_axle = mw_d / 2
-        parts = [
-            _part("strut", _strut([x_g, 0, z_g], g.panels("main-strut-outline"), y_leg, wheel_segs)),
-            _part("bogie", _rod([x_g, y_axle, z_g - wb / 2 - 0.1], [x_g, y_axle, z_g + wb / 2 + 0.1],
-                                g.prop("main-bogie-radius"), rod_segs)),
-        ]
-        # The side brace ends inside the wing; the lock link holds its middle.
+        # The leg is an empty on its trunnion, its pieces nodes of their own.
+        obj.append(_obj(gid, [x_g, y_leg, z_g], "gear", []))
+        obj.append(_obj(f"{gid}-shock-strut", [x_g, y_leg, z_g], "gear", [
+            _part("strut", _strut([x_g, 0, z_g], g.panels("main-strut-outline"), y_leg,
+                                  wheel_segs)),
+        ]))
+        # The bogie beam pivots at the foot of the strut and carries both axles.
+        bogie = [_part("beam", _rod([x_g, y_axle, z_g - wb / 2 - 0.1],
+                                    [x_g, y_axle, z_g + wb / 2 + 0.1],
+                                    g.prop("main-bogie-radius"), rod_segs))]
+        wheels = []
+        for fa, dz in (("fwd", wb / 2), ("aft", -wb / 2)):
+            bogie.append(_part(f"axle-{fa}", _rod(
+                [x_g - axle / 2, y_axle, z_g + dz], [x_g + axle / 2, y_axle, z_g + dz],
+                g.prop("main-axle-radius"), rod_segs)))
+            for io, dx in (("inner", -axle / 2), ("outer", axle / 2)):
+                wheels += _wheel(f"wheel-{fa}-{io}", [x_g + s * dx, y_axle, z_g + dz], mw_d, mw_w,
+                                 g.dim("main-wheel-rim-diameter"), wheel_segs)
+        obj.append(_obj(f"{gid}-bogie-beam", [x_g, y_axle, z_g], "gear", bogie))
+        # The sidestay runs from the strut up into the wing, hinged at the wing;
+        # the lockstay holds its middle, hinged on the strut.
         foot_y, top_in = g.prop("main-brace-foot-height"), g.prop("main-brace-top-inboard")
         brace = [[x_g, foot_y, z_g], [x_g - s * top_in, wing.at(track / 2 - top_in)[2], z_g]]
         middle = [_lerp(p, q, 0.6) for p, q in zip(*brace)]
         brace_r = g.prop("main-brace-radius")
-        parts += [
+        lock_top = [x_g, y_leg - 0.3, z_g]
+        obj.append(_obj(f"{gid}-sidestay", brace[1], "gear", [
             _part("brace", _rod(*brace, brace_r, rod_segs)),
-            _part("lock-link", _rod(middle, [x_g, y_leg - 0.3, z_g], brace_r * 0.6, rod_segs)),
-        ]
-        for fa, dz in (("fwd", wb / 2), ("aft", -wb / 2)):
-            parts.append(_part(f"axle-{fa}", _rod(
-                [x_g - axle / 2, y_axle, z_g + dz], [x_g + axle / 2, y_axle, z_g + dz],
-                g.prop("main-axle-radius"), rod_segs)))
-            for io, dx in (("inner", -axle / 2), ("outer", axle / 2)):
-                parts += _wheel(f"wheel-{fa}-{io}", [x_g + s * dx, y_axle, z_g + dz], mw_d, mw_w,
-                                g.dim("main-wheel-rim-diameter"), wheel_segs)
-        obj.append(_obj(gid, [x_g, y_leg, z_g], "gear", parts))
+        ]))
+        obj.append(_obj(f"{gid}-lockstay", lock_top, "gear", [
+            _part("link", _rod(middle, lock_top, brace_r * 0.6, rod_segs)),
+        ]))
+        obj.append(_obj(f"{gid}-wheels", [x_g, y_axle, z_g], "gear", wheels))
 
     # Cross-checks between the research data and geometry.yaml.
     z_mlg = -g.spec(f"{a}.main-landing-gear-left", "nose-to-gear")
@@ -1347,10 +1368,6 @@ def make_layout(geometry: Geometry, bundle: Bundle) -> dict:
             problems.append(f"object {nid} is for a node with geometry '{nodes[nid].geometry}'")
     for nid in sorted(n.id for n in bundle.nodes if n.geometry == "mesh" and n.id not in ids):
         problems.append(f"node {nid} has geometry: mesh but no object in the layout")
-    for o in objects:
-        names = [p["name"] for p in o["parts"]]
-        if not names or len(set(names)) != len(names):
-            problems.append(f"{o['id']} needs at least one part, with unique names")
     if problems:
         raise LayoutError(problems, geometry.file)
 
@@ -1361,6 +1378,17 @@ def make_layout(geometry: Geometry, bundle: Bundle) -> dict:
         while parent is not None and parent not in present:
             parent = nodes[parent].parent_id if parent in nodes else None
         o["parent"] = parent
+    # An object without parts is an empty (a gear leg on its trunnion) that
+    # only holds the objects nested under it.
+    parents = {o["parent"] for o in objects}
+    for o in objects:
+        names = [p["name"] for p in o["parts"]]
+        if len(set(names)) != len(names):
+            problems.append(f"{o['id']} has two parts with the same name")
+        if not names and o["id"] not in parents:
+            problems.append(f"{o['id']} has no parts and no objects under it")
+    if problems:
+        raise LayoutError(problems, geometry.file)
 
     layout = {
         "note": "Generated by `aircraft-research model-layout` from geometry.yaml and the "
