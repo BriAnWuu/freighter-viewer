@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeBundle } from '../data/test-fixtures.ts'
 import { createViewerStore } from './store.ts'
+import type { Explode } from './explode.ts'
 import { NOTHING_HIDDEN } from './visibility.ts'
 import { connectUrl, readQuery, writeQuery } from './url.ts'
 
@@ -9,12 +10,13 @@ describe('readQuery', () => {
   it('reads the aircraft, the node and every other key as an option', () => {
     expect(
       readQuery(
-        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&source=test-source&term=bogie&engine=beta&x=1',
+        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&explode=test-plane&source=test-source&term=bogie&engine=beta&x=1',
       ),
     ).toEqual({
       aircraftId: 'test-plane',
       nodeId: 'test-plane.engine',
       isolateId: 'test-plane.engine',
+      explodeId: 'test-plane',
       sourceId: 'test-source',
       termId: 'bogie',
       options: { engine: 'beta', x: '1' },
@@ -26,6 +28,7 @@ describe('readQuery', () => {
       aircraftId: undefined,
       nodeId: undefined,
       isolateId: undefined,
+      explodeId: undefined,
       sourceId: undefined,
       termId: undefined,
       options: {},
@@ -40,10 +43,23 @@ describe('writeQuery', () => {
     options: { engine: 'alpha' },
     selectedId: null,
     visibility: NOTHING_HIDDEN,
+    explode: null as Explode | null,
     panel: 'details' as const,
     sourcesTarget: null,
     termId: null as string | null,
   }
+
+  it('writes what is exploded: a node, or the aircraft for all of it', () => {
+    expect(
+      writeQuery({
+        ...ready,
+        explode: { scopeId: 'test-plane.landing-gear', factor: 0.3 },
+      }),
+    ).toBe('?aircraft=test-plane&explode=test-plane.landing-gear')
+    expect(
+      writeQuery({ ...ready, explode: { scopeId: null, factor: 1 } }),
+    ).toBe('?aircraft=test-plane&explode=test-plane')
+  })
 
   it('writes the aircraft and leaves out default options', () => {
     expect(writeQuery(ready)).toBe('?aircraft=test-plane')
@@ -188,6 +204,28 @@ describe('connectUrl', () => {
       '?aircraft=test-plane&isolate=test-plane.nose-gear',
     )
     store.getState().showAll()
+    expect(win.location.search).toBe('?aircraft=test-plane')
+  })
+
+  it('loads and mirrors the exploded view', async () => {
+    const { store, win } = await connect(
+      '?aircraft=test-plane&explode=test-plane.landing-gear',
+    )
+    expect(store.getState().explode).toEqual({
+      scopeId: 'test-plane.landing-gear',
+      factor: 1,
+    })
+    store.getState().toggleExplode()
+    expect(win.location.search).toBe('?aircraft=test-plane')
+    store.getState().toggleExplode()
+    expect(win.location.search).toBe('?aircraft=test-plane&explode=test-plane')
+  })
+
+  it('loads the whole aircraft exploded, and drops an unknown explode value', async () => {
+    const whole = await connect('?explode=test-plane')
+    expect(whole.store.getState().explode).toEqual({ scopeId: null, factor: 1 })
+    const { store, win } = await connect('?explode=nope')
+    expect(store.getState().explode).toBeNull()
     expect(win.location.search).toBe('?aircraft=test-plane')
   })
 
