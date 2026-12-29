@@ -438,3 +438,67 @@ describe('panel', () => {
     expect(ignored.getState().termId).toBeNull()
   })
 })
+
+describe('explode', () => {
+  // engine (no mesh) ─ engine-alpha (mesh) ─ fan-alpha (mesh); engine-beta (mesh)
+  function meshBundle(): AircraftBundle {
+    const b = bundle()
+    return {
+      ...b,
+      nodes: b.nodes.map((n) =>
+        n.id === 'test-plane.engine' ? n : { ...n, geometry: 'mesh' },
+      ),
+    }
+  }
+  async function store() {
+    const s = createViewerStore(vi.fn(async () => loaded(meshBundle())))
+    await s.getState().load()
+    return s
+  }
+
+  it('explodes the whole aircraft with nothing selected, and turns off', async () => {
+    const s = await store()
+    expect(s.getState().explode).toBeNull()
+    s.getState().toggleExplode()
+    expect(s.getState().explode).toEqual({ scopeId: null, factor: 1 })
+    s.getState().toggleExplode()
+    expect(s.getState().explode).toBeNull()
+  })
+
+  it('explodes the assembly of the selected part and keeps it on a new selection', async () => {
+    const s = await store()
+    s.getState().select('test-plane.fan-alpha')
+    s.getState().toggleExplode()
+    expect(s.getState().explode?.scopeId).toBe('test-plane.engine-alpha')
+    s.getState().select(null)
+    expect(s.getState().explode?.scopeId).toBe('test-plane.engine-alpha')
+  })
+
+  it('sets the factor within 0 to 1, only when on', async () => {
+    const s = await store()
+    s.getState().setExplodeFactor(0.5)
+    expect(s.getState().explode).toBeNull()
+    s.getState().toggleExplode()
+    s.getState().setExplodeFactor(0.25)
+    expect(s.getState().explode?.factor).toBe(0.25)
+    s.getState().setExplodeFactor(3)
+    expect(s.getState().explode?.factor).toBe(1)
+    s.getState().setExplodeFactor(Number.NaN)
+    expect(s.getState().explode?.factor).toBe(1)
+  })
+
+  it('moves a scope the options leave out to its nearest shown ancestor', async () => {
+    const s = await store()
+    s.getState().select('test-plane.engine-alpha')
+    s.getState().toggleExplode()
+    s.getState().setOption('engine', 'beta')
+    expect(s.getState().explode?.scopeId).toBe('test-plane.engine')
+  })
+
+  it('resets on load', async () => {
+    const s = await store()
+    s.getState().toggleExplode()
+    await s.getState().load()
+    expect(s.getState().explode).toBeNull()
+  })
+})

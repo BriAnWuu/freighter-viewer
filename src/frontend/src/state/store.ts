@@ -26,7 +26,8 @@ import {
   type Filter,
   type FilterDimension,
 } from './filter.ts'
-import { NOTHING_HIDDEN, type Visibility } from './visibility.ts'
+import { explodeScope, type Explode } from './explode.ts'
+import { drawnIds, NOTHING_HIDDEN, type Visibility } from './visibility.ts'
 
 export interface LoadRequest {
   aircraftId?: string
@@ -76,6 +77,13 @@ export type ViewerState = {
   /** Whether the dimensions overlay is drawn. */
   showDimensions: boolean
 
+  /**
+   * The exploded view, or null when the aircraft is together. Its scope is
+   * fixed when it is turned on, so selecting a part while exploded does not
+   * change what is exploded. Reset when an aircraft loads.
+   */
+  explode: Explode | null
+
   /** The text in the search box; kept across loads, not in the URL. */
   searchQuery: string
 
@@ -109,6 +117,13 @@ export type ViewerState = {
   /** Moves the camera to a close-up of a node, keeping the rest in view. */
   zoomTo(id: string): void
   toggleDimensions(): void
+  /**
+   * Explodes the selected assembly (see `explodeScope`), or the whole
+   * aircraft with nothing selected; puts it back together if exploded.
+   */
+  toggleExplode(): void
+  /** Sets how far apart the exploded view is, 0 to 1; ignored when off. */
+  setExplodeFactor(factor: number): void
   /** Hides or shows a node and its subtree. Unknown IDs are ignored. */
   setHidden(id: string, hidden: boolean): void
   /**
@@ -160,6 +175,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     hoveredId: null,
     viewRequest: null,
     showDimensions: false,
+    explode: null,
     visibility: NOTHING_HIDDEN,
     searchQuery: '',
     filter: NO_FILTER,
@@ -175,6 +191,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         hoveredId: null,
         visibility: NOTHING_HIDDEN,
         filter: NO_FILTER,
+        explode: null,
       })
       try {
         const { index, bundle } = await load(request.aircraftId)
@@ -236,7 +253,8 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     },
 
     setOption(group, choice) {
-      const { bundle, options, lookups, selectedId, visibility } = get()
+      const { bundle, options, lookups, selectedId, visibility, explode } =
+        get()
       if (!bundle) return
       const next = resolveSelection(bundle.aircraft, {
         ...options,
@@ -253,10 +271,15 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         lookups,
         nextLookups,
       )
+      // So does an exploded one, which is replanned for the new model.
+      const scopeId = explode
+        ? nearestShown(explode.scopeId, lookups, nextLookups)
+        : null
       set({
         options: next,
         lookups: nextLookups,
         selectedId: nearestShown(selectedId, lookups, nextLookups),
+        explode: explode ? { ...explode, scopeId } : null,
         hoveredId: null,
         visibility:
           isolatedId === visibility.isolatedId
@@ -278,6 +301,28 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
 
     toggleDimensions() {
       set({ showDimensions: !get().showDimensions })
+    },
+
+    toggleExplode() {
+      const { lookups, visibility, selectedId, explode } = get()
+      if (explode) {
+        set({ explode: null })
+        return
+      }
+      if (!lookups) return
+      const drawn = drawnIds(lookups, visibility)
+      set({
+        explode: {
+          scopeId: explodeScope(lookups, drawn, selectedId),
+          factor: 1,
+        },
+      })
+    },
+
+    setExplodeFactor(factor) {
+      const { explode } = get()
+      if (!explode || !Number.isFinite(factor)) return
+      set({ explode: { ...explode, factor: Math.min(1, Math.max(0, factor)) } })
     },
 
     setHidden(id, hidden) {

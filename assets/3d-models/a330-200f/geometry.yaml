@@ -1163,7 +1163,7 @@ open: []
 
 # Exploded-view offsets (docs/plan/phase-3.md, decision D1 b), for the objects
 # whose worked-out direction is wrong. The viewer otherwise moves each object
-# away from its parent's centre (src/frontend/src/model/explode.ts). Presentation
+# straight out from its parent (src/frontend/src/model/explode.ts). Presentation
 # only, not measurements: [x, y, z] in metres at full explode, in the frame
 # above. [0, 0, 0] keeps an object in place.
 #
