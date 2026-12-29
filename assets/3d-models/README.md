@@ -60,7 +60,12 @@ and commit `layout.json` and the GLB together.
   panels lie on the surface, which is not cut out under them. The two engine
   types have their own nacelles, drawn through the AC's sections; the fan's depth
   and blade count are not real data, and one pylon shape serves both. The landing
-  gear has its main parts only: no gear doors, brakes or pipes. The doors and
+  gear has its main parts only: no gear doors, brakes or pipes. Each leg is an
+  empty on its trunnion holding one object per part node (shock strut, bogie
+  beam, sidestay, lockstay, dragstay, torque link, wheels), each with its origin
+  on its pivot: the bogie beam and wheels at the beam's middle, the sidestay and
+  dragstay where they meet the airframe, the lockstay and torque link where
+  they meet the strut. The doors and
   windows are closed panels on the skin. Only the main deck cargo door has an
   opening behind it, cut through both skins; a
   cargo door's origin is on its hinge line, the top edge, and a crew door's is on its

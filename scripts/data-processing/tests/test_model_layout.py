@@ -305,9 +305,23 @@ def layout(inputs) -> dict:
     return make_layout(geometry, bundle)
 
 
+def _subtree(layout: dict, node_id: str) -> list[dict]:
+    """The node's object and every object nested under it."""
+    objects = {o["id"]: o for o in layout["objects"]}
+
+    def under(o: dict) -> bool:
+        while o is not None:
+            if o["id"] == node_id:
+                return True
+            o = objects.get(o["parent"])
+        return False
+    return [o for o in layout["objects"] if under(o)]
+
+
 def _bounds(layout: dict, node_id: str, part: str | None = None):
-    obj = next(o for o in layout["objects"] if o["id"] == node_id)
-    boxes = [shapes.bounds(p["shape"]) for p in obj["parts"] if part in (None, p["name"])]
+    """Bounds of a node's parts, and of the objects under it; or of one named part."""
+    boxes = [shapes.bounds(p["shape"]) for o in _subtree(layout, node_id) for p in o["parts"]
+             if part is None or (o["id"] == node_id and p["name"] == part)]
     lo = [min(b[0][i] for b in boxes) for i in range(3)]
     hi = [max(b[1][i] for b in boxes) for i in range(3)]
     return lo, hi
@@ -460,7 +474,7 @@ def test_gear_reaches_the_airframe(inputs, layout: dict) -> None:
     profiles = inputs[0].profiles
     for node, under, strut in (("nose-landing-gear", "nose-gear-fairing", "nose-strut-outline"),
                                ("main-landing-gear-left", "wings", "main-strut-outline")):
-        _, hi = _bounds(layout, f"{AIRCRAFT}.{node}", "strut")
+        _, hi = _bounds(layout, f"{AIRCRAFT}.{node}-shock-strut", "strut")
         assert hi[1] > profiles[strut]["rows"][-1][0]
         assert hi[1] > _bounds(layout, f"{AIRCRAFT}.{under}")[0][1]
 
@@ -471,13 +485,79 @@ def test_wheels_have_tyres_of_the_sourced_size(inputs, layout: dict) -> None:
         ("nose-landing-gear", "nose", "wheel-left", 2),
         ("main-landing-gear-left", "main", "wheel-aft-outer", 4),
     ):
-        lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}", wheel)
+        wheels = f"{AIRCRAFT}.{node}-wheels"
+        lo, hi = _bounds(layout, wheels, wheel)
         assert hi[0] - lo[0] == pytest.approx(dimensions[f"{gear}-tyre-width"]["value"])
         assert hi[1] - lo[1] == pytest.approx(dimensions[f"{gear}-tyre-diameter"]["value"])
-        lo, hi = _bounds(layout, f"{AIRCRAFT}.{node}", f"{wheel}-hub")
+        lo, hi = _bounds(layout, wheels, f"{wheel}-hub")
         assert hi[1] - lo[1] == pytest.approx(dimensions[f"{gear}-wheel-rim-diameter"]["value"])
-        parts = next(o["parts"] for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.{node}")
+        parts = [p for o in _subtree(layout, f"{AIRCRAFT}.{node}") for p in o["parts"]]
         assert sum(p.get("material") == "tyre" for p in parts) == count
+
+
+GEAR_PARTS = {
+    "nose-landing-gear": ["shock-strut", "torque-link", "dragstay", "wheels"],
+    "main-landing-gear-left": ["shock-strut", "bogie-beam", "sidestay", "lockstay", "wheels"],
+    "main-landing-gear-right": ["shock-strut", "bogie-beam", "sidestay", "lockstay", "wheels"],
+}
+
+
+def _obj(layout: dict, node_id: str) -> dict:
+    return next(o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.{node_id}")
+
+
+def test_each_gear_leg_is_an_empty_holding_its_parts(layout: dict) -> None:
+    for leg, parts in GEAR_PARTS.items():
+        assert _obj(layout, leg)["parts"] == []
+        children = [o["id"] for o in layout["objects"] if o["parent"] == f"{AIRCRAFT}.{leg}"]
+        assert children == [f"{AIRCRAFT}.{leg}-{p}" for p in parts]
+        assert all(_obj(layout, f"{leg}-{p}")["parts"] for p in parts)
+
+
+def _ends(part: dict) -> list:
+    return [part["shape"]["start"], part["shape"]["end"]]
+
+
+def test_gear_parts_pivot_on_their_axes(layout: dict) -> None:
+    for leg in GEAR_PARTS:
+        trunnion = _obj(layout, leg)["origin"]
+        # The strut hangs from the trunnion, at the top of the leg.
+        assert _obj(layout, f"{leg}-shock-strut")["origin"] == trunnion
+        assert _bounds(layout, f"{AIRCRAFT}.{leg}-shock-strut")[1][1] >= trunnion[1]
+    for side in ("left", "right"):
+        leg = f"main-landing-gear-{side}"
+        strut_x, _, strut_z = _obj(layout, leg)["origin"]
+        # The bogie beam and the wheels turn about the beam's middle, between the axles.
+        axles = [p for p in _obj(layout, f"{leg}-bogie-beam")["parts"] if p["name"].startswith("axle")]
+        mid = [sum(e[i] for a in axles for e in _ends(a)) / 4 for i in range(3)]
+        assert _obj(layout, f"{leg}-bogie-beam")["origin"] == pytest.approx(mid)
+        assert _obj(layout, f"{leg}-wheels")["origin"] == pytest.approx(mid)
+        assert mid[0] == pytest.approx(strut_x) and mid[2] == pytest.approx(strut_z)
+        # The sidestay hinges where it meets the wing, inboard of the leg; the
+        # lockstay where it meets the strut.
+        sidestay = _obj(layout, f"{leg}-sidestay")
+        assert sidestay["origin"] == max(_ends(sidestay["parts"][0]), key=lambda e: e[1])
+        assert abs(sidestay["origin"][0]) < abs(strut_x)
+        lockstay = _obj(layout, f"{leg}-lockstay")
+        assert lockstay["origin"][0] == pytest.approx(strut_x)
+        assert lockstay["origin"] in _ends(lockstay["parts"][0])
+    # The nose dragstay hinges across the tops of its two arms; the torque link
+    # at its upper end.
+    dragstay = _obj(layout, "nose-landing-gear-dragstay")
+    tops = [max(_ends(p), key=lambda e: e[1]) for p in dragstay["parts"]]
+    assert dragstay["origin"] == pytest.approx([(a + b) / 2 for a, b in zip(*tops)])
+    link = _obj(layout, "nose-landing-gear-torque-link")
+    ends = [e for p in link["parts"] for e in _ends(p)]
+    assert link["origin"] == max(ends, key=lambda e: e[1])
+
+
+def test_a_part_less_object_needs_objects_under_it(inputs) -> None:
+    geometry, bundle, _ = inputs
+    leg = f"{AIRCRAFT}.nose-landing-gear"
+    nodes = [n.model_copy(update={"parent_id": f"{AIRCRAFT}.landing-gear"})
+             if n.parent_id == leg else n for n in bundle.nodes]
+    with pytest.raises(LayoutError, match="nose-landing-gear has no parts and no objects under it"):
+        make_layout(geometry, bundle.model_copy(update={"nodes": nodes}))
 
 
 def test_engines_sit_at_their_sourced_clearance(inputs, layout: dict) -> None:

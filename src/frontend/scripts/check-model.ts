@@ -3,7 +3,8 @@
 //
 //   - a mesh has no object named with a node ID above it (a mesh without data)
 //   - a node with `geometry: mesh`, shown under the default options, has no
-//     mesh of its own (data without a mesh)
+//     mesh of its own or under its object (data without a mesh; a gear leg is
+//     an empty whose meshes belong to the part nodes under it)
 //   - an object is named after a node with `geometry: none`
 //
 //   node scripts/check-model.ts [aircraft-id ...]
@@ -53,7 +54,10 @@ export function checkModel(
     if (!('isMesh' in object && object.isMesh)) return
     const id = resolveNodeId(object, isNodeId)
     if (id !== null) {
-      withMesh.add(id)
+      // The mesh draws its node and every node whose object it is under.
+      for (let o: Object3D | null = object; o; o = o.parent) {
+        if (isNodeId(gltfName(o))) withMesh.add(gltfName(o))
+      }
       return
     }
     problems.push({

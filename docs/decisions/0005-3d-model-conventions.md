@@ -43,6 +43,11 @@ This ADR applies to every aircraft and to models built by script or by hand.
 
 - A node with geometry has **one object named with its ID**. That object is
   either the mesh itself or an empty whose children are the meshes.
+- An object may also be an empty that holds only the objects of its child
+  nodes, with no meshes of its own: a gear leg on its trunnion, whose parts are
+  nodes (Phase 3, step 2). The mesh ↔ data check counts the meshes under an
+  object for its node, so such a leg passes; the layout refuses an object with
+  neither parts nor objects under it.
 - Child meshes have free names. The convention is `<node-id>/<part>`, for
   example `a330-200f.slats/left-3`. `/` cannot appear in an ID, so a child
   name is never mistaken for one.
@@ -67,7 +72,8 @@ Each node has an optional `geometry` field:
   researched node without it, and CI fails on warnings (`--strict`).
 - The mesh ↔ data check (Phase 1, step 5) fails when:
   - an object has no node-ID ancestor (a mesh without data)
-  - a `mesh` node in the default configuration has no object (data without a mesh)
+  - a `mesh` node in the default configuration has no object, or no mesh
+    under its object (data without a mesh)
   - an object is named after a node that declares `none`
 - This replaces the leaf-node rule and allowlist first proposed in the
   Phase 1 tracker. That rule needed 14 allowlist entries out of 45 nodes and

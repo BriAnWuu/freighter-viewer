@@ -72,17 +72,19 @@ describe('checkModel', () => {
     ])
   })
 
-  it('does not count the mesh of a nested node as its parent’s', () => {
+  it('counts the meshes of nested nodes for an empty that holds them', () => {
+    // A gear leg: an empty on its trunnion, its meshes those of its parts.
     const bundle = makeBundle()
     bundle.nodes.push(
-      makeNode('test-plane.fairing', 'test-plane.nose-gear', {
+      makeNode('test-plane.strut', 'test-plane.nose-gear', {
         geometry: 'mesh',
       }),
     )
-    const gear = group('test-plane.nose-gear', mesh('test-plane.fairing'))
-    expect(found(scene(gear, engineAlpha()), bundle)).toEqual([
-      { kind: 'data-without-mesh', name: 'test-plane.nose-gear' },
-    ])
+    const gear = group(
+      'test-plane.nose-gear',
+      group('test-plane.strut', mesh('test-plane.strut/tube')),
+    )
+    expect(found(scene(gear, engineAlpha()), bundle)).toEqual([])
   })
 
   it('reports an object named after a geometry: none node', () => {

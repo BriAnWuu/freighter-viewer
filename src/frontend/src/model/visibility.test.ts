@@ -112,14 +112,17 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F hide and isolate', () => {
   describe('picking under a filter', () => {
     it('reaches the landing gear through the wing when filtering ATA 32', () => {
       show(NOTHING_HIDDEN)
-      const gear = 'a330-200f.main-landing-gear-left'
-      const { x, z } = boundsOf(gear).getCenter(new Vector3())
-      expect(pickFromAbove(x, z)).not.toBe(gear)
+      // The leg is an empty; aim at its strut, which the wing covers. The pick
+      // lands on one of the leg's parts.
+      const strut = boundsOf('a330-200f.main-landing-gear-left-shock-strut')
+      const { x, z } = strut.getCenter(new Vector3())
+      const leftGearPart = /^a330-200f\.main-landing-gear-left-/
+      expect(pickFromAbove(x, z)).not.toMatch(leftGearPart)
       const ata32 = filterView(lookups, {
         ...NO_FILTER,
         ata: new Set(['32']),
       }).matches
-      expect(pickFromAbove(x, z, (id) => ata32.has(id))).toBe(gear)
+      expect(pickFromAbove(x, z, (id) => ata32.has(id))).toMatch(leftGearPart)
     })
   })
 
