@@ -92,6 +92,14 @@ Each node has an optional `geometry` field:
 - These values are not shown in the viewer. Once a value is confirmed and
   useful to readers, move it into the research data as a specification and
   reference it from `fromData`.
+- `explode` holds authored exploded-view offsets (Phase 3, decision D1 b):
+  node ID → `[x, y, z]` in metres at full explode, in the frame of §5. The
+  viewer otherwise works each object's offset out from the drawn model
+  (`src/frontend/src/model/explode.ts`); an authored one replaces it, for
+  objects whose worked-out direction is wrong (gear parts that share a
+  centre). The layout carries each offset on its object, and the model
+  carries it in the node object's glTF extras as `explode`, so a hand-built
+  model can do the same. Presentation only, never evidence.
 
 ### 5. Frame, units and attitude
 

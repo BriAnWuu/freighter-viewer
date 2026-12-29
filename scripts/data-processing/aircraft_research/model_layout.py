@@ -36,7 +36,8 @@ LAYOUT_FILE = "layout.json"
 GEOMETRY_FILE = "geometry.yaml"
 LAYOUT_FORMAT = 1
 
-_TOP_KEYS = {"aircraft", "layout", "fromData", "dimensions", "profiles", "proportions", "open"}
+_TOP_KEYS = {"aircraft", "layout", "fromData", "dimensions", "profiles", "proportions", "open",
+             "explode"}
 _DIMENSION_KEYS = {"value", "unit", "measures", "confirm", "confidence", "citations", "basis"}
 _SOURCED = {Confidence.MANUFACTURER, Confidence.REGULATORY}
 
@@ -64,6 +65,9 @@ class Geometry:
     proportions: dict[str, float | list[float]]
     profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
     file: Path | None = None
+    # Authored exploded-view offsets (decision D1 b): node ID -> [x, y, z] in
+    # metres at full explode, in the model's frame.
+    explode: dict[str, list[float]] = field(default_factory=dict)
 
 
 def read_geometry(path: Path, aircraft_id: str, source_ids: set[str]) -> Geometry:
@@ -104,13 +108,22 @@ def read_geometry(path: Path, aircraft_id: str, source_ids: set[str]) -> Geometr
     for key, profile in profiles.items():
         problems += [f"profile '{key}': {p}" for p in _profile_problems(profile)]
 
+    explode = raw.get("explode") or {}
+    if not isinstance(explode, dict):
+        problems.append("explode must map node IDs to [x, y, z] offsets")
+        explode = {}
+    for key, value in explode.items():
+        if not (isinstance(value, list) and len(value) == 3 and all(_is_number(v) for v in value)):
+            problems.append(f"explode '{key}' must be an [x, y, z] offset in metres")
+
     clash = set(dimensions) & set(proportions)
     for key in sorted(clash):
         problems.append(f"'{key}' is both a dimension and a proportion")
 
     if problems:
         raise LayoutError(problems, path)
-    return Geometry(aircraft_id, layout, from_data, dimensions, proportions, profiles, path)
+    return Geometry(aircraft_id, layout, from_data, dimensions, proportions, profiles, path,
+                    explode)
 
 
 def _profile_problems(profile: object) -> list[str]:
@@ -1368,6 +1381,8 @@ def make_layout(geometry: Geometry, bundle: Bundle) -> dict:
             problems.append(f"object {nid} is for a node with geometry '{nodes[nid].geometry}'")
     for nid in sorted(n.id for n in bundle.nodes if n.geometry == "mesh" and n.id not in ids):
         problems.append(f"node {nid} has geometry: mesh but no object in the layout")
+    for nid in sorted(set(geometry.explode) - set(ids)):
+        problems.append(f"explode offset for {nid}, which has no object in the layout")
     if problems:
         raise LayoutError(problems, geometry.file)
 
@@ -1404,6 +1419,8 @@ def make_layout(geometry: Geometry, bundle: Bundle) -> dict:
             "proportions": dict(sorted(inputs.used_proportions.items())),
         },
         "objects": [{"id": o["id"], "parent": o["parent"], "origin": o["origin"],
+                     **({"explode": geometry.explode[o["id"]]} if o["id"] in geometry.explode
+                        else {}),
                      "material": o["material"], "parts": o["parts"]} for o in objects],
     }
     layout = _round(layout)

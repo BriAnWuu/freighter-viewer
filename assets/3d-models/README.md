@@ -65,7 +65,10 @@ and commit `layout.json` and the GLB together.
   beam, sidestay, lockstay, dragstay, torque link, wheels), each with its origin
   on its pivot: the bogie beam and wheels at the beam's middle, the sidestay and
   dragstay where they meet the airframe, the lockstay and torque link where
-  they meet the strut. The doors and
+  they meet the strut. The gear parts carry authored exploded-view offsets
+  (`explode` in `geometry.yaml`, ADR 0005 §4), as they share centres the
+  viewer cannot part them by: the struts stay, the wheels and bogie beam drop,
+  the braces and links move off along their thin axis. The doors and
   windows are closed panels on the skin. Only the main deck cargo door has an
   opening behind it, cut through both skins; a
   cargo door's origin is on its hinge line, the top edge, and a crew door's is on its

@@ -771,6 +771,28 @@ def test_layout_records_its_inputs(layout: dict) -> None:
     assert "main-axle-radius" in used["proportions"]
 
 
+def test_authored_explode_offsets_reach_their_objects(inputs, layout: dict) -> None:
+    geometry, _, _ = inputs
+    carried = {o["id"]: o["explode"] for o in layout["objects"] if "explode" in o}
+    assert carried == geometry.explode
+    # The gear parts share centres, so the viewer cannot work out their
+    # directions (decision D1 b): every one is authored, struts staying put.
+    gear = {o["id"] for o in layout["objects"] if o["parent"] and "landing-gear" in o["parent"]}
+    assert gear == set(carried)
+    assert all(carried[i] == [0, 0, 0] for i in gear if i.endswith("-shock-strut"))
+    for part in ("bogie-beam", "wheels", "sidestay", "lockstay"):
+        left, right = (carried[f"{AIRCRAFT}.main-landing-gear-{s}-{part}"] for s in ("left", "right"))
+        assert right == [-left[0], left[1], left[2]], part
+
+
+def test_explode_offset_needs_an_object(inputs) -> None:
+    geometry, bundle, _ = inputs
+    changed = copy.copy(geometry)
+    changed.explode = {**geometry.explode, f"{AIRCRAFT}.landing-gear": [0, -1, 0]}
+    with pytest.raises(LayoutError, match="explode offset for a330-200f.landing-gear, which has no"):
+        make_layout(changed, bundle)
+
+
 def test_missing_mesh_object_is_an_error(inputs) -> None:
     geometry, bundle, _ = inputs
     extra = bundle.nodes[1].model_copy(update={"id": f"{AIRCRAFT}.cargo-net", "parent_id": None})
@@ -960,6 +982,9 @@ def test_repository_geometry_is_valid(tmp_path: Path, inputs) -> None:
     (lambda r: r["dimensions"]["fuselage-height"].update(confidence="guess"),
      "dimension 'fuselage-height': confidence must be one of"),
     (lambda r: r.update(extra=1), "unknown top-level key 'extra'"),
+    (lambda r: r["explode"].update({"a330-200f.fuselage": [0, 1]}),
+     "explode 'a330-200f.fuselage' must be an [x, y, z] offset in metres"),
+    (lambda r: r.update(explode=[1, 2, 3]), "explode must map node IDs to [x, y, z] offsets"),
     (lambda r: r.update(layout="quad-jet"), "layout 'quad-jet' is not one of"),
     (lambda r: r["proportions"].update({"main-axle-radius": "most"}),
      "proportion 'main-axle-radius' must be a number or a [from, to] pair"),
