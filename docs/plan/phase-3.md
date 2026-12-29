@@ -148,12 +148,13 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
   cargo door opening cut into the loft (P5). The two compartments and the two
   floors switch to `geometry: mesh` here, with their objects
   _Done: the fuselage is hollow (0.2 m wall) from 8.0 m to just past the main deck compartment's aft end (49.12 m), with the main deck door's clear opening cut through both skins, inset so the closed door's rounded corners still cover it. A new `prism` shape (flat cross-sections along z) draws the floors (0.12 m slabs, top at the sourced heights, raised where the tail narrows) and the cargo spaces (up the inner skin, 2.44 m contour on the main deck, up to the main deck floor below it), on a new one-sided see-through `cargo-space` material. Compartments are placed from the doors, `estimated`: FR19 and FR20 at the main deck and forward doors' forward edges, FR65 at the aft door's aft edge. Lower door sills now read the floor heights from the data instead of copying them in `geometry.yaml`. Three shapes reached into the cavity and were fixed: the belly fairing is now a panel outside the skin (same outline), the fin root row moved up to sit within the wall, and the cavity starts behind the nose gear fairing. Left as is: the wing roots' flat end caps reach up to 0.3 m into the cavity beside the forward compartment's aft end (step 5). GLB 486 → 523 kB, 56 objects._
-- [ ] `model:check`, `pick-coverage.test.ts` and the mesh ↔ data check
+- [x] `model:check`, `pick-coverage.test.ts` and the mesh ↔ data check
   extended: interior nodes are pickable from an interior view, not from the
   exterior presets
-  _Partly done with the model item, which CI needed: pick coverage and the close-up test assert the four interior nodes cannot be clicked from any exterior preset and can be once isolated; the counts (54 drawn per engine option) and the fuselage hide and highlight tests are updated. Interior-view coverage waits for step 5's interior views._
-- [ ] If D3 (b): ULD outlines for the reference loading, as unnamed meshes
+  _Done in two parts. With the model item, which CI needed: pick coverage and the close-up test assert the four interior nodes cannot be clicked from any exterior preset and can be once isolated; the counts (54 drawn per engine option) and the fuselage hide and highlight tests were updated. Then: pick coverage also clicks them from an interior view, taken as the presets with the fuselage's own skin hidden (the floors nested under it stay drawn), for both engine options; step 5 builds that view in the viewer and can reuse the test. `model.test.ts` checks the GLB draws the cargo spaces see-through and one-sided and the floors solid. `model:check` (mesh ↔ data) needed no change: it treats interior nodes like any other `mesh` node, and passes._
+- [x] If D3 (b): ULD outlines for the reference loading, as unnamed meshes
   under the compartment node
+  _Not needed: D3 chose structure only (a). ULD outlines are in `docs/plan/ideas.md`._
 
 ### 2. Landing gear parts (after D2)
 - [ ] Gear component nodes under each leg, with functions from FAA-H-8083-31B
@@ -255,3 +256,4 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 - 2026-12-18: Step 0 done: hollow lofts with openings in `shapes.py`, tested and checked in a trial Blender build.
 - 2026-12-24: Step 1 data done: floor nodes and compartment lengths. Floor heights found in the AC ground clearance table (measured from floor level), so they are sourced, not estimated. `geometry: mesh` moves to the model item.
 - 2026-12-24: Step 1 model done: hollow fuselage with the main deck door cut, floors and see-through cargo spaces. The belly fairing became an outside panel and the fin root moved up so neither shows inside; the wing roots still do, slightly (step 5). Pick coverage now expects the interior to be clickable only when isolated.
+- 2026-12-29: Step 1 done: interior pickable from an interior view (skin hidden) in pick coverage; cargo-space material checked in the GLB. ULD item closed as not needed (D3).
