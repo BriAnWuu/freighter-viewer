@@ -71,22 +71,24 @@ With `pnpm dev` running, open the URL Vite prints (normally
 `http://localhost:5173/`). The query string holds the state, so these links
 can be pasted directly:
 
-| URL                                  | Shows                                                        |
-| ------------------------------------ | ------------------------------------------------------------ |
-| `/?node=a330-200f.nose-gear-fairing` | A selected part: highlighted, in the tree and the info panel |
-| `/?node=a330-200f.landing-gear`      | A system: all of its parts highlighted                       |
-| `/?engine=trent-700`                 | The non-default engine option                                |
-| `/?aircraft=a330-200f`               | A given aircraft (the first in `index.json` by default)      |
-| `/?isolate=a330-200f.landing-gear`   | Only that node and its descendants drawn, framed             |
-| `/?source=airbus-a330-ac`            | The Sources tab, with that source open and what cites it     |
-| `/?term=bogie`                       | The Glossary tab, with that term highlighted                 |
+| URL                                     | Shows                                                        |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `/?node=a330-200f.nose-gear-fairing`    | A selected part: highlighted, in the tree and the info panel |
+| `/?node=a330-200f.landing-gear`         | A system: all of its parts highlighted                       |
+| `/?engine=trent-700`                    | The non-default engine option                                |
+| `/?aircraft=a330-200f`                  | A given aircraft (the first in `index.json` by default)      |
+| `/?isolate=a330-200f.landing-gear`      | Only that node and its descendants drawn, framed             |
+| `/?explode=a330-200f.nose-landing-gear` | That node's parts apart (`explode=a330-200f`: all of it)     |
+| `/?source=airbus-a330-ac`               | The Sources tab, with that source open and what cites it     |
+| `/?term=bogie`                          | The Glossary tab, with that term highlighted                 |
 
-`aircraft`, `node`, `isolate`, `source` and `term` are reserved; any other
+`aircraft`, `node`, `isolate`, `explode`, `source` and `term` are reserved; any other
 parameter is an option group. Unknown groups and choices are ignored. Hidden
 parts and the filter are not written to the URL.
 
 The toolbar under the model has the preset views (3/4, front, side, top,
-bottom, landing gear), the dimensions overlay, Isolate and Show all. Things to
+bottom, landing gear), Isolate and Show all, Explode, and the dimensions
+overlay. Things to
 try:
 
 - **Search:** press `/`, type (for example `pitot` or `bogie`), use the arrows
@@ -96,6 +98,9 @@ try:
 - **Visibility:** the eye button on a tree row hides a node and its
   descendants; Hide, Isolate and **Zoom to** in the info panel act on the
   selection. Zoom to is the way to find a small antenna or light.
+- **Explode:** select an assembly (a gear leg, the fuselage) or nothing for
+  the whole aircraft, press Explode, and drag the slider; the parts stay
+  clickable where they move to.
 - **Tabs:** Details (with Related), Sources and Glossary. A citation opens its
   source, a confidence badge opens the explanation of the levels, and an
   underlined word in a description opens its glossary term.

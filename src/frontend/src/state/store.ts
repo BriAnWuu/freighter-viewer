@@ -37,6 +37,11 @@ export interface LoadRequest {
   options?: Partial<Record<string, string>>
   /** Node to isolate once loaded; ignored if it is not in the configuration. */
   isolateId?: string
+  /**
+   * What to explode once loaded: a node in the configuration, or the
+   * aircraft's ID for the whole aircraft; anything else is ignored.
+   */
+  explodeId?: string
   /** Source to open in the Sources tab once loaded; ignored if not cited. */
   sourceId?: string
   /** Glossary term to open once loaded; ignored if unknown. */
@@ -200,6 +205,13 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         const lookups = buildLookups(applyOptions(bundle, options))
         const nodeId = request.nodeId ?? null
         const isolateId = request.isolateId ?? null
+        const explodeId = request.explodeId ?? null
+        const explode =
+          explodeId === bundle.aircraft.id
+            ? { scopeId: null, factor: 1 }
+            : explodeId !== null && lookups.node(explodeId)
+              ? { scopeId: explodeId, factor: 1 }
+              : null
         const sourceId = request.sourceId ?? null
         const cited =
           sourceId !== null && bundle.sources.some((s) => s.id === sourceId)
@@ -217,6 +229,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
             isolateId !== null && lookups.node(isolateId)
               ? { ...NOTHING_HIDDEN, isolatedId: isolateId }
               : NOTHING_HIDDEN,
+          explode,
           panel: known ? 'glossary' : cited ? 'sources' : 'details',
           sourcesTarget: cited ? { source: sourceId } : null,
           termId: known ? termId : null,
