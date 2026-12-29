@@ -3,7 +3,7 @@
 // The committed placeholder GLB (Phase 1 step 3), loaded the way the viewer
 // loads it: three's GLTFLoader with the meshopt decoder.
 import { existsSync, readFileSync } from 'node:fs'
-import { Mesh, type Object3D } from 'three'
+import { FrontSide, Mesh, type Material, type Object3D } from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { AircraftBundle } from '../data/schema.ts'
@@ -72,6 +72,35 @@ describe('A330-200F placeholder model', () => {
         .filter((n) => n.geometry === 'mesh')
         .map((n) => n.id)
       expect(named.toSorted()).toEqual(meshNodes.toSorted())
+    })
+
+    it('draws the cargo spaces see-through and one-sided, the floors solid', () => {
+      // See-through so the floors show; one-sided so that from inside a
+      // compartment (Phase 3 step 5) its far walls neither hide nor catch
+      // clicks meant for what is behind them.
+      const byNode = (id: string) =>
+        meshes(gltf.scene).filter((m) => resolveNodeId(m, isNodeId) === id)
+      for (const id of [
+        'a330-200f.main-deck-cargo-compartment',
+        'a330-200f.lower-deck-cargo-compartments',
+      ]) {
+        const found = byNode(id)
+        expect(found.length, id).toBeGreaterThan(0)
+        for (const mesh of found) {
+          const material = mesh.material as Material
+          expect(material.transparent, id).toBe(true)
+          expect(material.opacity, id).toBeLessThan(0.5)
+          expect(material.side, id).toBe(FrontSide)
+        }
+      }
+      for (const id of [
+        'a330-200f.main-deck-floor',
+        'a330-200f.lower-deck-floor',
+      ]) {
+        for (const mesh of byNode(id)) {
+          expect((mesh.material as Material).transparent, id).toBe(false)
+        }
+      }
     })
 
     it('resolves a nested part to the nearest node', () => {

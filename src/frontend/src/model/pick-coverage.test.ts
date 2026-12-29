@@ -2,8 +2,9 @@
 // Every part the viewer draws can be clicked from at least one preset view:
 // rays aimed along a preset's direction at points of the part's meshes hit it
 // first (Phase 1 step 7.8). The interior is the exception: it is inside the
-// fuselage, so it can be clicked once isolated (Phase 3 step 1) and, from
-// Phase 3 step 5, from an interior view.
+// fuselage, so it can be clicked once isolated, or from an interior view, here
+// the presets with the fuselage's own skin hidden (Phase 3 step 1). Step 5
+// builds that view in the viewer, with the skin faded or clipped.
 import { existsSync, readFileSync } from 'node:fs'
 import { Mesh, Raycaster, Vector3 } from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -35,6 +36,8 @@ const INTERIOR = [
   'a330-200f.main-deck-cargo-compartment',
   'a330-200f.main-deck-floor',
 ]
+/** The node whose own meshes are the skin an interior view leaves out. */
+const SKIN = 'a330-200f.fuselage'
 
 describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
   let gltf: GLTF
@@ -53,7 +56,11 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
    */
   function coverage(
     engine: string,
-    isolatedId: string | null = null,
+    {
+      isolatedId = null as string | null,
+      skinHidden = false,
+      only = null as readonly string[] | null,
+    } = {},
   ): Map<string, Set<string>> {
     const options = { ...defaultSelection(bundle.aircraft), engine }
     const lookups = buildLookups(applyOptions(bundle, options))
@@ -64,13 +71,21 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
       (id) => !!lookups.node(id),
       (id) => drawn.has(id),
     )
+    if (skinHidden) {
+      // Only the skin's own meshes: the floors nested under it stay drawn.
+      gltf.scene.traverse((o) => {
+        if (o instanceof Mesh && resolveNodeId(o, isNodeId) === SKIN) {
+          o.visible = false
+        }
+      })
+    }
     gltf.scene.updateWorldMatrix(true, true)
 
     const points = new Map<string, Vector3[]>()
     gltf.scene.traverse((o) => {
       if (!(o instanceof Mesh) || !isDrawn(o)) return
       const id = resolveNodeId(o, isNodeId)
-      if (!id) return
+      if (!id || (only && !only.includes(id))) return
       const list = points.get(id) ?? []
       const position = o.geometry.getAttribute('position')
       for (let i = 0; i < position.count; i++) {
@@ -122,10 +137,21 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
     'the interior can be clicked from a preset view once isolated',
     () => {
       for (const id of INTERIOR) {
-        const result = coverage('pw4000', id)
+        const result = coverage('pw4000', { isolatedId: id })
         expect([...result.keys()], id).toEqual([id])
         expect(result.get(id)!.size, id).toBeGreaterThan(0)
       }
+    },
+    TIMEOUT_MS,
+  )
+
+  it.each(['pw4000', 'trent-700'])(
+    'the interior can be clicked from an interior view, the skin hidden (%s)',
+    (engine) => {
+      const result = coverage(engine, { skinHidden: true, only: INTERIOR })
+      expect([...result.keys()].sort()).toEqual(INTERIOR)
+      const hidden = [...result].filter(([, presets]) => presets.size === 0)
+      expect(hidden.map(([id]) => id)).toEqual([])
     },
     TIMEOUT_MS,
   )
