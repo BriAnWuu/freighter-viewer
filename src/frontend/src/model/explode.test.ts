@@ -191,6 +191,44 @@ describe('planExplosion and applyExplosion', () => {
     expect(pod.position.toArray()).toEqual([16, 0, 0])
   })
 
+  it('splits an object with parts on both sides of the centreline', () => {
+    const root = new Group()
+    const wings = new Group()
+    wings.name = 'wings'
+    const part = (name: string, x: number) => {
+      const mesh = new Mesh(new BoxGeometry(1, 1, 1))
+      mesh.name = `wings/${name}`
+      mesh.position.set(x, 0, 0)
+      wings.add(mesh)
+      return mesh
+    }
+    const left = part('left', 6)
+    const tip = part('tip-left', 10)
+    const right = part('right', -8)
+    const middle = part('box', 0)
+    root.add(wings)
+    const plan = planExplosion(root, isNodeId, all)
+    // The left side's centre is 8 m out, so the whole side moves 8 m.
+    applyExplosion(plan, 1)
+    expect(left.position.x).toBe(14)
+    expect(tip.position.x).toBe(18)
+    expect(right.position.x).toBe(-16)
+    expect(middle.position.x).toBe(0)
+    applyExplosion(plan, 0)
+    expect(left.position.x).toBe(6)
+  })
+
+  it('leaves an object on one side of the centreline whole', () => {
+    const root = new Group()
+    const wheels = node('wheels', [5, 0, 0])
+    const other = new Mesh(new BoxGeometry(1, 1, 1))
+    other.name = 'wheels/other'
+    other.position.set(1, 0, 0)
+    wheels.add(other)
+    root.add(wheels)
+    expect(planExplosion(root, isNodeId, all)).toEqual([])
+  })
+
   it('has no anchor when no object holds half of the others', () => {
     const root = new Group()
     const a = node('a', [-4, 0, 0])
@@ -253,7 +291,7 @@ describe('A330-200F authored offsets', () => {
 const bundlePath = repoPath('data/dist/a330-200f.json')
 
 describe.skipIf(!existsSync(bundlePath))('A330-200F whole aircraft', () => {
-  it('anchors on the fuselage and moves the engines and gear off it', async () => {
+  it('anchors on the fuselage and moves the engines, gear and wings off it', async () => {
     const gltf = await loadGlb(
       repoPath('assets/3d-models/a330-200f/a330-200f.glb'),
     )
@@ -270,6 +308,13 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F whole aircraft', () => {
     gltf.scene.traverse((o) => objects.set(gltfName(o), o))
     const centre = (id: string) =>
       drawnBounds(objects.get(id)!).getCenter(new Vector3())
+    const part = (name: string) =>
+      drawnBounds(
+        objects
+          .get('a330-200f.wings')!
+          .children.find((c) => gltfName(c) === `a330-200f.wings/${name}`)!,
+      )
+    const fuselage = drawnBounds(objects.get('a330-200f.fuselage')!)
     const before = {
       engine: centre('a330-200f.engine-left-pw4000'),
       gear: centre('a330-200f.main-landing-gear-left'),
@@ -290,5 +335,8 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F whole aircraft', () => {
     expect(centre('a330-200f.vertical-stabilizer').y).toBeGreaterThan(
       before.fin.y + 3,
     )
+    // Each wing leaves the fuselage, to its own side.
+    expect(part('left').min.x).toBeGreaterThan(fuselage.max.x)
+    expect(part('right').max.x).toBeLessThan(fuselage.min.x)
   })
 })

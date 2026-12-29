@@ -88,7 +88,8 @@ export function drawnBounds(object: Object3D): Box3 {
  * parent object, so nested objects move with their parent and then apart
  * from it: a gear leg moves away from the fuselage, and its parts away from
  * the leg. An authored offset replaces the worked-out one, except on the
- * anchor.
+ * anchor. An object with parts on both sides of the centreline also splits
+ * into its two sides (see `sideSteps`), the anchor included.
  */
 export function planExplosion(
   root: Object3D,
@@ -132,6 +133,54 @@ export function planExplosion(
       home: object.position.clone(),
       offset: toParentFrame(object, world),
     })
+  }
+  for (const { object } of objects) {
+    steps.push(...sideSteps(object, isNodeId))
+  }
+  return steps
+}
+
+/**
+ * Parts closer to the centreline than this, in metres, belong to neither
+ * side (a fin, an antenna on the crown).
+ */
+const ON_CENTRELINE = 0.05
+
+/**
+ * Splits a node object whose parts lie on both sides of the aircraft's
+ * centreline (x = 0, ADR 0005): the wings, the horizontal stabilizer, a row
+ * of windows. Each side's parts move out as one, so a wing keeps its winglet,
+ * by `SPREAD` times the distance of the side's centre from the centreline.
+ * Parts on the centreline, and objects on one side only, stay together.
+ */
+function sideSteps(
+  object: Object3D,
+  isNodeId: (id: string) => boolean,
+): ExplodeStep[] {
+  const sides = new Map<number, { parts: Object3D[]; box: Box3 }>()
+  for (const part of object.children) {
+    if (!part.visible || isNodeId(gltfName(part))) continue
+    const box = drawnBounds(part)
+    if (box.isEmpty()) continue
+    const x = box.getCenter(new Vector3()).x
+    if (Math.abs(x) <= ON_CENTRELINE) continue
+    const side = Math.sign(x)
+    const group = sides.get(side) ?? { parts: [], box: new Box3() }
+    group.parts.push(part)
+    group.box.union(box)
+    sides.set(side, group)
+  }
+  if (sides.size < 2) return []
+  const steps: ExplodeStep[] = []
+  for (const { parts, box } of sides.values()) {
+    const world = new Vector3(SPREAD * box.getCenter(new Vector3()).x, 0, 0)
+    for (const part of parts) {
+      steps.push({
+        object: part,
+        home: part.position.clone(),
+        offset: toParentFrame(part, world),
+      })
+    }
   }
   return steps
 }
