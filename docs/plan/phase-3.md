@@ -143,13 +143,15 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
   (ATA 53), with sources; any dimension the viewer should show becomes a
   specification
   _Done: new `nodes/30-interior-structure.yaml` with `main-deck-floor` and `lower-deck-floor` (assemblies under the fuselage, ATA 53). Their construction is generic (FAA-H-8083-31B: floor beams and panels), and their heights come from the AC ground clearances (§2-3-0 p. 4, rows C1–C4 at MRW, forward CG), which the AC measures at the door sill "from floor level": main deck 4.88 m; lower deck 2.93 / 3.15 / 3.25 m at the forward, aft and bulk doors. So the floor heights are `manufacturer`, not `estimated` as the step 0 note expected. The compartments gained their lengths (main 41.04 m; lower 11.82 / 10.19 / 4.04 m, frames in the condition) and the 96 in (2.44 m) loading contour. All four nodes stay `geometry: none` for now: the layout check refuses a `mesh` node with no object, so the switch moves to the model item below._
-- [ ] Model: inner skin (or a wall thickness) for the fuselage; floors and
+- [x] Model: inner skin (or a wall thickness) for the fuselage; floors and
   compartment volumes (ghosted material) from `geometry.yaml`; the main deck
   cargo door opening cut into the loft (P5). The two compartments and the two
   floors switch to `geometry: mesh` here, with their objects
+  _Done: the fuselage is hollow (0.2 m wall) from 8.0 m to just past the main deck compartment's aft end (49.12 m), with the main deck door's clear opening cut through both skins, inset so the closed door's rounded corners still cover it. A new `prism` shape (flat cross-sections along z) draws the floors (0.12 m slabs, top at the sourced heights, raised where the tail narrows) and the cargo spaces (up the inner skin, 2.44 m contour on the main deck, up to the main deck floor below it), on a new one-sided see-through `cargo-space` material. Compartments are placed from the doors, `estimated`: FR19 and FR20 at the main deck and forward doors' forward edges, FR65 at the aft door's aft edge. Lower door sills now read the floor heights from the data instead of copying them in `geometry.yaml`. Three shapes reached into the cavity and were fixed: the belly fairing is now a panel outside the skin (same outline), the fin root row moved up to sit within the wall, and the cavity starts behind the nose gear fairing. Left as is: the wing roots' flat end caps reach up to 0.3 m into the cavity beside the forward compartment's aft end (step 5). GLB 486 → 523 kB, 56 objects._
 - [ ] `model:check`, `pick-coverage.test.ts` and the mesh ↔ data check
   extended: interior nodes are pickable from an interior view, not from the
   exterior presets
+  _Partly done with the model item, which CI needed: pick coverage and the close-up test assert the four interior nodes cannot be clicked from any exterior preset and can be once isolated; the counts (54 drawn per engine option) and the fuselage hide and highlight tests are updated. Interior-view coverage waits for step 5's interior views._
 - [ ] If D3 (b): ULD outlines for the reference loading, as unnamed meshes
   under the compartment node
 
@@ -190,7 +192,9 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 ### 5. Exterior and interior views; cargo door animation
 - [ ] Interior view: a camera preset inside the main deck (and one in the
   lower deck), the fuselage skin faded or clipped so the cabin reads; orbit
-  limited to stay inside
+  limited to stay inside. The wing roots' flat end caps show inside, beside the
+  forward lower deck compartment's aft end (step 1): hide them from the lower
+  deck view, or give the centre wing box its own shape
 - [ ] Main deck cargo door: open and close, rotating about its hinge origin
   to the `estimated` angle from the AC's open-door clearance (P5), animated
   over about 1–2 s; the open state in the URL; the lower deck doors the same
@@ -250,3 +254,4 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 - 2026-12-18: Step 0: AC interior and door figures read and recorded; P5 corrected (8.45/8.13 m is door-to-engine clearance).
 - 2026-12-18: Step 0 done: hollow lofts with openings in `shapes.py`, tested and checked in a trial Blender build.
 - 2026-12-24: Step 1 data done: floor nodes and compartment lengths. Floor heights found in the AC ground clearance table (measured from floor level), so they are sourced, not estimated. `geometry: mesh` moves to the model item.
+- 2026-12-24: Step 1 model done: hollow fuselage with the main deck door cut, floors and see-through cargo spaces. The belly fairing became an outside panel and the fin root moved up so neither shows inside; the wing roots still do, slightly (step 5). Pick coverage now expects the interior to be clickable only when isolated.

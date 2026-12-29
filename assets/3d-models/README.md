@@ -52,15 +52,25 @@ and commit `layout.json` and the GLB together.
 - Blender's glTF importer cannot open meshopt-compressed files. To look at the
   model in Blender, use `--blend`.
 - The fuselage and its fairings are smooth lofts through the outlines in
-  `profiles`. The wings and tail have a generic aerofoil section (the AC gives
+  `profiles`. The fuselage is hollow (an inner skin `fuselage-wall` inside the
+  outer one) from just ahead of the cargo doors to the aft end of the main deck
+  compartment; the belly fairing is a panel outside it, so nothing fills the
+  cavity. The wings and tail have a generic aerofoil section (the AC gives
   none), and their control surfaces have the panels drawn in the AC's views; the
   panels lie on the surface, which is not cut out under them. The two engine
   types have their own nacelles, drawn through the AC's sections; the fan's depth
   and blade count are not real data, and one pylon shape serves both. The landing
   gear has its main parts only: no gear doors, brakes or pipes. The doors and
-  windows are closed panels on the skin, with no openings behind them; a
+  windows are closed panels on the skin. Only the main deck cargo door has an
+  opening behind it, cut through both skins; a
   cargo door's origin is on its hinge line, the top edge, and a crew door's is on its
   front edge.
+- Inside: the main deck and lower deck floors at the heights the AC gives at
+  the cargo door sills, and the cargo compartments above them as see-through
+  spaces (the `cargo-space` material), placed from the doors and the AC's
+  compartment lengths. The floors rise where the tail narrows, as the bulk
+  compartment's does. The wing roots end in a flat cap that reaches up to
+  0.3 m into the cavity beside the forward compartment's aft end.
 - Exterior lights, antennas and probes are small simple shapes (blades, discs,
   domes, rods) at positions read from the AC's lighting and antenna drawings,
   which have no dimensions: the positions are estimates (`profiles`) and the

@@ -37,6 +37,9 @@ ADR 0005 frame (metres; +Y up, +Z toward the nose, +X to the left):
   bottom, as an engine intake is. ``segments`` around it.
 - ``fan``: ``blades`` thin twisted blades around a fore-and-aft axis at
   ``center``, between the radii ``hub`` and ``tip``, ``chord`` long.
+- ``prism``: a solid through flat cross-sections along z (floors, cargo
+  spaces). Each of ``sections`` is ``[z, [[x, y], ...]]``: a convex outline
+  with the same number of points in every section, in the same order.
 - ``shell``: a curved panel. ``outer`` and ``inner`` are equal grids of points on its
   two sides, as columns from front to rear, each from bottom to top with the
   outside of the panel on the left (+x); ``mirror`` flips it to the right.
@@ -391,8 +394,22 @@ def _shell(shape: dict) -> Mesh:
     return verts, faces
 
 
+def _prism(shape: dict) -> Mesh:
+    sections = shape["sections"]
+    if len(sections) < 2:
+        raise ValueError("a prism needs at least two sections")
+    n = len(sections[0][1])
+    if n < 3 or any(len(outline) != n for _, outline in sections):
+        raise ValueError("a prism's sections need the same number of points, at least 3")
+    zs = [z for z, _ in sections]
+    if not (all(a > b for a, b in zip(zs, zs[1:])) or all(a < b for a, b in zip(zs, zs[1:]))):
+        raise ValueError("a prism's sections must run one way along z")
+    verts: list[Vec] = [(x, y, z) for z, outline in sections for x, y in outline]
+    return _skin(verts, [list(range(k * n, (k + 1) * n)) for k in range(len(sections))])
+
+
 _BUILDERS = {"box": _box, "frustum": _frustum, "loft": _loft, "foil": _foil,
-             "revolve": _revolve, "fan": _fan, "shell": _shell}
+             "revolve": _revolve, "fan": _fan, "shell": _shell, "prism": _prism}
 
 
 def is_smooth(shape: dict, face: list[int]) -> bool:

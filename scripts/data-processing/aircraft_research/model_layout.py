@@ -482,16 +482,177 @@ def twin_jet(g: Inputs) -> list[dict]:
     _check(math.isclose(crown - max(belly.columns[1]), g.dim("belly-fairing-ground-clearance"),
                         abs_tol=0.01),
            "belly-fairing-outline does not reach belly-fairing-ground-clearance")
-    belly_sections = []
-    for d in belly.stations():
-        top, bottom, half_width = belly.at(d)
-        h = (bottom - top) / 2
-        belly_sections.append([-d, crown - (top + bottom) / 2, half_width, h, h])
+    def belly_skin(belly: Profile, wall: float) -> dict:
+        """The belly fairing as a panel outside the fuselage, so it does not fill the cavity.
+
+        Its sections are squared ovals through the outline's top, bottom and
+        half-width, as a solid loft through them would be; the panel keeps only the
+        part of each below where it meets the fuselage, and runs on into the wall
+        (half its thickness) so no seam shows.
+        """
+        power = 2 / g.prop("belly-fairing-squareness")
+        rows, thick = g.prop("belly-fairing-rows"), g.prop("belly-fairing-thickness")
+
+        def oval(t: float) -> float:
+            return math.copysign(abs(t) ** power, t)
+
+        def fairing(d: float) -> tuple[float, float, float]:
+            top, bottom, half_width = belly.at(d)
+            return crown - (top + bottom) / 2, (bottom - top) / 2, half_width
+
+        def point(d: float, a: float, less: float = 0.0) -> Vec:
+            y_b, h_b, w_b = fairing(d)
+            return [(w_b - less) * oval(math.cos(a)), y_b + (h_b - less) * oval(math.sin(a)), -d]
+
+        def outside(d: float, a: float) -> bool:
+            x, y, z = point(d, a)
+            y_c, h, w = section(z)
+            return (x / (w - wall / 2)) ** 2 + ((y - y_c) / (h - wall / 2)) ** 2 >= 1
+
+        def meets(d: float) -> float | None:
+            """The angle up the left side where the fairing enters the wall, from -pi/2
+            underneath; None if it is inside the fuselage there."""
+            if not outside(d, -math.pi / 2):
+                return None
+            steps = [-math.pi / 2 + math.pi * k / 400 for k in range(401)]
+            flags = [outside(d, a) for a in steps]
+            k = flags.index(False) if False in flags else len(flags) - 1
+            _check(not any(flags[k:]), f"the belly fairing meets the fuselage twice at {d:.2f} m")
+            lo, hi = steps[k - 1], steps[k]
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if outside(d, mid) else (lo, mid)
+            return lo
+
+        def edge(d0: float, d1: float) -> float:
+            """Where the fairing first shows, between an inside and an outside station."""
+            for _ in range(30):
+                mid = (d0 + d1) / 2
+                d0, d1 = (d0, mid) if (meets(mid) is None) != (meets(d0) is None) else (mid, d1)
+            return d1 if meets(d1) is not None else d0
+
+        ds = belly.stations()
+        shown = [d for d in ds if meets(d) is not None]
+        _check(bool(shown), "the belly fairing is inside the fuselage everywhere")
+        first, last = ds.index(shown[0]), ds.index(shown[-1])
+        _check(shown == ds[first:last + 1], "the belly fairing shows in more than one place")
+        if first > 0:
+            shown.insert(0, edge(ds[first - 1], ds[first]))
+        if last < len(ds) - 1:
+            shown.append(edge(ds[last + 1], ds[last]))
+        outer, inner = [], []
+        for d in shown:
+            reach = meets(d) + math.pi / 2
+            angles = [-math.pi / 2 + reach * (2 * k / rows - 1) for k in range(rows + 1)]
+            outer.append([point(d, t) for t in angles])
+            inner.append([point(d, t, thick) for t in angles])
+        return {"type": "shell", "outer": outer, "inner": inner}
+
+    # The fuselage is hollow from the cavity's start to just past the aft end of the
+    # main deck compartment, which stands in for the aft pressure bulkhead. The main deck cargo
+    # door's clear opening is cut through it, a little inside the door's rounded
+    # corners so the closed door covers the hole.
+    wall, clearance = g.prop("fuselage-wall"), g.prop("interior-clearance")
+    md_start = g.dim("main-deck-compartment-start-from-nose")
+    md_end = md_start + g.spec(f"{a}.main-deck-cargo-compartment", "length")
+    md_door_d, md_door_w = (g.dim("main-deck-cargo-door-centre-from-nose"),
+                            g.dim("main-deck-cargo-door-width"))
+    md_sill = g.spec(f"{a}.main-deck-cargo-door", "sill-height")
+    corner_inset = g.prop("door-corner-radius") * (1 - 1 / math.sqrt(2))
+    opening = {"side": g.dim("main-deck-cargo-door-side"),
+               "z": [-(md_door_d - md_door_w / 2) - corner_inset,
+                     -(md_door_d + md_door_w / 2) + corner_inset],
+               "y": [md_sill + corner_inset,
+                     md_sill + g.dim("main-deck-cargo-door-height") - corner_inset]}
+    # A little longer than the compartment, so its end does not lie on the cavity's end.
+    cavity = [-g.prop("cavity-start-from-nose"), -(md_end + clearance)]
+    _check(cavity[0] > opening["z"][0], "the cavity must start ahead of the main deck cargo door")
 
     obj.append(_obj(f"{a}.fuselage", [0, 0, 0], "structure", [
-        _part("body", _loft(body, segs)),
-        _part("belly-fairing", _loft(belly_sections, segs, g.prop("belly-fairing-squareness"))),
+        _part("body", {**_loft(body, segs), "hollow": cavity, "wall": wall,
+                       "openings": [opening]}),
+        _part("belly-fairing", belly_skin(belly, wall)),
     ]))
+
+    # Inside: the deck floors and the cargo spaces above them, as flat-sided solids
+    # through cross-sections of the inner skin.
+    step, floor_t = g.prop("interior-steps"), g.prop("floor-thickness")
+
+    def inner_half_width(z: float, y: float) -> float:
+        y_c, h, w = section(z)
+        h, w = h - wall, w - wall
+        return max(0.0, w * math.sqrt(max(0.0, 1 - ((y - y_c) / h) ** 2)) - clearance)
+
+    def lowest_floor(z: float) -> float:
+        """The lowest a floor's underside can be at z and still be min-floor-half-width wide."""
+        y_c, h, w = section(z)
+        h, w = h - wall, w - wall
+        k = (g.prop("min-floor-half-width") + clearance) / w
+        _check(k < 1, f"the fuselage is too narrow for a floor at z={z:.2f}")
+        return y_c - h * math.sqrt(1 - k * k)
+
+    def inner_top(z: float) -> float:
+        y_c, h, _ = section(z)
+        return y_c + h - wall - clearance
+
+    def stations(d0: float, d1: float) -> list[float]:
+        n = max(1, math.ceil((d1 - d0) / step - 1e-9))
+        return [-(d0 + (d1 - d0) * i / n) for i in range(n + 1)]
+
+    def slab(d0: float, d1: float, top: float, name: str) -> dict:
+        """A floor from ``d0`` to ``d1`` from the nose, its upper surface at ``top``,
+        raised where the fuselage narrows towards the tail so it keeps a usable width."""
+        sections = []
+        for z in stations(d0, d1):
+            y1 = max(top, lowest_floor(z) + floor_t)
+            y0 = y1 - floor_t
+            w0, w1 = inner_half_width(z, y0), inner_half_width(z, y1)
+            sections.append([z, [[-w0, y0], [w0, y0], [w1, y1], [-w1, y1]]])
+        return {"type": "prism", "sections": sections}
+
+    def space(d0: float, d1: float, bottom: float, top: float, name: str, rows: int = 8) -> dict:
+        """The cargo space above a floor: up the inner skin from ``bottom`` to ``top``."""
+        sections = []
+        for z in stations(d0, d1):
+            y0 = max(bottom, lowest_floor(z) + floor_t) + clearance  # clear of the floor
+            y1 = min(top, inner_top(z))
+            _check(y1 - y0 > 0.5, f"{name} is too low at z={z:.2f}")
+            side = [[inner_half_width(z, _lerp(y0, y1, k / rows)), _lerp(y0, y1, k / rows)]
+                    for k in range(rows + 1)]
+            sections.append([z, [*([-x, y] for x, y in reversed(side)), *side]])
+        return {"type": "prism", "sections": sections}
+
+    md_floor = g.spec(f"{a}.main-deck-floor", "floor-height")
+    obj.append(_obj(f"{a}.main-deck-floor", [0, md_floor, -md_start], "floor", [
+        _part("floor", slab(md_start, md_end, md_floor, "main-deck-floor")),
+    ]))
+    obj.append(_obj(f"{a}.main-deck-cargo-compartment", [0, md_floor, -md_start], "cargo-space", [
+        _part("space", space(md_start, md_end, md_floor,
+                             md_floor + g.spec(f"{a}.main-deck-cargo-compartment", "contour-height"),
+                             "main-deck-cargo-compartment")),
+    ]))
+    # The lower deck compartments, fore to aft. The forward one starts at its door; the
+    # aft one ends at its door, where the bulk compartment starts.
+    lower = f"{a}.lower-deck-cargo-compartments"
+    fwd_start = g.dim("fwd-compartment-start-from-nose")
+    aft_end = g.dim("aft-compartment-end-from-nose")
+    compartments = [
+        ("forward", fwd_start, fwd_start + g.spec(lower, "length-fwd"), "fwd"),
+        ("aft", aft_end - g.spec(lower, "length-aft"), aft_end, "aft"),
+        ("bulk", aft_end, aft_end + g.spec(lower, "length-bulk"), "bulk"),
+    ]
+    _check(compartments[0][2] < compartments[1][1] and compartments[2][2] < md_end,
+           "the lower deck compartments overlap or run past the cavity")
+    md_underside = md_floor - floor_t - clearance
+    lower_floors, lower_spaces = [], []
+    for name, d0, d1, key in compartments:
+        height = g.spec(f"{a}.lower-deck-floor", f"floor-height-{key}")
+        lower_floors.append(_part(name, slab(d0, d1, height, f"lower-deck-floor/{name}")))
+        lower_spaces.append(_part(name, space(d0, d1, height, md_underside,
+                                              f"{lower}/{name}")))
+    lower_origin = [0, g.spec(f"{a}.lower-deck-floor", "floor-height-fwd"), -fwd_start]
+    obj.append(_obj(f"{a}.lower-deck-floor", lower_origin, "floor", lower_floors))
+    obj.append(_obj(lower, lower_origin, "cargo-space", lower_spaces))
 
     # Nose landing gear and the fairing over it.
     z_nlg = -g.spec(f"{a}.nose-landing-gear", "nose-to-gear")
@@ -895,7 +1056,9 @@ def twin_jet(g: Inputs) -> list[dict]:
                     g.dim("main-deck-cargo-door-width"), sill, hinge_y))
     for name in ("fwd", "aft", "bulk"):
         key = f"{name}-cargo-door"
-        low, size = g.dim(f"{key}-sill-height"), g.dim(f"{key}-height")
+        # The AC measures door sills from floor level: the sill is the floor height.
+        low = g.spec(f"{a}.lower-deck-floor", f"floor-height-{name}")
+        size = g.dim(f"{key}-height")
         # The bulk door's height is sourced along the skin, the others' vertically.
         height = {"along_skin": size} if name == "bulk" else {"top": low + size}
         obj.append(door(f"{a}.{key}", g.dim("lower-deck-cargo-doors-side"),

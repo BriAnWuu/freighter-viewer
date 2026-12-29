@@ -29,6 +29,11 @@ SHAPES = {
              "sections": [[0, 3, 1, 1, 1], [-2, 3, 2, 2, 1.5], [-5, 3, 1.5, 1, 1]]},
     "pointed loft": {"type": "loft", "segments": 16, "exponent": 2.6,
                      "sections": [[0, 3, 0, 0, 0], [-2, 3, 2, 2, 1.5], [-5, 3, 0, 0, 0]]},
+    # A slab narrowing aft, like a floor in a tapering fuselage.
+    "prism": {"type": "prism", "sections": [
+        [0, [[-2, 1], [2, 1], [2, 1.2], [-2, 1.2]]],
+        [-4, [[-2, 1], [2, 1], [2, 1.2], [-2, 1.2]]],
+        [-6, [[-1, 1.1], [1, 1.1], [1, 1.3], [-1, 1.3]]]]},
 }
 
 
@@ -239,6 +244,26 @@ def test_hollow_loft_rejects(change: dict, message: str) -> None:
         shapes.mesh({**HOLLOW, **change})
 
 
+def test_prism_reaches_its_sections_and_is_flat() -> None:
+    prism = SHAPES["prism"]
+    assert shapes.bounds(prism) == ((-2, 1, -6), (2, 1.3, 0))
+    _, faces = shapes.mesh(prism)
+    assert not any(shapes.is_smooth(prism, f) for f in faces)
+    # Volume: 4 x 0.2 x 4, then 2 m of a slab narrowing from 4 to 2 m wide (mean area 0.6).
+    assert shapes.signed_volume(*shapes.mesh(prism)) == pytest.approx(3.2 + 1.2)
+
+
+@pytest.mark.parametrize("sections, message", [
+    ([[0, [[0, 0], [1, 0], [0, 1]]]], "at least two"),
+    ([[0, [[0, 0], [1, 0], [0, 1]]], [-1, [[0, 0], [1, 0]]]], "same number"),
+    ([[0, [[0, 0], [1, 0], [0, 1]]], [-1, [[0, 0], [1, 0], [0, 1]]],
+      [0.5, [[0, 0], [1, 0], [0, 1]]]], "one way"),
+])
+def test_prism_rejects(sections: list, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        shapes.mesh({"type": "prism", "sections": sections})
+
+
 def test_unknown_shape() -> None:
     with pytest.raises(ValueError, match="unknown shape type"):
         shapes.mesh({"type": "sphere"})
@@ -409,7 +434,6 @@ def test_outline_must_match_the_sourced_dimensions(inputs) -> None:
         ("tailplane-tip-height", 7.0, "tailplane-outline does not end at"),
         ("fin-root-chord", 9.5, "fin-outline does not match"),
         ("main-deck-cargo-door-hinge-below-crown", 0.6, "shorter than its clear opening"),
-        ("bulk-cargo-door-sill-height", 1.0, "bulk-cargo-door is not on the fuselage side"),
         ("main-wheel-rim-diameter", 1.5, "the rim is larger than its tyre"),
         ("nacelle-length-pw4000", 7.0, "pw4000 outline does not match its nacelle length"),
         ("nacelle-height-trent-700", 3.5, "trent-700 outline does not reach its nacelle height"),
@@ -556,17 +580,39 @@ ON_FUSELAGE = ["pitot-probes", "static-ports", "aoa-sensors", "tat-probe", "vhf-
                "adf-antennas", "anti-collision-beacons", "scan-lights"]
 
 
-def _skins(layout: dict) -> list[list[list[float]]]:
-    """Every loft round the fuselage: the body and the fairings under it."""
+def _skins(layout: dict) -> list[dict]:
+    """Every shape round the fuselage: the body and the fairings under it."""
     fuselage = next(o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.fuselage")
     blister = next(o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.nose-gear-fairing")
-    return [p["shape"]["sections"] for p in [*fuselage["parts"], *blister["parts"]]]
+    return [p["shape"] for p in [*fuselage["parts"], *blister["parts"]]]
+
+
+def _in_polygon(x: float, y: float, polygon: list) -> bool:
+    inside = False
+    for (x0, y0), (x1, y1) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            inside = not inside
+    return inside
 
 
 def _inside(skins, point) -> bool:
-    """Whether a point is inside any of the lofts, sections joined by straight lines."""
+    """Whether a point is inside any of the shapes: a loft's sections joined by straight
+    lines, or a shell panel's outer columns closed straight across their ends."""
     x, y, z = point
-    for sections in skins:
+    for shape in skins:
+        if shape["type"] == "shell":
+            columns = shape["outer"]
+            for a, b in zip(columns, columns[1:]):
+                za, zb = a[0][2], b[0][2]
+                if not (zb <= z <= za) or za == zb:
+                    continue
+                t = (z - za) / (zb - za)
+                polygon = [(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+                           for p, q in zip(a, b)]
+                if _in_polygon(x, y, polygon):
+                    return True
+            continue
+        sections = shape["sections"]
         for a, b in zip(sections, sections[1:]):
             if not (b[0] <= z <= a[0]) or a[0] == b[0]:
                 continue
@@ -669,12 +715,136 @@ def test_inconsistent_data_is_caught(inputs) -> None:
         make_layout(changed, bundle)
 
 
+def _with_spec(bundle, node_id: str, key: str, value: float):
+    """The bundle with one specification of one node changed."""
+    nodes = []
+    for n in bundle.nodes:
+        if n.id == node_id:
+            specs = [sp.model_copy(update={"value": value}) if sp.key == key else sp
+                     for sp in n.specifications]
+            n = n.model_copy(update={"specifications": specs})
+        nodes.append(n)
+    return bundle.model_copy(update={"nodes": nodes})
+
+
+def test_lower_door_sills_come_from_the_floor_heights(inputs) -> None:
+    geometry, bundle, _ = inputs
+    changed = _with_spec(bundle, f"{AIRCRAFT}.lower-deck-floor", "floor-height-bulk", 1.0)
+    with pytest.raises(LayoutError, match="bulk-cargo-door is not on the fuselage side"):
+        make_layout(geometry, changed)
+
+
 def test_fin_must_end_at_the_overall_length(inputs) -> None:
     geometry, bundle, _ = inputs
     changed = copy.deepcopy(geometry)
     changed.profiles["fin-outline"]["rows"][-1][2] = 59.5
     with pytest.raises(LayoutError, match="does not end at overall-length"):
         make_layout(changed, bundle)
+
+
+# --- interior -------------------------------------------------------------------------
+
+INTERIOR = ("main-deck-floor", "main-deck-cargo-compartment", "lower-deck-floor",
+            "lower-deck-cargo-compartments")
+
+
+def _body(layout: dict) -> dict:
+    fuselage = next(o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.fuselage")
+    return next(p["shape"] for p in fuselage["parts"] if p["name"] == "body")
+
+
+def _in_cavity(body: dict, point, margin: float = 0.0) -> bool:
+    """Whether a point is inside the fuselage's inner skin (sections joined straight)."""
+    x, y, z = point
+    fore, aft = body["hollow"]
+    if not aft < z < fore:
+        return False
+    wall = body["wall"] + margin
+    return _inside([{"sections": [[s[0], s[1], s[2] - wall, s[3] - wall, s[4] - wall]
+                                  for s in body["sections"]], "type": "loft"}], point)
+
+
+def test_fuselage_is_hollow_with_the_main_deck_door_cut(inputs, layout: dict) -> None:
+    body = _body(layout)
+    (opening,) = body["openings"]
+    assert opening["side"] == "left"
+    door = _bounds(layout, f"{AIRCRAFT}.main-deck-cargo-door", "panel")
+    # The closed door covers the hole, with the hole well inside the clear opening.
+    assert door[0][2] < opening["z"][1] < opening["z"][0] < door[1][2]
+    assert door[0][1] < opening["y"][0] < opening["y"][1] < door[1][1]
+    clear = inputs[0].dimensions["main-deck-cargo-door-width"]["value"]
+    assert opening["z"][0] - opening["z"][1] == pytest.approx(clear, abs=0.15)
+    # The cavity holds both decks' compartments.
+    fore, aft = body["hollow"]
+    for node in INTERIOR:
+        for part in next(o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.{node}")["parts"]:
+            lo, hi = shapes.bounds(part["shape"])
+            assert aft <= lo[2] and hi[2] <= fore, (node, part["name"])
+
+
+def test_floors_and_cargo_spaces_are_inside_the_inner_skin(layout: dict) -> None:
+    body = _body(layout)
+    objects = {o["id"]: o for o in layout["objects"]}
+    for node in INTERIOR:
+        for part in objects[f"{AIRCRAFT}.{node}"]["parts"]:
+            verts, _ = shapes.mesh(part["shape"])
+            outside = [v for v in verts if not _in_cavity(body, v)]
+            assert not outside, (node, part["name"], outside[:3])
+
+
+def test_interior_matches_the_data(inputs, layout: dict) -> None:
+    _, bundle, _ = inputs
+    md_floor = _spec(bundle, f"{AIRCRAFT}.main-deck-floor", "floor-height")
+    lo, hi = _bounds(layout, f"{AIRCRAFT}.main-deck-floor", "floor")
+    floor = shapes.mesh(next(o for o in layout["objects"]
+                             if o["id"] == f"{AIRCRAFT}.main-deck-floor")["parts"][0]["shape"])[0]
+    # Level at the sourced height, rising only at the aft end where the tail narrows.
+    front = [v[1] for v in floor if v[2] == hi[2]]
+    assert max(front) == pytest.approx(md_floor)
+    assert min(v[1] for v in floor) == pytest.approx(md_floor - 0.12)
+    md_length = _spec(bundle, f"{AIRCRAFT}.main-deck-cargo-compartment", "length")
+    assert hi[2] - lo[2] == pytest.approx(md_length)
+    lo, hi = _bounds(layout, f"{AIRCRAFT}.main-deck-cargo-compartment", "space")
+    contour = _spec(bundle, f"{AIRCRAFT}.main-deck-cargo-compartment", "contour-height")
+    assert (lo[1], hi[1]) == pytest.approx((md_floor, md_floor + contour), abs=0.03)
+    assert lo[1] > md_floor  # clear of the floor, so the two do not flicker
+    lower = f"{AIRCRAFT}.lower-deck-cargo-compartments"
+    for name, key in (("forward", "fwd"), ("aft", "aft"), ("bulk", "bulk")):
+        floor = shapes.mesh(next(p for p in next(
+            o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.lower-deck-floor")["parts"]
+            if p["name"] == name)["shape"])[0]
+        height = _spec(bundle, f"{AIRCRAFT}.lower-deck-floor", f"floor-height-{key}")
+        # Level at the sourced height, rising only where the tail narrows.
+        assert min(v[1] for v in floor) == pytest.approx(height - 0.12)
+        lo, hi = _bounds(layout, lower, name)
+        assert hi[2] - lo[2] == pytest.approx(_spec(bundle, lower, f"length-{key}")), name
+        assert hi[1] < md_floor - 0.12, name  # below the main deck floor
+
+
+def test_lower_compartments_follow_each_other(layout: dict) -> None:
+    lower = f"{AIRCRAFT}.lower-deck-cargo-compartments"
+    fwd, aft, bulk = (_bounds(layout, lower, n) for n in ("forward", "aft", "bulk"))
+    assert fwd[0][2] > aft[1][2]  # a gap for the wing box
+    assert aft[0][2] == pytest.approx(bulk[1][2])
+
+
+def test_nothing_else_reaches_into_the_cargo_spaces(inputs, layout: dict) -> None:
+    # Below the lower deck floor nothing shows. The wing roots end in a flat cap that
+    # cannot follow the curved wall; they reach in by less than 0.3 m (Phase 3 step 5).
+    _, bundle, _ = inputs
+    body = _body(layout)
+    under = min(_spec(bundle, f"{AIRCRAFT}.lower-deck-floor", f"floor-height-{k}")
+                for k in ("fwd", "aft", "bulk")) - 0.12
+    for o in layout["objects"]:
+        if o["id"].removeprefix(f"{AIRCRAFT}.") in INTERIOR:
+            continue
+        for part in o["parts"]:
+            if part["name"] == "body":
+                continue
+            margin = 0.3 if o["id"] == f"{AIRCRAFT}.wings" else 0.0
+            verts, _ = shapes.mesh(part["shape"])
+            inside = [v for v in verts if v[1] > under and _in_cavity(body, v, margin)]
+            assert not inside, (o["id"], part["name"], inside[:3])
 
 
 # --- geometry.yaml checks ---------------------------------------------------------------

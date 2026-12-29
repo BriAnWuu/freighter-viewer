@@ -139,7 +139,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F model visibility', () => {
       expect(shown).not.toContain(`a330-200f.engine-${side}-${other}`)
     }
     expect(shown).toContain('a330-200f.fuselage')
-    expect(shown).toHaveLength(50) // 52 mesh nodes less the other engine pair
+    expect(shown).toHaveLength(54) // 56 mesh nodes less the other engine pair
   })
 
   /** Node IDs with a drawn part mesh, i.e. what is on screen. */
@@ -160,7 +160,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F model visibility', () => {
     expect(drawnMeshNodes()).toEqual(['a330-200f.nose-gear-fairing'])
   })
 
-  it('hides the fuselage with the windows and fairing under it', () => {
+  it('hides the fuselage with the windows, fairing and floors under it', () => {
     shownIds('pw4000', {
       hiddenIds: new Set(['a330-200f.fuselage']),
       isolatedId: null,
@@ -169,8 +169,12 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F model visibility', () => {
     expect(drawn).not.toContain('a330-200f.fuselage')
     expect(drawn).not.toContain('a330-200f.cabin-windows')
     expect(drawn).not.toContain('a330-200f.nose-gear-fairing')
+    expect(drawn).not.toContain('a330-200f.main-deck-floor')
+    expect(drawn).not.toContain('a330-200f.lower-deck-floor')
     expect(drawn).toContain('a330-200f.wings')
-    expect(drawn).toHaveLength(50 - 4)
+    // The cargo compartments belong to the cargo system, not the fuselage.
+    expect(drawn).toContain('a330-200f.main-deck-cargo-compartment')
+    expect(drawn).toHaveLength(54 - 6)
   })
 
   it('frames the shown model: about 60 m long and wide', () => {

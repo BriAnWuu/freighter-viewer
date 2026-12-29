@@ -75,6 +75,8 @@ describe.skipIf(!existsSync(bundlePath))('highlight on the A330-200F', () => {
       'a330-200f.cabin-windows',
       'a330-200f.cockpit-windows',
       'a330-200f.fuselage',
+      'a330-200f.lower-deck-floor',
+      'a330-200f.main-deck-floor',
       'a330-200f.nose-gear-fairing',
     ])
   })

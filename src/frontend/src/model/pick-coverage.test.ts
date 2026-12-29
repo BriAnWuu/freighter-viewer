@@ -1,7 +1,9 @@
 // @vitest-environment node
 // Every part the viewer draws can be clicked from at least one preset view:
 // rays aimed along a preset's direction at points of the part's meshes hit it
-// first (Phase 1 step 7.8).
+// first (Phase 1 step 7.8). The interior is the exception: it is inside the
+// fuselage, so it can be clicked once isolated (Phase 3 step 1) and, from
+// Phase 3 step 5, from an interior view.
 import { existsSync, readFileSync } from 'node:fs'
 import { Mesh, Raycaster, Vector3 } from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -9,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { buildLookups } from '../data/lookups.ts'
 import { applyOptions, defaultSelection } from '../data/options.ts'
 import type { AircraftBundle } from '../data/schema.ts'
+import { drawnIds } from '../state/visibility.ts'
 import { VIEW_PRESETS } from './camera.ts'
 import { resolveNodeId } from './nodeId.ts'
 import { isDrawn, pickNodeId } from './pick.ts'
@@ -25,6 +28,13 @@ const SAMPLES = 150
  * each part stops at its first clickable preset, and the limit is raised.
  */
 const TIMEOUT_MS = 30_000
+/** Drawn inside the fuselage: no exterior preset can reach them. */
+const INTERIOR = [
+  'a330-200f.lower-deck-cargo-compartments',
+  'a330-200f.lower-deck-floor',
+  'a330-200f.main-deck-cargo-compartment',
+  'a330-200f.main-deck-floor',
+]
 
 describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
   let gltf: GLTF
@@ -41,10 +51,19 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
    * For each drawn part, the first preset (in toolbar order) from which one
    * of its points can be clicked; empty if none.
    */
-  function coverage(engine: string): Map<string, Set<string>> {
+  function coverage(
+    engine: string,
+    isolatedId: string | null = null,
+  ): Map<string, Set<string>> {
     const options = { ...defaultSelection(bundle.aircraft), engine }
     const lookups = buildLookups(applyOptions(bundle, options))
-    applyNodeVisibility(gltf.scene, isNodeId, (id) => !!lookups.node(id))
+    const drawn = drawnIds(lookups, { hiddenIds: new Set(), isolatedId })
+    applyNodeVisibility(
+      gltf.scene,
+      isNodeId,
+      (id) => !!lookups.node(id),
+      (id) => drawn.has(id),
+    )
     gltf.scene.updateWorldMatrix(true, true)
 
     const points = new Map<string, Vector3[]>()
@@ -92,9 +111,21 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
     'every drawn part can be clicked from a preset view (%s)',
     (engine) => {
       const result = coverage(engine)
-      expect(result.size).toBe(50)
+      expect(result.size).toBe(54)
       const hidden = [...result].filter(([, presets]) => presets.size === 0)
-      expect(hidden.map(([id]) => id)).toEqual([])
+      expect(hidden.map(([id]) => id).sort()).toEqual(INTERIOR)
+    },
+    TIMEOUT_MS,
+  )
+
+  it(
+    'the interior can be clicked from a preset view once isolated',
+    () => {
+      for (const id of INTERIOR) {
+        const result = coverage('pw4000', id)
+        expect([...result.keys()], id).toEqual([id])
+        expect(result.get(id)!.size, id).toBeGreaterThan(0)
+      }
     },
     TIMEOUT_MS,
   )
