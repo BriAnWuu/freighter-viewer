@@ -1,0 +1,294 @@
+# Landing gear parts (Phase 3, step 2): the pieces of each gear leg the
+# placeholder model draws, so that an exploded gear can be selected part by
+# part (D2 in docs/plan/phase-3.md). Brakes, gear doors and actuators wait for
+# a source and a mesh.
+# Locators: AC section, AC page, then PDF page of the Dec 01/26 revision;
+# FAA-H-8083-31B chapter and printed page, then PDF page.
+nodes:
+  # --- Nose landing gear ----------------------------------------------------
+  - id: a330-200f.nose-landing-gear-shock-strut
+    parentId: a330-200f.nose-landing-gear
+    kind: component
+    name: Nose gear shock strut
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: [nose gear shock absorber, nose gear leg]
+    description: >-
+      The leg of the nose gear: an oleo-pneumatic shock absorber whose upper
+      cylinder is attached to the fuselage and whose lower piston carries the
+      axle of the twin-wheel assembly. The AC names the shock absorber and the
+      twin-wheel axle assembly; how it is built inside is generic.
+    function: Carries the nose on the ground and absorbs the shock of landing and taxiing.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, pp. 13-7–13-9 (PDF pp. 738–740)"
+  - id: a330-200f.nose-landing-gear-dragstay
+    parentId: a330-200f.nose-landing-gear
+    kind: component
+    name: Nose gear dragstay
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: [nose gear drag brace, nose gear drag strut]
+    description: >-
+      A two-piece dragstay supports the nose gear leg fore and aft. Lock links
+      lock it mechanically when the gear is fully extended; it folds at its
+      middle hinge when the gear retracts. The lock links are not drawn.
+    function: Holds the nose gear leg upright against its trunnion while the gear is down.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-17 (PDF p. 748), Figure 13-33"
+  - id: a330-200f.nose-landing-gear-torque-link
+    parentId: a330-200f.nose-landing-gear
+    kind: component
+    name: Nose gear torque link
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: [nose gear torque arm, nose gear torsion link]
+    description: >-
+      A pair of hinged links behind the shock strut, one end on the upper
+      cylinder and the other on the piston. Most shock struts have them; the
+      AC does not describe the A330's, so this part is generic.
+    function: >-
+      Stops the piston turning in its cylinder, so the wheels stay aligned with
+      the leg, and holds the piston in when the strut is fully extended.
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, pp. 13-9–13-10 (PDF pp. 740–741), Figure 13-19"
+  - id: a330-200f.nose-landing-gear-wheels
+    parentId: a330-200f.nose-landing-gear
+    kind: component
+    name: Nose wheels and tyres
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: [nose wheels, nose tyres, nose tires]
+    description: >-
+      Two wheels with radial tyres, one on each end of the nose gear axle.
+      Steering turns them through the leg: it is electro-hydraulic, powered by
+      the Green hydraulic system and controlled by the BSCU.
+    function: Carry the nose on the ground and steer the aircraft.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-9-0 pp. 6–7 (PDF pp. 152–153); §7-2-0 p. 5 (PDF p. 551)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-33 (PDF p. 764)"
+    specifications:
+      - key: tire-size
+        label: Nose gear tire size
+        value: 1050x395R16
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - key: tire-pressure
+        label: Nose gear tire pressure
+        value: 12.7
+        unit: bar
+        condition: at maximum ramp weight, weight variants WV000–WV002
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+
+  # --- Main landing gear, left ----------------------------------------------
+  - id: a330-200f.main-landing-gear-left-shock-strut
+    parentId: a330-200f.main-landing-gear-left
+    kind: component
+    name: Main gear shock strut, left
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: &mlg-strut-aliases [main gear shock absorber, main gear leg]
+    description: &mlg-strut-description >-
+      The main gear leg, hung from the wing at its trunnion. It holds an
+      oleo-pneumatic shock absorber, a shortening mechanism that shortens the
+      leg as it retracts, and the bogie pitch trimmer; its piston carries the
+      bogie beam. The shortening mechanism and pitch trimmer are not drawn
+      separately.
+    function: &mlg-strut-function Carries the aircraft's weight on the ground and absorbs the shock of landing and taxiing.
+    confidence: manufacturer
+    citations: &mlg-strut-citations
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, pp. 13-7–13-9 (PDF pp. 738–740); p. 13-17 (PDF p. 748)"
+  - id: a330-200f.main-landing-gear-left-bogie-beam
+    parentId: a330-200f.main-landing-gear-left
+    kind: component
+    name: Main gear bogie beam, left
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: &mlg-bogie-aliases [bogie, bogie truck]
+    description: &mlg-bogie-description >-
+      A beam pivoted at the foot of the shock strut, with an axle at each end
+      for the four wheels. In flight, with the gear extended, an articulation
+      linkage and the pitch trimmer hold it trailing, rear wheels low.
+    function: &mlg-bogie-function Spreads the gear's load over four wheels and lets them follow the runway surface.
+    confidence: manufacturer
+    citations: &mlg-bogie-citations
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, pp. 13-4–13-5 (PDF pp. 735–736)"
+  - id: a330-200f.main-landing-gear-left-sidestay
+    parentId: a330-200f.main-landing-gear-left
+    kind: component
+    name: Main gear sidestay, left
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: &mlg-sidestay-aliases [side brace, side strut, folding sidestay]
+    description: &mlg-sidestay-description >-
+      A folding brace from the shock strut inboard and up to the wing
+      structure. It is straight and locked with the gear down, and folds at
+      its middle hinge as the leg swings in towards the fuselage.
+    function: &mlg-sidestay-function Holds the main gear leg upright against sideways loads while the gear is down.
+    confidence: manufacturer
+    citations: &mlg-sidestay-citations
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-27 (PDF p. 758)"
+  - id: a330-200f.main-landing-gear-left-lockstay
+    parentId: a330-200f.main-landing-gear-left
+    kind: component
+    name: Main gear lockstay, left
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: &mlg-lockstay-aliases [lock link, locking link, downlock link]
+    description: &mlg-lockstay-description >-
+      A link between the sidestay and the shock strut, worked by the downlock
+      actuator. With the gear fully extended it holds the sidestay over centre,
+      locking it mechanically. The downlock actuator is not drawn.
+    function: &mlg-lockstay-function Locks the main gear down so that the sidestay cannot fold.
+    confidence: manufacturer
+    citations: &mlg-lockstay-citations
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-27 (PDF p. 758)"
+  - id: a330-200f.main-landing-gear-left-wheels
+    parentId: a330-200f.main-landing-gear-left
+    kind: component
+    name: Main wheels and tyres, left
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: &mlg-wheels-aliases [main wheels, main tyres, main tires]
+    description: &mlg-wheels-description >-
+      Four wheels with radial tyres, two on each axle of the bogie beam. The
+      brakes inside them are not drawn.
+    function: &mlg-wheels-function Carry the aircraft's weight on the ground and, through their brakes, stop it.
+    confidence: manufacturer
+    citations: &mlg-wheels-citations
+      - source: airbus-a330-ac
+        locator: "§2-9-0 p. 6 (PDF p. 152); §7-2-0 p. 5 (PDF p. 551)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-33 (PDF p. 764)"
+    specifications: &mlg-wheels-specs
+      - key: tire-size
+        label: Main gear tire size
+        value: 1400x530R23
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+      - key: tire-pressure
+        label: Main gear tire pressure
+        value: 14.2
+        unit: bar
+        condition: at maximum ramp weight, weight variants WV000–WV002
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§7-2-0 p. 5 (PDF p. 551), FIGURE-7-2-0-991-017-A01"
+
+  # --- Main landing gear, right (same as the left) ---------------------------
+  - id: a330-200f.main-landing-gear-right-shock-strut
+    parentId: a330-200f.main-landing-gear-right
+    kind: component
+    name: Main gear shock strut, right
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: *mlg-strut-aliases
+    description: *mlg-strut-description
+    function: *mlg-strut-function
+    confidence: manufacturer
+    citations: *mlg-strut-citations
+  - id: a330-200f.main-landing-gear-right-bogie-beam
+    parentId: a330-200f.main-landing-gear-right
+    kind: component
+    name: Main gear bogie beam, right
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: *mlg-bogie-aliases
+    description: *mlg-bogie-description
+    function: *mlg-bogie-function
+    confidence: manufacturer
+    citations: *mlg-bogie-citations
+  - id: a330-200f.main-landing-gear-right-sidestay
+    parentId: a330-200f.main-landing-gear-right
+    kind: component
+    name: Main gear sidestay, right
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: *mlg-sidestay-aliases
+    description: *mlg-sidestay-description
+    function: *mlg-sidestay-function
+    confidence: manufacturer
+    citations: *mlg-sidestay-citations
+  - id: a330-200f.main-landing-gear-right-lockstay
+    parentId: a330-200f.main-landing-gear-right
+    kind: component
+    name: Main gear lockstay, right
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: *mlg-lockstay-aliases
+    description: *mlg-lockstay-description
+    function: *mlg-lockstay-function
+    confidence: manufacturer
+    citations: *mlg-lockstay-citations
+  - id: a330-200f.main-landing-gear-right-wheels
+    parentId: a330-200f.main-landing-gear-right
+    kind: component
+    name: Main wheels and tyres, right
+    ata: "32"
+    areas: ["700"]
+    geometry: none
+    status: draft
+    aliases: *mlg-wheels-aliases
+    description: *mlg-wheels-description
+    function: *mlg-wheels-function
+    confidence: manufacturer
+    citations: *mlg-wheels-citations
+    specifications: *mlg-wheels-specs
