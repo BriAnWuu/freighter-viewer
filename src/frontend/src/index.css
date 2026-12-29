@@ -958,3 +958,13 @@ button.confidence:hover {
 .glossary-see-also {
   color: var(--muted);
 }
+
+.explode-control {
+  align-items: center;
+}
+
+.explode-control input[type='range'] {
+  width: 7rem;
+  margin: 0 0.4rem;
+  accent-color: #0b3d91;
+}

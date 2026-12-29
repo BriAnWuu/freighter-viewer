@@ -58,4 +58,17 @@ describe('DimensionsToggle', () => {
     expect(button).toBeEnabled()
     expect(button).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('is off while exploded, and comes back after', () => {
+    render(<DimensionsToggle />)
+    setReady(true)
+    const button = screen.getByRole('button', { name: 'Dimensions' })
+    fireEvent.click(button)
+    act(() => viewerStore.getState().toggleExplode())
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    act(() => viewerStore.getState().toggleExplode())
+    expect(button).toBeEnabled()
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+  })
 })

@@ -6,8 +6,8 @@ import { Box3, Matrix3, Vector3, type Object3D } from 'three'
 import { gltfName } from './nodeId.ts'
 
 /**
- * How far an object at its parent's bounds moves at factor 1, as a share of
- * the parent's reach from its centre toward the object (see `explodeOffset`).
+ * How far an object moves at factor 1, as a share of its distance from its
+ * parent's core (see `explodeOffset`).
  */
 export const SPREAD = 1
 
@@ -45,32 +45,24 @@ export function authoredOffset(object: Object3D): Vector3 | null {
  * object whose drawn meshes span `box`, exploding away from `parent` (the
  * drawn bounds of what it moves away from).
  *
- * The object's centre is measured from the parent's, on each axis in units of
- * the parent's half size, so a long fuselage pushes its windows out sideways
- * rather than along its length. The direction is that measure's; the distance
- * is `SPREAD` times the parent's reach in that direction (from its centre to
- * its bounds), scaled by how far out the object is: none at the centre, the
- * whole reach at the bounds. Objects spread in proportion, and one centred on
- * its parent does not move.
+ * The object moves straight out from the parent's core: the parent's bounds
+ * shrunk on every axis by its smallest half size, which leaves the centre
+ * line of a long fuselage, the mid-plane of a flat panel, or the centre of a
+ * cube. So the fuselage pushes its windows out sideways rather than along its
+ * length. The distance is `SPREAD` times the object's centre's distance from
+ * the core: objects spread in proportion, and one on the core does not move.
  */
 export function explodeOffset(box: Box3, parent: Box3): Vector3 {
-  const centre = parent.getCenter(new Vector3())
   const half = parent.getSize(new Vector3()).multiplyScalar(0.5)
-  const away = box.getCenter(new Vector3()).sub(centre)
-  const direction = new Vector3(
-    half.x > 0 ? away.x / half.x : 0,
-    half.y > 0 ? away.y / half.y : 0,
-    half.z > 0 ? away.z / half.z : 0,
+  const shrink = Math.min(half.x, half.y, half.z)
+  const core = new Box3(
+    parent.min.clone().addScalar(shrink),
+    parent.max.clone().subScalar(shrink),
   )
-  const out = direction.length()
-  if (out < 1e-6) return new Vector3()
-  direction.divideScalar(out)
-  const reach = Math.min(
-    ...(['x', 'y', 'z'] as const)
-      .filter((axis) => Math.abs(direction[axis]) > 1e-9)
-      .map((axis) => half[axis] / Math.abs(direction[axis])),
-  )
-  return direction.multiplyScalar(SPREAD * out * reach)
+  const centre = box.getCenter(new Vector3())
+  const away = centre.clone().sub(core.clampPoint(centre, new Vector3()))
+  if (away.length() < 1e-6) return new Vector3()
+  return away.multiplyScalar(SPREAD)
 }
 
 /** The bounds of an object's visible meshes, itself and all below it. */
@@ -88,11 +80,15 @@ export function drawnBounds(object: Object3D): Box3 {
  * to the last explosion first).
  *
  * Each object in scope with something drawn moves away from the nearest node
- * object above it that is also in scope, or, with none, from the drawn
- * bounds of everything in scope together, so the scope's own object stays
- * put. Offsets are relative to the parent object, so nested objects move with
- * their parent and then apart from it: a gear leg moves away from the
- * aircraft, and its parts away from the leg.
+ * object above it that is also in scope. Objects with none above them move
+ * away from an anchor, which stays put: the one of them whose bounds hold the
+ * centres of at least half of the others (the scope's own object; the
+ * fuselage, for the whole aircraft). With no such object they spread from
+ * the centre of everything in scope together (a group of doors). Offsets are relative to the
+ * parent object, so nested objects move with their parent and then apart
+ * from it: a gear leg moves away from the fuselage, and its parts away from
+ * the leg. An authored offset replaces the worked-out one, except on the
+ * anchor.
  */
 export function planExplosion(
   root: Object3D,
@@ -114,15 +110,22 @@ export function planExplosion(
   }
   visit(root, null)
 
-  const all = new Box3()
-  for (const { box } of objects) all.union(box)
   const boxes = new Map(objects.map(({ object, box }) => [object, box]))
+  const top = objects.filter(({ above }) => above === null)
+  const anchor = anchorOf(top)
+  const all = new Box3()
+  for (const { box } of top) all.union(box)
+  const middle = all.isEmpty() ? new Vector3() : all.getCenter(new Vector3())
+  const base = anchor
+    ? boxes.get(anchor)!
+    : new Box3(middle.clone(), middle.clone())
 
   const steps: ExplodeStep[] = []
   for (const { object, box, above } of objects) {
+    if (object === anchor) continue
     const world =
       authoredOffset(object) ??
-      explodeOffset(box, above ? boxes.get(above)! : all)
+      explodeOffset(box, above ? boxes.get(above)! : base)
     if (world.lengthSq() === 0) continue
     steps.push({
       object,
@@ -146,6 +149,29 @@ export function applyExplosion(explosion: Explosion, factor: number): void {
   }
 }
 
+/**
+ * The object whose bounds hold the centres of the most others, if that is at
+ * least half of them; the first such, if several tie.
+ */
+function anchorOf(
+  objects: readonly { object: Object3D; box: Box3 }[],
+): Object3D | null {
+  let best: Object3D | null = null
+  let most = -1
+  for (const { object, box } of objects) {
+    const held = objects.filter(
+      (o) =>
+        o.object !== object &&
+        box.containsPoint(o.box.getCenter(new Vector3())),
+    ).length
+    if (held > most) {
+      best = object
+      most = held
+    }
+  }
+  return best && most * 2 >= objects.length - 1 ? best : null
+}
+
 /** A direction in the model's frame, in the frame of the object's parent. */
 function toParentFrame(object: Object3D, world: Vector3): Vector3 {
   if (!object.parent) return world.clone()
@@ -153,4 +179,17 @@ function toParentFrame(object: Object3D, world: Vector3): Vector3 {
     .setFromMatrix4(object.parent.matrixWorld)
     .invert()
   return world.clone().applyMatrix3(toLocal)
+}
+
+/**
+ * `value` moved toward `target` by at most `step`, landing on it exactly, for
+ * animating the factor.
+ */
+export function stepToward(
+  value: number,
+  target: number,
+  step: number,
+): number {
+  if (Math.abs(target - value) <= step) return target
+  return value + Math.sign(target - value) * step
 }

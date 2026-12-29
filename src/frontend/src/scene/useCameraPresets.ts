@@ -32,7 +32,8 @@ const FLIGHT_MS = 700
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 
-const prefersReducedMotion = () =>
+/** The user asked for less motion: moves jump instead of flying. */
+export const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 

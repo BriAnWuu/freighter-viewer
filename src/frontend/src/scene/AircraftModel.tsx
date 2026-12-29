@@ -17,6 +17,7 @@ import { useViewer } from '../state/store.ts'
 import { drawnIds } from '../state/visibility.ts'
 import { DimensionsOverlay } from './DimensionsOverlay.tsx'
 import { useCameraPresets } from './useCameraPresets.ts'
+import { useExplosion } from './useExplosion.ts'
 
 /**
  * The aircraft's GLB, loaded with three's own GLTFLoader (the one the model
@@ -36,6 +37,7 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   const selectedId = useViewer((s) => s.selectedId)
   const hoveredId = useViewer((s) => s.hoveredId)
   const showDimensions = useViewer((s) => s.showDimensions)
+  const exploded = useViewer((s) => s.explode !== null)
   const visibility = useViewer((s) => s.visibility)
   const filter = useViewer((s) => s.filter)
   const select = useViewer((s) => s.select)
@@ -72,6 +74,10 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
     )
   }, [gltf.scene, nodeIds, lookups, visibility])
 
+  // Move the parts apart for the exploded view (after the visibility above,
+  // which the plan reads).
+  const apart = useExplosion(gltf.scene, isNodeId)
+
   useCursor(hoveredId !== null)
 
   // Tint the selected and hovered nodes, with everything under them, and
@@ -97,11 +103,13 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
 
   // The overlay measures the whole aircraft, so it is placed around the
   // whole configured model, whatever the user hid. It is off while a part is
-  // isolated: its lines would pull every view back out to the full aircraft.
+  // isolated: its lines would pull every view back out to the full aircraft;
+  // and while exploded or still coming back together, as the parts are not
+  // where it measures.
   const isolated = visibility.isolatedId !== null
   const dimensions = useMemo(
     () =>
-      showDimensions && !isolated && lookups
+      showDimensions && !isolated && !exploded && !apart && lookups
         ? dimensionLines(
             readMeasures(lookups),
             modelPoints(
@@ -111,7 +119,7 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
             ),
           )
         : [],
-    [gltf.scene, isNodeId, lookups, showDimensions, isolated],
+    [gltf.scene, isNodeId, lookups, showDimensions, isolated, exploded, apart],
   )
 
   // Framing on load, and the preset views.
