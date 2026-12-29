@@ -329,11 +329,53 @@ terms:
       down it stops the leg swinging about its trunnion; it folds at a hinge
       so the gear can retract.
     ata: "32"
-    seeAlso: [trunnion]
+    seeAlso: [trunnion, side-brace, lock-link]
     confidence: general-engineering
     citations:
       - source: faa-h-8083-31b
         locator: "Ch. 13, p. 13-17 (PDF p. 748), Figure 13-33"
+
+  - id: side-brace
+    term: Side brace
+    aliases: [sidestay, side strut]
+    definition: >-
+      A brace between a gear leg and the structure beside it, made of two
+      links hinged in the middle. Locked straight it keeps the leg from
+      moving sideways; it folds at the hinge when the gear retracts.
+    ata: "32"
+    seeAlso: [lock-link, drag-strut]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-27 (PDF p. 758)"
+
+  - id: lock-link
+    term: Lock link
+    aliases: [lockstay, locking link]
+    definition: >-
+      A link that pushes a folding brace just past straight, over centre, and
+      holds it there, so the brace cannot fold and the gear stays locked down
+      until the link is released for retraction.
+    ata: "32"
+    seeAlso: [side-brace, drag-strut]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, p. 13-27 (PDF p. 758)"
+
+  - id: torque-link
+    term: Torque link
+    aliases: [torque arm, torsion link, scissor link]
+    definition: >-
+      Two hinged arms joining a shock strut's outer cylinder to its sliding
+      piston. They let the piston move in and out but not turn, so the wheels
+      stay lined up, and they stop the piston sliding out of the cylinder.
+    ata: "32"
+    seeAlso: [oleo-strut]
+    confidence: general-engineering
+    citations:
+      - source: faa-h-8083-31b
+        locator: "Ch. 13, pp. 13-9–13-10 (PDF pp. 740–741), Figure 13-19"
 
   # --- Cargo and doors -------------------------------------------------------
   - id: uld

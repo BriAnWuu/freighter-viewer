@@ -157,9 +157,10 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
   _Not needed: D3 chose structure only (a). ULD outlines are in `docs/plan/ideas.md`._
 
 ### 2. Landing gear parts (after D2)
-- [ ] Gear component nodes under each leg, with functions from FAA-H-8083-31B
+- [x] Gear component nodes under each leg, with functions from FAA-H-8083-31B
   Ch. 13 and AC data where it exists; glossary terms where descriptions need
   them (side brace, lock link, torque link)
+  _Done: new `nodes/40-landing-gear-parts.yaml`, 14 component nodes, one per piece the model draws: nose gear shock strut, dragstay, torque link, wheels and tyres; per main gear shock strut, bogie beam, sidestay, lockstay, wheels and tyres. Named as the AC names them (§2-9-0 p. 6: "folding sidestay", "lockstay", "two-piece dragstay"), so they are `manufacturer` with the FAA handbook for how they work; the nose torque link is not in the AC and is `general-engineering`. The tyre size and pressure moved from the legs to the wheel nodes; spacings stay on the legs, where the layout reads them. Glossary: side brace, lock link and torque link (35 → 38 terms). All 14 stay `geometry: none` until the model item gives them objects (the layout check refuses a `mesh` node without one). 93 nodes._
 - [ ] Layout: the gear parts regrouped under their new ID-named objects, origins
   on their pivots (strut on the trunnion, bogie on its pivot, braces on their
   attach points)
@@ -257,3 +258,4 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 - 2026-12-24: Step 1 data done: floor nodes and compartment lengths. Floor heights found in the AC ground clearance table (measured from floor level), so they are sourced, not estimated. `geometry: mesh` moves to the model item.
 - 2026-12-24: Step 1 model done: hollow fuselage with the main deck door cut, floors and see-through cargo spaces. The belly fairing became an outside panel and the fin root moved up so neither shows inside; the wing roots still do, slightly (step 5). Pick coverage now expects the interior to be clickable only when isolated.
 - 2026-12-29: Step 1 done: interior pickable from an interior view (skin hidden) in pick coverage; cargo-space material checked in the GLB. ULD item closed as not needed (D3).
+- 2026-12-29: Step 2 data done: 14 gear part nodes named from the AC's gear description, tyre specs moved to the wheel nodes, three glossary terms.
