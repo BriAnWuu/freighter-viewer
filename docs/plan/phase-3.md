@@ -185,17 +185,21 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
   _Done (`model/explode-model.test.ts`): exploding the fuselage puts every vertex of the fairing and windows outside its skin (a ray from the middle of the skin's cross-section at each vertex's station reaches the skin first), and no two of them (each object's left and right sides as wholes) overlap. The doors are not in the fuselage's subtree (they are their own system, ATA 52), so they are tested with the whole aircraft exploded: every door, and the fairing and windows, outside the skin, no two doors overlapping. Each gear leg (both mains and the nose): its parts overlap at rest and not when exploded. Factor 0 after 0.63 gives every world matrix back exactly. The URL: `?explode=<node>`, or the aircraft's ID for the whole aircraft, opens fully exploded (the amount is not written); an unknown value is dropped. Checked in a headless browser with an exploded nose gear link._
 
 ### 4. Section view (clipping planes)
-- [ ] `model/section.ts`: a clipping plane (renderer local clipping) with
+- [x] `model/section.ts`: a clipping plane (renderer local clipping) with
   presets: fuselage cross-section at a station (slider along z), fuselage
   longitudinal (centreline), wing (spanwise station), engine (through the
   nacelle axis)
-- [ ] Cut faces readable: back faces in a flat section colour; stencil caps
+  _Done: one plane on the model's own materials (not the renderer's global planes, so the floor grid and overlays are never cut; the Canvas turns on local clipping). Presets: fuselage cross-section (metres from the nose, keeps what is aft, so the cut faces the front views), fuselage lengthwise, wing and engine (metres left of the centreline, keeping what is right of it, so the cut faces the left-hand views). Each preset's range comes from the configured model, whatever is hidden: the fuselage's length or width, the left wing from the fuselage's side to the tip, across the left engine (its axis is the start). A toolbar menu picks one, and a slider moves it, labelled in words ("20.0 m from the nose", "9.4 m left of the centreline"); the store keeps the preset and value (none: the preset's start)._
+- [x] Cut faces readable: back faces in a flat section colour; stencil caps
   only if that proves unreadable (see pivots)
-- [ ] Picking ignores clipped-away geometry; the preset views and Zoom to
+  _Done without caps: a shader define colours back faces red on the meshes the plane cuts (checked every frame, as exploded parts move). The model's materials are double-sided already (Blender's export), so back faces show at silhouettes; colouring all of them speckled the whole model, so only cut meshes get it. A cut shell reads as a red band (the fuselage wall) or a red fill (the fin, the nose, the nacelles). See-through cargo spaces are clipped but not coloured. Checked in a headless browser for all four presets._
+- [x] Picking ignores clipped-away geometry; the preset views and Zoom to
   still work with a section on
-- [ ] Tests: a fuselage cross-section shows the main deck floor and lower
+  _Done: hover and click drop hits on the cut-away side (three's raycaster ignores clipping); Zoom to samples only kept points and lets nothing cut away block its rays, so a part wholly cut away gives no close-up. The preset views frame the whole drawn model as before._
+- [x] Tests: a fuselage cross-section shows the main deck floor and lower
   deck compartments; a section through a gear leg; clicks on the cut-away
   side miss; section in the URL (`?section=<preset>:<value>`)
+  _Done (`model/section-model.test.ts`): half way along the forward lower deck compartment, the cross-section cuts the main deck floor and the compartment; from ahead, a ray at floor height picks the floor (the nose without the section), and one into the hold meets nothing before the cut. A wing-preset plane through the left main leg's strut cuts the strut and bogie beam, and a ray from outboard picks the strut's inside behind the cut. At 20 m, a ray at the cockpit from the side picks nothing (something without the section). Zoom to frames the floor on the kept side and gives nothing for the cockpit windows. URL: `?section=<preset>` or `<preset>:<metres>`, unknown presets dropped. Unit tests for the planes, ranges, hit filter, material changes and the control. The close-up test's limit went from 30 to 60 s: it took about 27 s alone and ran over with the new model tests beside it._
 
 ### 5. Exterior and interior views; cargo door animation
 - [ ] Interior view: a camera preset inside the main deck (and one in the
@@ -269,3 +273,4 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 - 2026-12-29: Step 3 item 1 done: `model/explode.ts` (worked-out offsets with authored overrides from `geometry.yaml` via glTF extras for the gear parts; exact restore at 0).
 - 2026-12-29: Step 3 item 2 done: Explode toggle and slider; scope fixed at turn-on (selection's assembly or whole aircraft); animated, then framed. Whole aircraft anchored on the fuselage, offsets straight out from the parent's core; objects on both sides of the centreline (the wings) split into their two sides.
 - 2026-12-29: Step 3 done: picking, highlight and Zoom to tested on the moved parts; fuselage, doors and gear come apart without overlap on the real model; exact restore; `?explode=<id>` in the URL.
+- 2026-12-29: Step 4 done: section view with four presets and a slider; cut faces red on cut meshes only (no caps needed); picking and Zoom to skip the cut-away side; `?section=<preset>:<metres>`.

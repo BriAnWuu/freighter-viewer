@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DataLoadError, type LoadedAircraft } from '../data/loader.ts'
 import type { AircraftBundle } from '../data/schema.ts'
 import { makeBundle, makeNode, makeTerm } from '../data/test-fixtures.ts'
-import { createViewerStore } from './store.ts'
+import { createViewerStore, parseSection } from './store.ts'
 
 // test-plane, option engine: alpha (default) | beta, with
 //   engine
@@ -500,5 +500,47 @@ describe('explode', () => {
     s.getState().toggleExplode()
     await s.getState().load()
     expect(s.getState().explode).toBeNull()
+  })
+})
+
+describe('section', () => {
+  it('shows a preset at its start, moves it, and turns off', async () => {
+    const store = await readyStore()
+    expect(store.getState().section).toBeNull()
+    store.getState().setSectionValue(3)
+    expect(store.getState().section).toBeNull()
+    store.getState().setSection('wing')
+    expect(store.getState().section).toEqual({ preset: 'wing', value: null })
+    store.getState().setSectionValue(12)
+    store.getState().setSectionValue(Number.NaN)
+    expect(store.getState().section).toEqual({ preset: 'wing', value: 12 })
+    store.getState().setSection('engine')
+    expect(store.getState().section).toEqual({ preset: 'engine', value: null })
+    store.getState().setSection(null)
+    expect(store.getState().section).toBeNull()
+  })
+
+  it('loads from the request and resets on the next load', async () => {
+    const store = await readyStore({ section: 'fuselage-long:-0.5' })
+    expect(store.getState().section).toEqual({
+      preset: 'fuselage-long',
+      value: -0.5,
+    })
+    await store.getState().load()
+    expect(store.getState().section).toBeNull()
+  })
+})
+
+describe('parseSection', () => {
+  it.each([
+    ['wing', { preset: 'wing', value: null }],
+    ['wing:7.25', { preset: 'wing', value: 7.25 }],
+    ['wing:abc', { preset: 'wing', value: null }],
+    ['wing:', { preset: 'wing', value: null }],
+    ['nope:3', null],
+    ['wing:3:4', null],
+    ['', null],
+  ])('reads %j', (text, expected) => {
+    expect(parseSection(text)).toEqual(expected)
   })
 })

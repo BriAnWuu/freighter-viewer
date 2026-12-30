@@ -12,12 +12,14 @@ import {
 } from '../model/highlight.ts'
 import { CLICK_SLOP, pickNodeId } from '../model/pick.ts'
 import { applyNodeVisibility, modelUrl } from '../model/scene.ts'
+import { unclipped } from '../model/section.ts'
 import { filterView, isFiltering } from '../state/filter.ts'
 import { useViewer } from '../state/store.ts'
 import { drawnIds } from '../state/visibility.ts'
 import { DimensionsOverlay } from './DimensionsOverlay.tsx'
 import { useCameraPresets } from './useCameraPresets.ts'
 import { useExplosion } from './useExplosion.ts'
+import { useSection } from './useSection.ts'
 
 /**
  * The aircraft's GLB, loaded with three's own GLTFLoader (the one the model
@@ -78,6 +80,10 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   // which the plan reads).
   const apart = useExplosion(gltf.scene, isNodeId)
 
+  // Cut the model with the section plane, if any. Picking skips what it
+  // cuts away: three's raycaster ignores clipping.
+  const plane = useSection(gltf.scene, isNodeId)
+
   useCursor(hoveredId !== null)
 
   // Tint the selected and hovered nodes, with everything under them, and
@@ -129,14 +135,14 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   // first); stopping propagation keeps it to one call per event.
   const onPointer = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
-    const id = pickNodeId(e.intersections, isNodeId, prefer)
+    const id = pickNodeId(unclipped(e.intersections, plane), isNodeId, prefer)
     hover(id)
   }
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (e.delta > CLICK_SLOP) return
-    select(pickNodeId(e.intersections, isNodeId, prefer))
+    select(pickNodeId(unclipped(e.intersections, plane), isNodeId, prefer))
   }
 
   return (
