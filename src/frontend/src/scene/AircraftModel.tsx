@@ -19,7 +19,7 @@ import { drawnIds } from '../state/visibility.ts'
 import { DimensionsOverlay } from './DimensionsOverlay.tsx'
 import { useCameraPresets } from './useCameraPresets.ts'
 import { useExplosion } from './useExplosion.ts'
-import { useSection } from './useSection.ts'
+import { useSection, useSectionScope } from './useSection.ts'
 
 /**
  * The aircraft's GLB, loaded with three's own GLTFLoader (the one the model
@@ -40,6 +40,7 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   const hoveredId = useViewer((s) => s.hoveredId)
   const showDimensions = useViewer((s) => s.showDimensions)
   const exploded = useViewer((s) => s.explode !== null)
+  const sectioned = useViewer((s) => s.section !== null)
   const visibility = useViewer((s) => s.visibility)
   const filter = useViewer((s) => s.filter)
   const select = useViewer((s) => s.select)
@@ -64,25 +65,28 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
     [matches],
   )
 
-  // Hide the objects of nodes the current options leave out, and the parts
-  // the user hid or isolated away.
+  // What a section cuts: only that is drawn while one is on.
+  const sectionScope = useSectionScope(gltf.scene, isNodeId)
+
+  // Hide the objects of nodes the current options leave out, the parts the
+  // user hid or isolated away, and what a section does not cut.
   useLayoutEffect(() => {
     const drawn = lookups ? drawnIds(lookups, visibility) : new Set<string>()
     applyNodeVisibility(
       gltf.scene,
       (id) => nodeIds.has(id),
       (id) => lookups?.node(id) !== undefined,
-      (id) => drawn.has(id),
+      (id) => drawn.has(id) && (!sectionScope || sectionScope.has(id)),
     )
-  }, [gltf.scene, nodeIds, lookups, visibility])
+  }, [gltf.scene, nodeIds, lookups, visibility, sectionScope])
 
   // Move the parts apart for the exploded view (after the visibility above,
   // which the plan reads).
   const apart = useExplosion(gltf.scene, isNodeId)
 
-  // Cut the model with the section plane, if any. Picking skips what it
-  // cuts away: three's raycaster ignores clipping.
-  const plane = useSection(gltf.scene, isNodeId)
+  // Cut the model with the section, if any. Picking skips what it cuts
+  // away: three's raycaster ignores clipping.
+  const { clip, ghosts } = useSection(gltf.scene, isNodeId, sectionScope)
 
   useCursor(hoveredId !== null)
 
@@ -110,12 +114,17 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   // The overlay measures the whole aircraft, so it is placed around the
   // whole configured model, whatever the user hid. It is off while a part is
   // isolated: its lines would pull every view back out to the full aircraft;
-  // and while exploded or still coming back together, as the parts are not
-  // where it measures.
+  // while exploded or still coming back together, as the parts are not
+  // where it measures; and with a section on, which draws one part only.
   const isolated = visibility.isolatedId !== null
   const dimensions = useMemo(
     () =>
-      showDimensions && !isolated && !exploded && !apart && lookups
+      showDimensions &&
+      !isolated &&
+      !exploded &&
+      !apart &&
+      !sectioned &&
+      lookups
         ? dimensionLines(
             readMeasures(lookups),
             modelPoints(
@@ -125,24 +134,33 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
             ),
           )
         : [],
-    [gltf.scene, isNodeId, lookups, showDimensions, isolated, exploded, apart],
+    [
+      gltf.scene,
+      isNodeId,
+      lookups,
+      showDimensions,
+      isolated,
+      exploded,
+      apart,
+      sectioned,
+    ],
   )
 
   // Framing on load, and the preset views.
-  useCameraPresets(gltf.scene, isNodeId, dimensions)
+  useCameraPresets(gltf.scene, isNodeId, dimensions, clip)
 
   // One handler on the root sees every hit (`e.intersections`, nearest
   // first); stopping propagation keeps it to one call per event.
   const onPointer = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
-    const id = pickNodeId(unclipped(e.intersections, plane), isNodeId, prefer)
+    const id = pickNodeId(unclipped(e.intersections, clip), isNodeId, prefer)
     hover(id)
   }
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (e.delta > CLICK_SLOP) return
-    select(pickNodeId(unclipped(e.intersections, plane), isNodeId, prefer))
+    select(pickNodeId(unclipped(e.intersections, clip), isNodeId, prefer))
   }
 
   return (
@@ -153,6 +171,8 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
         onPointerOut={onPointer}
         onClick={onClick}
       />
+      {/* Beside the model, not in it: never picked, bounded or exploded. */}
+      <primitive object={ghosts.group} />
       {dimensions.length > 0 && <DimensionsOverlay lines={dimensions} />}
     </>
   )

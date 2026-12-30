@@ -20,10 +20,10 @@ import {
 } from '../data/options.ts'
 import type { AircraftBundle, Confidence } from '../data/schema.ts'
 import type { ViewPresetId } from '../model/camera.ts'
-import {
-  sectionPreset,
-  type SectionPresetId,
-  type SectionRanges,
+import type {
+  SectionPresetId,
+  SectionRanges,
+  SectionStyle,
 } from '../model/section.ts'
 import {
   NO_FILTER,
@@ -32,6 +32,12 @@ import {
   type FilterDimension,
 } from './filter.ts'
 import { explodeScope, type Explode } from './explode.ts'
+import {
+  newSection,
+  parseSection,
+  sectionScopeFor,
+  type Section,
+} from './section.ts'
 import { drawnIds, NOTHING_HIDDEN, type Visibility } from './visibility.ts'
 
 export interface LoadRequest {
@@ -48,8 +54,8 @@ export interface LoadRequest {
    */
   explodeId?: string
   /**
-   * The section to show once loaded: `<preset>` or `<preset>:<value>`
-   * (metres); an unknown preset is ignored.
+   * The section to show once loaded (see state/section.ts `parseSection`);
+   * an unknown preset is ignored, and so is a node not in the configuration.
    */
   section?: string
   /** Source to open in the Sources tab once loaded; ignored if not cited. */
@@ -69,6 +75,7 @@ export type SourcesTarget =
 export type ViewRequest =
   | { preset: ViewPresetId | 'refit'; seq: number }
   | { preset: 'zoom'; nodeId: string; seq: number }
+  | { preset: 'section'; seq: number }
 
 export type ViewerState = {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -100,14 +107,15 @@ export type ViewerState = {
   explode: Explode | null
 
   /**
-   * The section view, or null: a preset and where its plane is (null for
-   * the preset's start). Reset when an aircraft loads; kept across option
-   * changes.
+   * The section view, or null: a preset, where its plane is, what it cuts
+   * and how (state/section.ts). Reset when an aircraft loads; kept across
+   * option changes.
    */
   section: Section | null
   /**
-   * Each preset's value range on the loaded model, set by the 3D scene
-   * (null until it has loaded). The section control reads it.
+   * Each preset's value range and landmarks on the loaded model, for what
+   * the section cuts, set by the 3D scene (null until it has loaded). The
+   * section control reads it.
    */
   sectionRanges: SectionRanges | null
 
@@ -151,10 +159,22 @@ export type ViewerState = {
   toggleExplode(): void
   /** Sets how far apart the exploded view is, 0 to 1; ignored when off. */
   setExplodeFactor(factor: number): void
-  /** Shows a section preset at its start, or none. */
+  /**
+   * Shows a section preset at its start, or none, and faces the cut. Turned
+   * on, it cuts the selection (see `sectionScopeFor`); a new preset keeps
+   * what is cut and how.
+   */
   setSection(preset: SectionPresetId | null): void
   /** Moves the section plane; ignored with no section. */
   setSectionValue(value: number): void
+  /** Cuts something else (see `Section.scopeId`), from its start. */
+  setSectionScope(scopeId: string | null): void
+  /** Cuts or slices. */
+  setSectionStyle(style: SectionStyle): void
+  /** Keeps what is cut away as a ghost, or not. */
+  setSectionGhosts(ghosts: boolean): void
+  /** Moves the camera to look at the cut face. */
+  faceSection(): void
   setSectionRanges(ranges: SectionRanges | null): void
   /** Hides or shows a node and its subtree. Unknown IDs are ignored. */
   setHidden(id: string, hidden: boolean): void
@@ -176,24 +196,8 @@ export type ViewerState = {
   showGlossary(termId?: string | null): void
 }
 
-export interface Section {
-  preset: SectionPresetId
-  /** Metres, as the preset measures them; null for the preset's start. */
-  value: number | null
-}
-
-/** A `section` query value (`<preset>` or `<preset>:<value>`), or null. */
-export function parseSection(text: string | null | undefined): Section | null {
-  if (!text) return null
-  const [id = '', value, ...rest] = text.split(':')
-  const preset = sectionPreset(id)
-  if (!preset || rest.length > 0) return null
-  const number = value === undefined ? null : Number(value)
-  if (number !== null && (value === '' || !Number.isFinite(number))) {
-    return { preset: preset.id, value: null }
-  }
-  return { preset: preset.id, value: number }
-}
+export type { Section } from './section.ts'
+export { parseSection } from './section.ts'
 
 export type ViewerStore = ReturnType<typeof createViewerStore>
 
@@ -208,6 +212,17 @@ function nearestShown(
     if (next.node(ancestor.id)) return ancestor.id
   }
   return null
+}
+
+/** A requested section, with a node it cuts that is not configured dropped. */
+function loadedSection(
+  text: string | undefined,
+  lookups: AircraftLookups,
+): Section | null {
+  const section = parseSection(text)
+  const scopeId = section?.scopeId ?? null
+  if (!section || scopeId === null) return section
+  return lookups.node(scopeId) ? section : { ...section, scopeId: null }
 }
 
 export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
@@ -279,7 +294,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
               ? { ...NOTHING_HIDDEN, isolatedId: isolateId }
               : NOTHING_HIDDEN,
           explode,
-          section: parseSection(request.section),
+          section: loadedSection(request.section, lookups),
           panel: known ? 'glossary' : cited ? 'sources' : 'details',
           sourcesTarget: cited ? { source: sourceId } : null,
           termId: known ? termId : null,
@@ -316,8 +331,15 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     },
 
     setOption(group, choice) {
-      const { bundle, options, lookups, selectedId, visibility, explode } =
-        get()
+      const {
+        bundle,
+        options,
+        lookups,
+        selectedId,
+        visibility,
+        explode,
+        section,
+      } = get()
       if (!bundle) return
       const next = resolveSelection(bundle.aircraft, {
         ...options,
@@ -343,6 +365,11 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         lookups: nextLookups,
         selectedId: nearestShown(selectedId, lookups, nextLookups),
         explode: explode ? { ...explode, scopeId } : null,
+        // A cut node the switch leaves out passes to its parent.
+        section: section && {
+          ...section,
+          scopeId: nearestShown(section.scopeId, lookups, nextLookups),
+        },
         hoveredId: null,
         visibility:
           isolatedId === visibility.isolatedId
@@ -389,13 +416,56 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     },
 
     setSection(preset) {
-      set({ section: preset ? { preset, value: null } : null })
+      const { section, lookups, visibility, selectedId, faceSection } = get()
+      if (preset === null || !lookups) {
+        set({ section: null })
+        return
+      }
+      set({
+        section: section
+          ? { ...section, preset, value: null }
+          : newSection(
+              preset,
+              sectionScopeFor(
+                lookups,
+                drawnIds(lookups, visibility),
+                selectedId,
+              ),
+            ),
+      })
+      faceSection()
     },
 
     setSectionValue(value) {
       const { section } = get()
       if (!section || !Number.isFinite(value)) return
       set({ section: { ...section, value } })
+    },
+
+    setSectionScope(scopeId) {
+      const { section, faceSection } = get()
+      if (!section) return
+      set({ section: { ...section, scopeId, value: null } })
+      faceSection()
+    },
+
+    setSectionStyle(style) {
+      const { section, faceSection } = get()
+      if (!section || section.style === style) return
+      set({ section: { ...section, style } })
+      faceSection()
+    },
+
+    setSectionGhosts(ghosts) {
+      const { section } = get()
+      if (!section) return
+      set({ section: { ...section, ghosts } })
+    },
+
+    faceSection() {
+      if (!get().section) return
+      const seq = (get().viewRequest?.seq ?? 0) + 1
+      set({ viewRequest: { preset: 'section', seq } })
     },
 
     setSectionRanges(ranges) {

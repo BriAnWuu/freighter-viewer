@@ -9,9 +9,9 @@ import {
   type ViewPresetId,
 } from '../model/camera.ts'
 import { closeUpView } from '../model/closeUp.ts'
+import { sectionView, type SectionClip } from '../model/section.ts'
 import type { DimensionLine } from '../model/dimensions.ts'
 import { useViewer } from '../state/store.ts'
-import { useSectionPlane } from './useSection.ts'
 
 /** The part of drei's OrbitControls (`makeDefault`) used here. */
 interface Controls {
@@ -44,14 +44,17 @@ export const prefersReducedMotion = () =>
  * except when the store asks for a move: a preset view (`showView`), a
  * refit after isolation changes, which frames what is drawn from the current
  * direction, or a close-up of a node (`zoomTo`), from a direction it can be
- * seen from. Each is a short, eased flight. Grabbing the view with the
+ * seen from, or a view of a section's cut face (`faceSection`). Each is a
+ * short, eased flight. Grabbing the view with the
  * mouse ends a flight where it is. The views leave room for `dimensions`,
- * the overlay lines now drawn (none when it is off).
+ * the overlay lines now drawn (none when it is off). Close-ups look at what
+ * the `section` leaves drawn.
  */
 export function useCameraPresets(
   scene: Object3D,
   isNodeId: (id: string) => boolean,
   dimensions: readonly DimensionLine[],
+  section: SectionClip | null = null,
 ) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls) as Controls | null
@@ -62,8 +65,13 @@ export function useCameraPresets(
   // A request made before this model loaded is not replayed.
   const handled = useRef(request?.seq ?? 0)
   const flight = useRef<Flight | null>(null)
-  // A close-up looks at what the section leaves drawn.
-  const plane = useSectionPlane()
+  // A request to face the cut waits a frame: the section it asks about may
+  // still be settling (new ranges come in after the request).
+  const facing = useRef(false)
+  const latestSection = useRef(section)
+  useLayoutEffect(() => {
+    latestSection.current = section
+  }, [section])
 
   const viewOf = useCallback(
     (id: ViewPresetId | 'refit'): CameraView | null => {
@@ -112,10 +120,10 @@ export function useCameraPresets(
         current,
         camera.fov,
         camera.aspect,
-        plane,
+        section,
       )
     },
-    [camera, controls, scene, isNodeId, lookups, plane],
+    [camera, controls, scene, isNodeId, lookups, section],
   )
 
   // Frame each newly loaded model once.
@@ -130,31 +138,42 @@ export function useCameraPresets(
     framed.current = scene
   }, [scene, camera, controls, viewOf])
 
+  const flyTo = useCallback(
+    (to: CameraView) => {
+      if (!controls) return
+      if (prefersReducedMotion()) {
+        flight.current = null
+        camera.position.copy(to.position)
+        controls.target.copy(to.target)
+        controls.update()
+        return
+      }
+      flight.current = {
+        from: {
+          position: camera.position.clone(),
+          target: controls.target.clone(),
+        },
+        to,
+        startedAt: performance.now(),
+      }
+    },
+    [camera, controls],
+  )
+
   // Fly to a requested preset.
   useEffect(() => {
     if (!controls || !request || request.seq === handled.current) return
     handled.current = request.seq
+    if (request.preset === 'section') {
+      facing.current = true
+      return
+    }
     const to =
       request.preset === 'zoom'
         ? closeUpOf(request.nodeId)
         : viewOf(request.preset)
-    if (!to) return
-    if (prefersReducedMotion()) {
-      flight.current = null
-      camera.position.copy(to.position)
-      controls.target.copy(to.target)
-      controls.update()
-      return
-    }
-    flight.current = {
-      from: {
-        position: camera.position.clone(),
-        target: controls.target.clone(),
-      },
-      to,
-      startedAt: performance.now(),
-    }
-  }, [request, controls, camera, viewOf, closeUpOf])
+    if (to) flyTo(to)
+  }, [request, controls, viewOf, closeUpOf, flyTo])
 
   // The user taking hold of the view ends a flight.
   useEffect(() => {
@@ -167,6 +186,15 @@ export function useCameraPresets(
   }, [controls])
 
   useFrame((state) => {
+    if (facing.current) {
+      facing.current = false
+      const clip = latestSection.current
+      const view =
+        clip && camera instanceof PerspectiveCamera
+          ? sectionView(scene, clip, camera.fov, camera.aspect)
+          : null
+      if (view) flyTo(view)
+    }
     const f = flight.current
     const orbit = state.controls as Controls | null
     if (!f || !orbit) return

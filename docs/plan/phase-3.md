@@ -122,6 +122,22 @@ are one mesh, so the area filter cannot separate left from right.
     public Airbus source (e.g. FAST magazine) places them. Decide before
     step 6.
 
+- [x] **D5. What a scoped section cuts.** Decided 2026-12-30: (b), the subtree plus objects lying inside the scope's bounds, as recommended. A section now cuts its scope only (design A), but the data tree does not hold everything inside a part: the cargo compartments are under cargo handling, not the fuselage, and the only sourced `houses` link from the fuselage is the nose gear. Options:
+  - **(a) The scope's subtree only.** Simple and data-led, but a fuselage
+    cross-section would leave the cargo spaces whole inside the cut skin.
+  - **(b) The subtree, plus objects lying inside the scope's bounds**
+    (each drawn object whose bounds fall within the scope object's bounds,
+    with a small tolerance): the fuselage takes in its cargo spaces, doors,
+    windows, probes and antennas; the wing its slats, flaps, spoilers and
+    ailerons; not the engines or gear legs, which hang out of it. Geometric,
+    so it works for any aircraft without new data.
+  - **(c) The subtree, plus nodes the scope `houses`** (relationships).
+    Data-led, but needs new sourced links (the AC's fuselage description
+    supports "houses the main and lower deck compartments"), and pulls in the
+    nose gear leg, most of which hangs below the fuselage.
+  - *Recommendation:* (b). It is what the eye expects a cut through the
+    fuselage to show, and needs no new data. Decide before step 4b.
+
 ## Plan
 
 One PR per item, as before. Step 1 builds the model content the other steps
@@ -201,6 +217,64 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
   side miss; section in the URL (`?section=<preset>:<value>`)
   _Done (`model/section-model.test.ts`): half way along the forward lower deck compartment, the cross-section cuts the main deck floor and the compartment; from ahead, a ray at floor height picks the floor (the nose without the section), and one into the hold meets nothing before the cut. A wing-preset plane through the left main leg's strut cuts the strut and bogie beam, and a ray from outboard picks the strut's inside behind the cut. At 20 m, a ray at the cockpit from the side picks nothing (something without the section). Zoom to frames the floor on the kept side and gives nothing for the cockpit windows. URL: `?section=<preset>` or `<preset>:<metres>`, unknown presets dropped. Unit tests for the planes, ranges, hit filter, material changes and the control. The close-up test's limit went from 30 to 60 s: it took about 27 s alone and ran over with the new model tests beside it._
 
+### 4b. Section view redesign (after D5)
+Step 4 cuts the whole aircraft with one plane, deletes the far side, and
+leaves the camera where it was. Planned 2026-12-30 with the user: designs A
+(scoped cut), B (ghosted remainder) and C (slice), landmark stops, and a
+camera that faces the cut. Caps, a 2D section panel and the other UX ideas
+went to [ideas.md](ideas.md).
+- Revised 2026-12-30 with the user, after a first pass: only what a section cuts is drawn; wing and engine each get the fuselage's two cuts, lengthwise (`wing`, `engine`) and cross-section (`wing-cross`, both wings at a station; `engine-cross`, across the nacelle); slices have a fixed thickness per preset. (Level cuts were tried first, a misreading of "horizontal", and replaced.)
+- [x] **Scope (A):** a section cuts one assembly and what D5 adds to it;
+  the rest of the aircraft stays whole. The scope is fixed when the section
+  is turned on, as for Explode: the selected assembly (the same rule as
+  `explodeScope`), or, with nothing selected, the preset's own part
+  (fuselage, wing, left engine). A "Whole aircraft" choice keeps today's
+  behaviour. The menu says what will be cut; the URL gains it
+  (`?section=<preset>:<metres>@<node>`, the node left out for the preset's
+  own part)
+  _Done: a section cuts the node it was turned on with (the selection, if anything under it is drawn; a single part is enough, unlike Explode) or, with nothing selected, the preset's own part; the section options show a menu back to the preset's own part when a node was chosen (no label otherwise: the preset menu names the part). Revised 2026-12-30 with the user: only what is cut is drawn while a section is on (the scope joins hide and isolate in what is drawn), so there is no "Whole aircraft" choice, the camera has nothing else in its way, and the dimensions overlay is off, as when isolated. What else it takes in follows D5 (b), refined on the real model: an assembly is judged whole (up to, not including, a system), so a gear leg is in or out together, and it must fit the scope's bounds near it (within 2 m across the span), so the wing does not take in antennas on the fuselage between the wings. The fuselage takes in its floors, cargo spaces, doors, windows, probes, antennas and lights; the wing its slats, flaps, spoilers, ailerons, the pylons and landing lights; gear legs and engines stay whole. Ranges span a chosen node, from its middle, with its landmarks; a new preset keeps what is cut and how. URL: `section=<preset>[:<metres>][@<node>][,slice][,bare]`; a node not in the configuration (or the aircraft's ID) is dropped, and an option switch hands a left-out variant to its parent._
+- [x] **Ghosted remainder (B):** the cut-away part of the scope stays as a
+  faint, unlit ghost (one-sided, no depth write, drawn after the solid
+  parts), so the cut keeps its context. Ghosts live in their own group
+  beside the GLB scene, sharing its geometry, with their world matrices
+  copied each frame, so picking, bounds, Explode, Zoom to and the mesh ↔ data
+  checks never see them. A toggle hides them (cut-away gone, as in step 4)
+  _Done: `SectionGhosts` in model/section.ts: one flat, see-through ghost per cut mesh (shared geometry, one material clipped to the cut-away side: the plane reversed, or for a slice outside the slab with `clipIntersection`), copying its source's world matrix and visibility every frame, so it follows Explode, hide and isolate. Drawn beside the model, not in it, and not raycastable. "Show what is cut away" in the options turns it off (`,bare` in the URL)._
+- [x] **Slice (C):** a "Slice" style beside "Cut": two parallel planes a
+  slab apart keep only the slab (`clipIntersection` off), with the scope
+  ghosted on both sides. Thickness slider, default 0.5 m for the fuselage
+  cross-section (enough to show the floors and the hold contours, thin enough
+  to read as a profile), from 0.1 m to 5 m. Cut faces on both sides of the
+  slab in the section colour
+  _Done: Cut and Slice buttons in the options; a slice is two planes facing each other, a slab centred on the value. Revised with the user: the thickness is fixed per preset, shown on the button ("Slice 5 m"): fuselage cross-section 5 m, fuselage lengthwise 1.2 m, wing 2.5 m, engine 0.5 m (both cuts of each); `slice:<metres>` in an older link reads as a slice. Both faces show in the section colour._
+- [x] **Landmark stops:** each preset lists landmarks by node slug, measured
+  at the node's centre on the preset's axis, and kept if drawn in the
+  configuration: for the cross-section, the nose gear, the crew door, the
+  forward, main deck, aft and bulk cargo doors, the wing box (the wing's
+  root chord middle) and the main gear; for the wing, the engine axis, the
+  main gear, the flap-track fairings and the tip; for the lengthwise and
+  engine planes, the centreline and the nacelle axis. Slider tick marks, a
+  snap within 0.25 m, previous/next buttons, and the label reads "At the
+  forward cargo door" on a landmark (metres otherwise). Names come from the
+  data's node names
+  _Done: fuselage cross-section: crew door 1L, the nose gear, the forward cargo door, the main deck cargo door, the wing box (the middle of the wing's chord within 1 m of the fuselage side), the main gear, the aft and the bulk cargo doors; wing: the main gear, the engine axis, the wing tip (the range's end, not for a chosen node); lengthwise: the centreline; engine: the nacelle axis; wing cross-section: the wing box, the main gear; engine cross-section: none (the fan is part of the engine's mesh, and its station in the model is a guess). The flap-track fairings are parts of the wing's mesh, not nodes, so they are left out. Labels are authored in model/section.ts ("At the wing box") rather than taken from node names, which read awkwardly after "At" ("Main landing gear, left"). Tick marks (a datalist), a 0.25 m snap to the nearer stop, previous/next arrows that also face the cut._
+- [x] **Camera faces the cut:** turning a section on, changing its preset,
+  scope or style, or jumping to a landmark flies the camera to look at the
+  cut face from the cut-away side (along the plane's normal, raised and
+  turned about 20 degrees so depth reads), framing the scope's kept part
+  near the plane. Dragging the slider leaves the camera alone, as for
+  Explode; a "Face the cut" button brings it back
+  _Done: `sectionView` frames the kept points of what is cut near the cut (within half the cut face's size) from the cut-away side, turned 20 degrees two ways: up and to the left for a cross-section, up and toward the nose for a lengthwise cut. A slice is framed as a cut from its near face, at least the slab deep, as a 0.5 m slab of the nacelle holds none of its vertices. A first version scored eight turns to see past uncut parts (the pylon beside a gear leg); once only what is cut is drawn, that was no longer needed and was removed. The request is handled a frame later, once the new scope's ranges are in._
+- [x] Tests on the real model: a fuselage cross-section cuts the fuselage,
+  its floors and cargo spaces (D5) but leaves the wings and engines whole;
+  ghosts are never picked, bounded or counted by `model:check`; a slice
+  keeps only its slab (rays on either side miss, and hit the ghost-free
+  scope inside); each landmark lies within its preset's range and the slider
+  snaps to it; the camera view for a section looks along the normal at the
+  kept side; the extended URL round-trips. Step 4's tests updated, not
+  dropped: picking and Zoom to still skip what is cut away
+
+  _Done: `model/section-model.test.ts` (12): D5 scopes for the fuselage and the wing; a cross-section through the nacelle cuts the fuselage but not the engine or wing, and a ray at the nacelle ahead of the cut picks the engine (not with the whole-aircraft cut); a 0.5 m slice at 12 m picks the fuselage at the slab and nothing 1 m either side; ghosts match the targets, sit outside the scene and are never hit; every preset's landmarks lie in range, in order, and snap; the cross-section view looks aft from the left and the lengthwise one from the left; a cut gear leg is in sight with the pylon not drawn; a fuselage cut draws neither wings, engines nor gear; wing and engine cross-sections cut both wings and the nacelle. Step 4's tests kept, on clips: the decks open, the leg (now with the leg as the scope) cut, clicks on the cut-away side miss, Zoom to. Unit tests for slices, clip targets, scopes, stops, ghosts and the view; the store (scope from the selection, faces on change, not on moving), the URL format and the control._
 ### 5. Exterior and interior views; cargo door animation
 - [ ] Interior view: a camera preset inside the main deck (and one in the
   lower deck), the fuselage skin faded or clipped so the cabin reads; orbit
@@ -256,6 +330,8 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 | Clipping and transparency fight (dimmed parts, ghosted volumes) | Sorting artefacts, see-through floors | Disable depth-write only on dimmed parts; render ghosted volumes last; drop the ghost material for an outline |
 | Interior geometry grows the GLB too much | GLB over about 1 MB, or slower first load | Keep interiors low-poly; split the interior into its own GLB loaded on first interior or section view (an early step toward Phase 5 lazy loading) |
 | An AC interior figure has no dimension for a needed value | Only a drawing, no number | Read it off the figure as `estimated` with the basis stated, as for the lights; never present it as a specification |
+| Ghosts cost too much to draw | Frame rate drops with a section on a large scope | Ghost only the scope's outer shells (the meshes the plane cuts), or draw ghost edges (`EdgesGeometry`) instead of surfaces |
+| A thin slice reads as noise on hollow shells | Rings and slabs flicker or show gaps at grazing angles | Default to a thicker slab, or fall back to the single cut with ghosts for that preset |
 | State combinations (isolate + explode + section + highlight + filter) multiply bugs | Tests for one view break another | One "view state" object in the store with a documented precedence, and a combined test matrix on the real model |
 
 ## Log
@@ -274,3 +350,6 @@ need; steps 2 to 5 are mostly frontend; step 6 starts with research (D4).
 - 2026-12-29: Step 3 item 2 done: Explode toggle and slider; scope fixed at turn-on (selection's assembly or whole aircraft); animated, then framed. Whole aircraft anchored on the fuselage, offsets straight out from the parent's core; objects on both sides of the centreline (the wings) split into their two sides.
 - 2026-12-29: Step 3 done: picking, highlight and Zoom to tested on the moved parts; fuselage, doors and gear come apart without overlap on the real model; exact restore; `?explode=<id>` in the URL.
 - 2026-12-29: Step 4 done: section view with four presets and a slider; cut faces red on cut meshes only (no caps needed); picking and Zoom to skip the cut-away side; `?section=<preset>:<metres>`.
+- 2026-12-30: Section view redesign planned with the user as step 4b (scoped cut, ghosted remainder, slice, landmark stops, camera facing the cut); D5 opened for what a scoped cut takes in. Caps, a 2D section panel, active-mode chips, toolbar grouping, hover labels and keyboard shortcuts noted in ideas.md.
+- 2026-12-30: Step 4b done: sections cut one assembly with what lies inside it (D5 b, judged per assembly and near bounds), ghost what they cut away, slice, stop at landmarks and face the cut, looking past what is not cut.
+- 2026-12-30: Step 4b revised with the user: a section draws only what it cuts (no "Whole aircraft"), wing and engine get lengthwise and cross-section cuts like the fuselage, slices have fixed thicknesses (5, 1.2, 2.5, 0.5 m); the camera's look-past-blockers scoring removed as no longer needed.

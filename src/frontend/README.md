@@ -71,17 +71,18 @@ With `pnpm dev` running, open the URL Vite prints (normally
 `http://localhost:5173/`). The query string holds the state, so these links
 can be pasted directly:
 
-| URL                                     | Shows                                                                              |
-| --------------------------------------- | ---------------------------------------------------------------------------------- |
-| `/?node=a330-200f.nose-gear-fairing`    | A selected part: highlighted, in the tree and the info panel                       |
-| `/?node=a330-200f.landing-gear`         | A system: all of its parts highlighted                                             |
-| `/?engine=trent-700`                    | The non-default engine option                                                      |
-| `/?aircraft=a330-200f`                  | A given aircraft (the first in `index.json` by default)                            |
-| `/?isolate=a330-200f.landing-gear`      | Only that node and its descendants drawn, framed                                   |
-| `/?explode=a330-200f.nose-landing-gear` | That node's parts apart (`explode=a330-200f`: all of it)                           |
-| `/?section=fuselage-cross:20`           | A section: preset and metres (`fuselage-cross`, `fuselage-long`, `wing`, `engine`) |
-| `/?source=airbus-a330-ac`               | The Sources tab, with that source open and what cites it                           |
-| `/?term=bogie`                          | The Glossary tab, with that term highlighted                                       |
+| URL                                                     | Shows                                                                                                            |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/?node=a330-200f.nose-gear-fairing`                    | A selected part: highlighted, in the tree and the info panel                                                     |
+| `/?node=a330-200f.landing-gear`                         | A system: all of its parts highlighted                                                                           |
+| `/?engine=trent-700`                                    | The non-default engine option                                                                                    |
+| `/?aircraft=a330-200f`                                  | A given aircraft (the first in `index.json` by default)                                                          |
+| `/?isolate=a330-200f.landing-gear`                      | Only that node and its descendants drawn, framed                                                                 |
+| `/?explode=a330-200f.nose-landing-gear`                 | That node's parts apart (`explode=a330-200f`: all of it)                                                         |
+| `/?section=fuselage-cross:20`                           | A section: preset and metres (`fuselage-cross`, `fuselage-long`, `wing`, `wing-cross`, `engine`, `engine-cross`) |
+| `/?section=wing@a330-200f.main-landing-gear-left,slice` | A slice of the left main gear leg, alone (`,bare`: no ghost)                                                     |
+| `/?source=airbus-a330-ac`                               | The Sources tab, with that source open and what cites it                                                         |
+| `/?term=bogie`                                          | The Glossary tab, with that term highlighted                                                                     |
 
 `aircraft`, `node`, `isolate`, `explode`, `section`, `source` and `term` are
 reserved; any other parameter is an option group. Unknown groups and choices
@@ -102,9 +103,14 @@ try:
 - **Explode:** select an assembly (a gear leg, the fuselage) or nothing for
   the whole aircraft, press Explode, and drag the slider; the parts stay
   clickable where they move to.
-- **Section:** pick a section (fuselage cross-section or lengthwise, wing,
-  engine) and slide the plane; cut faces show in red, and clicks reach what
-  is behind the cut.
+- **Section:** pick a section (fuselage cross-section or lengthwise; wing
+  or engine, lengthwise or cross-section) and slide the plane; it snaps to
+  landmarks such as the cargo doors and the wing box, and the arrows step
+  between them. It cuts the selected assembly, or the preset's own part,
+  with what lies inside it, and draws only that; the options above switch to
+  a slice of a fixed thickness, or hide the faint ghost of what is cut away.
+  Cut faces show in red, the camera turns to face the cut, and clicks reach
+  what is behind it.
 - **Tabs:** Details (with Related), Sources and Glossary. A citation opens its
   source, a confidence badge opens the explanation of the levels, and an
   underlined word in a description opens its glossary term.

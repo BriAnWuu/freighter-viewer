@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { makeBundle } from '../data/test-fixtures.ts'
 import { createViewerStore } from './store.ts'
 import type { Explode } from './explode.ts'
-import type { Section } from './store.ts'
+import { newSection, type Section } from './section.ts'
 import { NOTHING_HIDDEN } from './visibility.ts'
 import { connectUrl, readQuery, writeQuery } from './url.ts'
 
@@ -66,15 +66,30 @@ describe('writeQuery', () => {
   })
 
   it('writes the section: its preset, and where it is if moved', () => {
-    expect(
-      writeQuery({ ...ready, section: { preset: 'wing', value: null } }),
-    ).toBe('?aircraft=test-plane&section=wing')
+    expect(writeQuery({ ...ready, section: newSection('wing') })).toBe(
+      '?aircraft=test-plane&section=wing',
+    )
     expect(
       writeQuery({
         ...ready,
-        section: { preset: 'fuselage-cross', value: 20.4567 },
+        section: { ...newSection('fuselage-cross'), value: 20.4567 },
       }),
     ).toBe('?aircraft=test-plane&section=fuselage-cross%3A20.46')
+  })
+
+  it('writes what the section cuts, a slice, and no ghosts', () => {
+    const section = (more: Partial<Section>) =>
+      decodeURIComponent(
+        writeQuery({
+          ...ready,
+          section: { ...newSection('wing'), value: 9, ...more },
+        }),
+      ).replace('?aircraft=test-plane&section=', '')
+    expect(section({ scopeId: 'test-plane.engine' })).toBe(
+      'wing:9@test-plane.engine',
+    )
+    expect(section({ style: 'slice' })).toBe('wing:9,slice')
+    expect(section({ style: 'slice', ghosts: false })).toBe('wing:9,slice,bare')
   })
 
   it('writes the aircraft and leaves out default options', () => {
@@ -248,12 +263,16 @@ describe('connectUrl', () => {
   it('loads and mirrors the section', async () => {
     const { store, win } = await connect('?section=fuselage-cross:21.5')
     expect(store.getState().section).toEqual({
-      preset: 'fuselage-cross',
+      ...newSection('fuselage-cross'),
       value: 21.5,
     })
     store.getState().setSectionValue(30)
     expect(win.location.search).toBe(
       '?aircraft=test-plane&section=fuselage-cross%3A30',
+    )
+    store.getState().setSectionStyle('slice')
+    expect(decodeURIComponent(win.location.search)).toBe(
+      '?aircraft=test-plane&section=fuselage-cross:30,slice',
     )
     store.getState().setSection(null)
     expect(win.location.search).toBe('?aircraft=test-plane')

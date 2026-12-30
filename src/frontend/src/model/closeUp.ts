@@ -1,15 +1,8 @@
-import {
-  Box3,
-  Mesh,
-  Raycaster,
-  Vector3,
-  type Object3D,
-  type Plane,
-} from 'three'
+import { Box3, Mesh, Raycaster, Vector3, type Object3D } from 'three'
 import { fitView, type CameraView } from './camera.ts'
 import { resolveNodeId } from './nodeId.ts'
 import { pickNodeId } from './pick.ts'
-import { isKept, unclipped } from './section.ts'
+import { isKept, unclipped, type SectionClip } from './section.ts'
 
 type Direction = readonly [number, number, number]
 
@@ -49,7 +42,7 @@ const MARGIN = 0.1
  * How much of a part (the drawn meshes of `ids`) is in sight from each
  * direction: the share of its sampled points that a ray along the direction
  * reaches before anything else drawn. Empty if nothing of the part is drawn.
- * With a section `plane`, what it cuts away is not drawn: neither the part's
+ * With a `section`, what it cuts away is not drawn: neither the part's
  * points there nor what would block the rays.
  */
 export function partVisibility(
@@ -57,7 +50,7 @@ export function partVisibility(
   isNodeId: (id: string) => boolean,
   ids: ReadonlySet<string>,
   directions: readonly Direction[],
-  plane: Plane | null = null,
+  section: SectionClip | null = null,
 ): { points: Vector3[]; seen: number[] } {
   root.updateWorldMatrix(true, true)
   const points: Vector3[] = []
@@ -70,7 +63,7 @@ export function partVisibility(
       const point = new Vector3()
         .fromBufferAttribute(position, i)
         .applyMatrix4(object.matrixWorld)
-      if (isKept(plane, point)) points.push(point)
+      if (isKept(section, point, object)) points.push(point)
     }
   })
   if (points.length === 0) return { points, seen: [] }
@@ -90,7 +83,7 @@ export function partVisibility(
         toward.clone().negate(),
       )
       const id = pickNodeId(
-        unclipped(raycaster.intersectObject(root, true), plane),
+        unclipped(raycaster.intersectObject(root, true), section),
         isNodeId,
       )
       if (id !== null && ids.has(id)) hits++
@@ -109,7 +102,7 @@ export function partVisibility(
  * points than seen at an angle, so the best share alone is not the best
  * view.) The view frames at least `CLOSE_UP_SIZE` metres around the part.
  * Null when nothing of the part is drawn (for example, another part is
- * isolated, or the section `plane` cuts all of it away).
+ * isolated, or the `section` cuts all of it away).
  */
 export function closeUpView(
   root: Object3D,
@@ -118,7 +111,7 @@ export function closeUpView(
   current: Direction | null,
   fovDeg: number,
   aspect: number,
-  plane: Plane | null = null,
+  section: SectionClip | null = null,
 ): CameraView | null {
   const directions = current
     ? [current, ...CLOSE_UP_DIRECTIONS]
@@ -128,7 +121,7 @@ export function closeUpView(
     isNodeId,
     ids,
     directions,
-    plane,
+    section,
   )
   if (points.length === 0) return null
 
