@@ -468,6 +468,26 @@ describe('panel', () => {
   })
 })
 
+describe('doors', () => {
+  it('opens and closes, and starts closed', async () => {
+    const store = await readyStore()
+    expect(store.getState().doorsOpen).toBe(false)
+    store.getState().toggleDoors()
+    expect(store.getState().doorsOpen).toBe(true)
+    store.getState().toggleDoors()
+    expect(store.getState().doorsOpen).toBe(false)
+  })
+
+  it('opens on load when asked, keeps open across option changes, and closes on a new load', async () => {
+    const store = await readyStore({ doorsOpen: true })
+    expect(store.getState().doorsOpen).toBe(true)
+    store.getState().setOption('engine', 'beta')
+    expect(store.getState().doorsOpen).toBe(true)
+    await store.getState().load()
+    expect(store.getState().doorsOpen).toBe(false)
+  })
+})
+
 describe('explode', () => {
   // engine (no mesh) ─ engine-alpha (mesh) ─ fan-alpha (mesh); engine-beta (mesh)
   function meshBundle(): AircraftBundle {

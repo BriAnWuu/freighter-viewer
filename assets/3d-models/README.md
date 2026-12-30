@@ -69,10 +69,18 @@ and commit `layout.json` and the GLB together.
   (`explode` in `geometry.yaml`, ADR 0005 §4), as they share centres the
   viewer cannot part them by: the struts stay, the wheels and bogie beam drop,
   the braces and links move off along their thin axis. The doors and
-  windows are closed panels on the skin. Only the main deck cargo door has an
-  opening behind it, cut through both skins; a
-  cargo door's origin is on its hinge line, the top edge, and a crew door's is on its
-  front edge.
+  windows are panels on the skin. A cargo door's origin is on its hinge line,
+  the top edge, and a crew door's is on its front edge. The three cargo doors
+  that swing up and out (main deck, forward and aft) have a hole the shape of
+  the door panel cut through both skins behind them (from the sill to the hinge,
+  a few centimetres inside the panel's edges, so the closed door covers it; the
+  main deck door's reaches above its 2.58 m clear opening to its hinge near the
+  crown), and carry how they open (`opens` in the
+  node's extras: the hinge axis, fore and aft, and the angle in degrees). The
+  angle is worked out by the layout, `estimated`: the door turns until its free
+  edge points where section A-A of the AC's door clearance figure draws it.
+  The bulk door opens inward and has no open position drawn, so it has
+  neither.
 - Inside: the main deck and lower deck floors at the heights the AC gives at
   the cargo door sills, and the cargo compartments above them as see-through
   spaces (the `cargo-space` material), placed from the doors and the AC's

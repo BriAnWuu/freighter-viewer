@@ -18,6 +18,7 @@ import { useViewer } from '../state/store.ts'
 import { drawnIds } from '../state/visibility.ts'
 import { DimensionsOverlay } from './DimensionsOverlay.tsx'
 import { useCameraPresets } from './useCameraPresets.ts'
+import { useDoors } from './useDoors.ts'
 import { useExplosion } from './useExplosion.ts'
 import { useSection, useSectionScope } from './useSection.ts'
 
@@ -102,6 +103,9 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   // Move the parts apart for the exploded view (after the visibility above,
   // which the plan reads).
   const apart = useExplosion(gltf.scene, isNodeId)
+
+  // Open or close the doors about their hinges.
+  useDoors(gltf.scene, isNodeId)
 
   // Cut the model with the section, if any. Picking skips what it cuts
   // away: three's raycaster ignores clipping.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import shutil
 from pathlib import Path
 
@@ -216,19 +217,40 @@ def test_hollow_loft_without_openings_keeps_its_outside() -> None:
 def test_opening_cuts_through_both_skins() -> None:
     verts, faces = shapes.mesh({**HOLLOW, "openings": [DOOR]})
 
-    def in_door(f: list[int]) -> bool:
-        cx, cy, cz = (sum(verts[i][k] for i in f) / len(f) for k in range(3))
-        return cx > 0 and -5 < cz < -3 and 2.6 < cy < 4.4
+    def centre(f: list[int]) -> tuple[float, ...]:
+        return tuple(sum(verts[i][k] for i in f) / len(f) for k in range(3))
 
-    # Inside the door only the rim's faces remain, and they run through the wall.
-    left = [f for f in faces if in_door(f)]
-    assert left
-    for f in left:
-        xs = [verts[i][0] for i in f]
-        assert max(xs) - min(xs) > 0.05 or all(abs(verts[i][2] - verts[f[0]][2]) < 1e-9 for i in f)
+    def radii(f: list[int]) -> set[float]:
+        return {round(math.hypot(verts[i][0], verts[i][1] - 3), 6) for i in f}
+
+    inside = [f for f in faces if (c := centre(f))[0] > 0
+              and -5 - 1e-9 <= c[2] <= -3 + 1e-9 and 2.5 - 1e-9 <= c[1] <= 4.5 + 1e-9]
+    # No skin is left inside the door, outer or inner: only the rim, which runs
+    # through the wall (from the outer skin to the inner) on its four edges.
+    rim = [f for f in inside if radii(f) == {2.0, 1.9}]
+    assert rim and len(rim) == len(inside)
+    for f in rim:
+        # Its outer edge is on the door's outline; the inner one follows the angle.
+        outer = [i for i in f if round(math.hypot(verts[i][0], verts[i][1] - 3), 6) == 2.0]
+        ys = {round(verts[i][1], 9) for i in outer}
+        zs = {round(verts[i][2], 9) for i in outer}
+        assert ys <= {2.5} or ys <= {4.5} or zs <= {-3} or zs <= {-5}, f
     # The right side is untouched: its outer skin still covers the same place.
     assert any(sum(verts[i][0] for i in f) / len(f) < -1.95
                and -5 < sum(verts[i][2] for i in f) / len(f) < -3 for f in faces)
+
+
+def test_opening_edges_lie_on_the_requested_heights() -> None:
+    """The segments nearest the top and bottom edges move onto them along the door."""
+    verts, _ = shapes.mesh({**HOLLOW, "openings": [DOOR]})
+    outer = [v for v in verts if v[0] > 0 and -5 - 1e-9 <= v[2] <= -3 + 1e-9
+             and math.hypot(v[0], v[1] - 3) > 1.95]
+    for height in DOOR["y"]:
+        assert any(abs(v[1] - height) < 1e-9 for v in outer), height
+    # Away from the door the loft is as before.
+    plain, _ = shapes.mesh(HOLLOW)
+    away = sorted(v for v in verts if v[2] < -6)
+    assert away == sorted(v for v in plain if v[2] < -6)
 
 
 @pytest.mark.parametrize("change, message", [
@@ -866,22 +888,56 @@ def _in_cavity(body: dict, point, margin: float = 0.0) -> bool:
                                   for s in body["sections"]], "type": "loft"}], point)
 
 
-def test_fuselage_is_hollow_with_the_main_deck_door_cut(inputs, layout: dict) -> None:
+def test_fuselage_is_hollow_with_the_outward_cargo_doors_cut(inputs, layout: dict) -> None:
     body = _body(layout)
-    (opening,) = body["openings"]
-    assert opening["side"] == "left"
-    door = _bounds(layout, f"{AIRCRAFT}.main-deck-cargo-door", "panel")
-    # The closed door covers the hole, with the hole well inside the clear opening.
-    assert door[0][2] < opening["z"][1] < opening["z"][0] < door[1][2]
-    assert door[0][1] < opening["y"][0] < opening["y"][1] < door[1][1]
-    clear = inputs[0].dimensions["main-deck-cargo-door-width"]["value"]
-    assert opening["z"][0] - opening["z"][1] == pytest.approx(clear, abs=0.15)
+    dims = inputs[0].dimensions
+    openings = body["openings"]
+    assert [o["side"] for o in openings] == ["left", "right", "right"]
+    for opening, key in zip(openings, ("main-deck-cargo-door", "fwd-cargo-door",
+                                       "aft-cargo-door")):
+        door = _bounds(layout, f"{AIRCRAFT}.{key}", "panel")
+        # The closed door covers the hole, with the hole well inside the clear opening.
+        assert door[0][2] < opening["z"][1] < opening["z"][0] < door[1][2], key
+        assert door[0][1] < opening["y"][0] < opening["y"][1] < door[1][1], key
+        clear = dims[f"{key}-width"]["value"]
+        assert opening["z"][0] - opening["z"][1] == pytest.approx(clear, abs=0.15), key
     # The cavity holds both decks' compartments.
     fore, aft = body["hollow"]
     for node in INTERIOR:
         for part in next(o for o in layout["objects"] if o["id"] == f"{AIRCRAFT}.{node}")["parts"]:
             lo, hi = shapes.bounds(part["shape"])
             assert aft <= lo[2] and hi[2] <= fore, (node, part["name"])
+
+
+def test_outward_cargo_doors_open_about_their_hinge_to_the_drawn_edge(inputs, layout: dict) -> None:
+    dims = inputs[0].dimensions
+    objects = {o["id"]: o for o in layout["objects"]}
+    opens = {i: o["opens"] for i, o in objects.items() if "opens" in o}
+    # The bulk door opens inward, with no open position drawn.
+    assert sorted(opens) == [f"{AIRCRAFT}.{k}" for k in
+                             ("aft-cargo-door", "fwd-cargo-door", "main-deck-cargo-door")]
+    for nid, motion in opens.items():
+        key = nid.removeprefix(f"{AIRCRAFT}.")
+        hinge = objects[nid]["origin"]
+        # The axis is the hinge line, fore and aft; turning by the angle lifts the
+        # door's free edge up and out.
+        side = 1 if hinge[0] > 0 else -1
+        assert motion["axis"] == [0, 0, side]
+        assert 30 < motion["angle"] < 150, key
+        # The lowest point of the closed panel, turned by the angle, points
+        # where the figure draws the open edge (within a few degrees: the
+        # panel's lowest point is near, not at, the edge's middle).
+        verts, _ = shapes.mesh(next(p for p in objects[nid]["parts"]
+                                    if p["name"] == "panel")["shape"])
+        low = min(verts, key=lambda v: v[1])
+        sill = low[1]
+        a = math.radians(motion["angle"])
+        x, y = abs(low[0]) - abs(hinge[0]), low[1] - hinge[1]
+        turned = (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
+        drawn_out = dims[f"{key}-open-edge-out"]["value"] - abs(hinge[0])
+        drawn_up = sill + dims[f"{key}-open-edge-up"]["value"] - hinge[1]
+        off = math.degrees(math.atan2(turned[1], turned[0]) - math.atan2(drawn_up, drawn_out))
+        assert abs(off) < 5, (key, off)
 
 
 def test_floors_and_cargo_spaces_are_inside_the_inner_skin(layout: dict) -> None:

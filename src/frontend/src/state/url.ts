@@ -3,7 +3,8 @@
 //
 // - `aircraft`, `node`, `isolate` (the isolated node), `explode` (what is
 //   exploded: a node, or the aircraft's ID for the whole aircraft), `section`
-//   (`<preset>:<metres>@<node>,slice,bare`, see state/section.ts),
+//   (`<preset>:<metres>@<node>,slice,bare`, see state/section.ts), `doors`
+//   (`open` when the doors are open),
 //   `source` (the source open in the Sources tab) and `term` (the term open
 //   in the Glossary tab) are reserved; every other parameter is read as an option
 //   group. How far apart an explosion is, is not written: a link opens it
@@ -25,6 +26,7 @@ const RESERVED = new Set([
   'isolate',
   'explode',
   'section',
+  'doors',
   'source',
   'term',
 ])
@@ -41,6 +43,7 @@ export function readQuery(search: string): LoadRequest {
     isolateId: params.get('isolate') ?? undefined,
     explodeId: params.get('explode') ?? undefined,
     section: params.get('section') ?? undefined,
+    doorsOpen: params.get('doors') === 'open',
     sourceId: params.get('source') ?? undefined,
     termId: params.get('term') ?? undefined,
     options,
@@ -58,6 +61,7 @@ export function writeQuery(
     | 'visibility'
     | 'explode'
     | 'section'
+    | 'doorsOpen'
     | 'panel'
     | 'sourcesTarget'
     | 'termId'
@@ -75,6 +79,7 @@ export function writeQuery(
   if (state.section !== null) {
     params.set('section', formatSection(state.section))
   }
+  if (state.doorsOpen) params.set('doors', 'open')
   const target = state.sourcesTarget
   if (state.panel === 'sources' && target !== null && 'source' in target) {
     params.set('source', target.source)

@@ -511,6 +511,60 @@ dimensions:
     citations:
       - source: airbus-a330-ac
         locator: "§2-7-0 p. 17 (PDF p. 132), FIGURE-2-7-0-991-021-A01"
+  # Open doors: section A-A of each door clearance figure draws the door swung up
+  # and out on its top hinge, and dimensions its free (lower) edge from the
+  # centreline and above the sill line (floor level). The opening angle is not
+  # given; the layout turns each door about its hinge until its edge points there
+  # (`estimated`, see the open angles in layout.json). The bulk door opens inward
+  # and its figure gives no open position, so it stays closed.
+  main-deck-cargo-door-open-edge-out:
+    value: 4.60
+    unit: m
+    measures: Centreline to the open door's free edge (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 15 (PDF p. 130), FIGURE-2-7-0-991-019-A01"
+  main-deck-cargo-door-open-edge-up:
+    value: 3.36
+    unit: m
+    measures: Sill line (floor level) up to the open door's free edge (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 15 (PDF p. 130), FIGURE-2-7-0-991-019-A01"
+  fwd-cargo-door-open-edge-out:
+    value: 5.27
+    unit: m
+    measures: Centreline to the open door's free edge (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 14 (PDF p. 129), FIGURE-2-7-0-991-018-A01"
+  fwd-cargo-door-open-edge-up:
+    value: 2.04
+    unit: m
+    measures: Sill line (floor level) up to the open door's free edge (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 14 (PDF p. 129), FIGURE-2-7-0-991-018-A01"
+  aft-cargo-door-open-edge-out:
+    value: 5.19
+    unit: m
+    measures: Centreline to the open door's free edge (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 17 (PDF p. 132), FIGURE-2-7-0-991-021-A01"
+  aft-cargo-door-open-edge-up:
+    value: 1.96
+    unit: m
+    measures: Sill line (floor level) up to the open door's free edge (section A-A).
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§2-7-0 p. 17 (PDF p. 132), FIGURE-2-7-0-991-021-A01"
   bulk-cargo-door-width:
     value: 0.95
     unit: m

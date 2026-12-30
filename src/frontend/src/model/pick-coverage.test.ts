@@ -14,6 +14,7 @@ import { applyOptions, defaultSelection } from '../data/options.ts'
 import type { AircraftBundle } from '../data/schema.ts'
 import { drawnIds } from '../state/visibility.ts'
 import { VIEW_PRESETS } from './camera.ts'
+import { applyDoors, findDoors } from './doors.ts'
 import { resolveNodeId } from './nodeId.ts'
 import { isDrawn, pickNodeId } from './pick.ts'
 import { applyNodeVisibility } from './scene.ts'
@@ -163,6 +164,26 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
       expect([...result.keys()].sort()).toEqual(INTERIOR)
       const hidden = [...result].filter(([, presets]) => presets.size === 0)
       expect(hidden.map(([id]) => id)).toEqual([])
+    },
+    TIMEOUT_MS,
+  )
+
+  it(
+    'the doors that open can be clicked from a preset view when open',
+    () => {
+      const doors = findDoors(gltf.scene, isNodeId)
+      const ids = doors.map((d) => d.id).sort()
+      expect(ids).toHaveLength(3)
+      applyDoors(doors, 1)
+      try {
+        const result = coverage('pw4000', { only: ids })
+        expect([...result.keys()].sort()).toEqual(ids)
+        for (const [id, presets] of result) {
+          expect(presets.size, id).toBeGreaterThan(0)
+        }
+      } finally {
+        applyDoors(doors, 0)
+      }
     },
     TIMEOUT_MS,
   )
