@@ -21,6 +21,11 @@ import {
 import type { AircraftBundle, Confidence } from '../data/schema.ts'
 import type { ViewPresetId } from '../model/camera.ts'
 import {
+  sectionPreset,
+  type SectionPresetId,
+  type SectionRanges,
+} from '../model/section.ts'
+import {
   NO_FILTER,
   toggled,
   type Filter,
@@ -42,6 +47,11 @@ export interface LoadRequest {
    * aircraft's ID for the whole aircraft; anything else is ignored.
    */
   explodeId?: string
+  /**
+   * The section to show once loaded: `<preset>` or `<preset>:<value>`
+   * (metres); an unknown preset is ignored.
+   */
+  section?: string
   /** Source to open in the Sources tab once loaded; ignored if not cited. */
   sourceId?: string
   /** Glossary term to open once loaded; ignored if unknown. */
@@ -89,6 +99,18 @@ export type ViewerState = {
    */
   explode: Explode | null
 
+  /**
+   * The section view, or null: a preset and where its plane is (null for
+   * the preset's start). Reset when an aircraft loads; kept across option
+   * changes.
+   */
+  section: Section | null
+  /**
+   * Each preset's value range on the loaded model, set by the 3D scene
+   * (null until it has loaded). The section control reads it.
+   */
+  sectionRanges: SectionRanges | null
+
   /** The text in the search box; kept across loads, not in the URL. */
   searchQuery: string
 
@@ -129,6 +151,11 @@ export type ViewerState = {
   toggleExplode(): void
   /** Sets how far apart the exploded view is, 0 to 1; ignored when off. */
   setExplodeFactor(factor: number): void
+  /** Shows a section preset at its start, or none. */
+  setSection(preset: SectionPresetId | null): void
+  /** Moves the section plane; ignored with no section. */
+  setSectionValue(value: number): void
+  setSectionRanges(ranges: SectionRanges | null): void
   /** Hides or shows a node and its subtree. Unknown IDs are ignored. */
   setHidden(id: string, hidden: boolean): void
   /**
@@ -147,6 +174,25 @@ export type ViewerState = {
   showDetails(): void
   /** Opens the Glossary tab, at a term if given (unknown IDs are dropped). */
   showGlossary(termId?: string | null): void
+}
+
+export interface Section {
+  preset: SectionPresetId
+  /** Metres, as the preset measures them; null for the preset's start. */
+  value: number | null
+}
+
+/** A `section` query value (`<preset>` or `<preset>:<value>`), or null. */
+export function parseSection(text: string | null | undefined): Section | null {
+  if (!text) return null
+  const [id = '', value, ...rest] = text.split(':')
+  const preset = sectionPreset(id)
+  if (!preset || rest.length > 0) return null
+  const number = value === undefined ? null : Number(value)
+  if (number !== null && (value === '' || !Number.isFinite(number))) {
+    return { preset: preset.id, value: null }
+  }
+  return { preset: preset.id, value: number }
 }
 
 export type ViewerStore = ReturnType<typeof createViewerStore>
@@ -181,6 +227,8 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     viewRequest: null,
     showDimensions: false,
     explode: null,
+    section: null,
+    sectionRanges: null,
     visibility: NOTHING_HIDDEN,
     searchQuery: '',
     filter: NO_FILTER,
@@ -197,6 +245,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         visibility: NOTHING_HIDDEN,
         filter: NO_FILTER,
         explode: null,
+        section: null,
       })
       try {
         const { index, bundle } = await load(request.aircraftId)
@@ -230,6 +279,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
               ? { ...NOTHING_HIDDEN, isolatedId: isolateId }
               : NOTHING_HIDDEN,
           explode,
+          section: parseSection(request.section),
           panel: known ? 'glossary' : cited ? 'sources' : 'details',
           sourcesTarget: cited ? { source: sourceId } : null,
           termId: known ? termId : null,
@@ -336,6 +386,20 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
       const { explode } = get()
       if (!explode || !Number.isFinite(factor)) return
       set({ explode: { ...explode, factor: Math.min(1, Math.max(0, factor)) } })
+    },
+
+    setSection(preset) {
+      set({ section: preset ? { preset, value: null } : null })
+    },
+
+    setSectionValue(value) {
+      const { section } = get()
+      if (!section || !Number.isFinite(value)) return
+      set({ section: { ...section, value } })
+    },
+
+    setSectionRanges(ranges) {
+      set({ sectionRanges: ranges })
     },
 
     setHidden(id, hidden) {

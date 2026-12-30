@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { makeBundle } from '../data/test-fixtures.ts'
 import { createViewerStore } from './store.ts'
 import type { Explode } from './explode.ts'
+import type { Section } from './store.ts'
 import { NOTHING_HIDDEN } from './visibility.ts'
 import { connectUrl, readQuery, writeQuery } from './url.ts'
 
@@ -10,13 +11,14 @@ describe('readQuery', () => {
   it('reads the aircraft, the node and every other key as an option', () => {
     expect(
       readQuery(
-        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&explode=test-plane&source=test-source&term=bogie&engine=beta&x=1',
+        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&explode=test-plane&section=wing:12.5&source=test-source&term=bogie&engine=beta&x=1',
       ),
     ).toEqual({
       aircraftId: 'test-plane',
       nodeId: 'test-plane.engine',
       isolateId: 'test-plane.engine',
       explodeId: 'test-plane',
+      section: 'wing:12.5',
       sourceId: 'test-source',
       termId: 'bogie',
       options: { engine: 'beta', x: '1' },
@@ -29,6 +31,7 @@ describe('readQuery', () => {
       nodeId: undefined,
       isolateId: undefined,
       explodeId: undefined,
+      section: undefined,
       sourceId: undefined,
       termId: undefined,
       options: {},
@@ -44,6 +47,7 @@ describe('writeQuery', () => {
     selectedId: null,
     visibility: NOTHING_HIDDEN,
     explode: null as Explode | null,
+    section: null as Section | null,
     panel: 'details' as const,
     sourcesTarget: null,
     termId: null as string | null,
@@ -59,6 +63,18 @@ describe('writeQuery', () => {
     expect(
       writeQuery({ ...ready, explode: { scopeId: null, factor: 1 } }),
     ).toBe('?aircraft=test-plane&explode=test-plane')
+  })
+
+  it('writes the section: its preset, and where it is if moved', () => {
+    expect(
+      writeQuery({ ...ready, section: { preset: 'wing', value: null } }),
+    ).toBe('?aircraft=test-plane&section=wing')
+    expect(
+      writeQuery({
+        ...ready,
+        section: { preset: 'fuselage-cross', value: 20.4567 },
+      }),
+    ).toBe('?aircraft=test-plane&section=fuselage-cross%3A20.46')
   })
 
   it('writes the aircraft and leaves out default options', () => {
@@ -226,6 +242,26 @@ describe('connectUrl', () => {
     expect(whole.store.getState().explode).toEqual({ scopeId: null, factor: 1 })
     const { store, win } = await connect('?explode=nope')
     expect(store.getState().explode).toBeNull()
+    expect(win.location.search).toBe('?aircraft=test-plane')
+  })
+
+  it('loads and mirrors the section', async () => {
+    const { store, win } = await connect('?section=fuselage-cross:21.5')
+    expect(store.getState().section).toEqual({
+      preset: 'fuselage-cross',
+      value: 21.5,
+    })
+    store.getState().setSectionValue(30)
+    expect(win.location.search).toBe(
+      '?aircraft=test-plane&section=fuselage-cross%3A30',
+    )
+    store.getState().setSection(null)
+    expect(win.location.search).toBe('?aircraft=test-plane')
+  })
+
+  it('drops an unknown section preset', async () => {
+    const { store, win } = await connect('?section=nacelle:3')
+    expect(store.getState().section).toBeNull()
     expect(win.location.search).toBe('?aircraft=test-plane')
   })
 

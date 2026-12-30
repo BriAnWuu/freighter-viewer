@@ -20,8 +20,12 @@ const FOV = 40
 const ASPECT = 1.4
 /** The default three-quarter view's direction. */
 const THREE_QUARTER = [1, 0.55, 1] as const
-/** Raycasting without an acceleration structure: see pick-coverage.test.ts. */
-const TIMEOUT_MS = 30_000
+/**
+ * Raycasting without an acceleration structure: see pick-coverage.test.ts.
+ * Trying every part takes about 27 s on a laptop on its own, and more with
+ * the other model tests running beside it.
+ */
+const TIMEOUT_MS = 60_000
 /** Drawn inside the fuselage: in sight once isolated (Phase 3 step 1). */
 const INTERIOR = [
   'a330-200f.lower-deck-cargo-compartments',

@@ -2,7 +2,8 @@
 //   ?aircraft=a330-200f&node=a330-200f.nose-landing-gear&engine=trent-700
 //
 // - `aircraft`, `node`, `isolate` (the isolated node), `explode` (what is
-//   exploded: a node, or the aircraft's ID for the whole aircraft), `source`
+//   exploded: a node, or the aircraft's ID for the whole aircraft), `section`
+//   (`<preset>:<metres>`, see model/section.ts), `source`
 //   (the source open in the Sources tab) and `term` (the term open in the
 //   Glossary tab) are reserved; every other parameter is read as an option
 //   group. How far apart an explosion is, is not written: a link opens it
@@ -22,6 +23,7 @@ const RESERVED = new Set([
   'node',
   'isolate',
   'explode',
+  'section',
   'source',
   'term',
 ])
@@ -37,6 +39,7 @@ export function readQuery(search: string): LoadRequest {
     nodeId: params.get('node') ?? undefined,
     isolateId: params.get('isolate') ?? undefined,
     explodeId: params.get('explode') ?? undefined,
+    section: params.get('section') ?? undefined,
     sourceId: params.get('source') ?? undefined,
     termId: params.get('term') ?? undefined,
     options,
@@ -53,6 +56,7 @@ export function writeQuery(
     | 'selectedId'
     | 'visibility'
     | 'explode'
+    | 'section'
     | 'panel'
     | 'sourcesTarget'
     | 'termId'
@@ -66,6 +70,13 @@ export function writeQuery(
   }
   if (state.explode !== null) {
     params.set('explode', state.explode.scopeId ?? state.bundle.aircraft.id)
+  }
+  if (state.section !== null) {
+    const { preset, value } = state.section
+    params.set(
+      'section',
+      value === null ? preset : `${preset}:${Math.round(value * 100) / 100}`,
+    )
   }
   const target = state.sourcesTarget
   if (state.panel === 'sources' && target !== null && 'source' in target) {

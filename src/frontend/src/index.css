@@ -968,3 +968,28 @@ button.confidence:hover {
   margin: 0 0.4rem;
   accent-color: #0b3d91;
 }
+
+.section-control {
+  align-items: center;
+}
+
+.section-control select {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.section-control input[type='range'] {
+  width: 7rem;
+  margin: 0 0.4rem;
+  accent-color: #c0392b;
+}
+
+.section-value {
+  min-width: 11rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}

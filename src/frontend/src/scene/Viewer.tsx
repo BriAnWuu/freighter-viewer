@@ -6,6 +6,7 @@ import { useViewer } from '../state/store.ts'
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx'
 import { DimensionsToggle } from '../ui/DimensionsToggle.tsx'
 import { ExplodeControl } from '../ui/ExplodeControl.tsx'
+import { SectionControl } from '../ui/SectionControl.tsx'
 import { ViewPresets } from '../ui/ViewPresets.tsx'
 import { VisibilityToolbar } from '../ui/VisibilityControls.tsx'
 import { AircraftModel } from './AircraftModel.tsx'
@@ -76,6 +77,10 @@ function Scene() {
     <>
       <Canvas
         camera={{ position: [60, 30, 30], fov: 40, near: 0.5, far: 2000 }}
+        // The section view clips the model's materials, not the whole scene.
+        onCreated={({ gl }) => {
+          gl.localClippingEnabled = true
+        }}
         onPointerDown={(e) => {
           pressedAt.current = { x: e.clientX, y: e.clientY }
         }}
@@ -130,6 +135,7 @@ function Scene() {
               <ViewPresets />
               <VisibilityToolbar />
               <ExplodeControl />
+              <SectionControl />
               <DimensionsToggle />
             </div>
           )}

@@ -11,6 +11,7 @@ import {
 import { closeUpView } from '../model/closeUp.ts'
 import type { DimensionLine } from '../model/dimensions.ts'
 import { useViewer } from '../state/store.ts'
+import { useSectionPlane } from './useSection.ts'
 
 /** The part of drei's OrbitControls (`makeDefault`) used here. */
 interface Controls {
@@ -61,6 +62,8 @@ export function useCameraPresets(
   // A request made before this model loaded is not replayed.
   const handled = useRef(request?.seq ?? 0)
   const flight = useRef<Flight | null>(null)
+  // A close-up looks at what the section leaves drawn.
+  const plane = useSectionPlane()
 
   const viewOf = useCallback(
     (id: ViewPresetId | 'refit'): CameraView | null => {
@@ -109,9 +112,10 @@ export function useCameraPresets(
         current,
         camera.fov,
         camera.aspect,
+        plane,
       )
     },
-    [camera, controls, scene, isNodeId, lookups],
+    [camera, controls, scene, isNodeId, lookups, plane],
   )
 
   // Frame each newly loaded model once.
