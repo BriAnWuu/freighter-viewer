@@ -504,41 +504,145 @@ describe('explode', () => {
 })
 
 describe('section', () => {
+  const at = (preset: string, more = {}) => ({
+    preset,
+    value: null,
+    scopeId: null,
+    style: 'cut',
+    ghosts: true,
+    ...more,
+  })
+
   it('shows a preset at its start, moves it, and turns off', async () => {
     const store = await readyStore()
     expect(store.getState().section).toBeNull()
     store.getState().setSectionValue(3)
     expect(store.getState().section).toBeNull()
     store.getState().setSection('wing')
-    expect(store.getState().section).toEqual({ preset: 'wing', value: null })
+    expect(store.getState().section).toEqual(at('wing'))
     store.getState().setSectionValue(12)
     store.getState().setSectionValue(Number.NaN)
-    expect(store.getState().section).toEqual({ preset: 'wing', value: 12 })
+    expect(store.getState().section).toEqual(at('wing', { value: 12 }))
     store.getState().setSection('engine')
-    expect(store.getState().section).toEqual({ preset: 'engine', value: null })
+    expect(store.getState().section).toEqual(at('engine'))
     store.getState().setSection(null)
     expect(store.getState().section).toBeNull()
   })
 
-  it('loads from the request and resets on the next load', async () => {
-    const store = await readyStore({ section: 'fuselage-long:-0.5' })
-    expect(store.getState().section).toEqual({
-      preset: 'fuselage-long',
-      value: -0.5,
+  it('cuts the selection, fixed when turned on, and keeps how across presets', async () => {
+    // Nothing drawn under the selection: the preset's own part.
+    const bare = await readyStore({ nodeId: 'test-plane.engine' })
+    bare.getState().setSection('wing')
+    expect(bare.getState().section?.scopeId).toBeNull()
+
+    const b = bundle()
+    const meshes = {
+      ...b,
+      nodes: b.nodes.map((n) => ({ ...n, geometry: 'mesh' as const })),
+    }
+    const store = createViewerStore(vi.fn(async () => loaded(meshes)))
+    await store.getState().load({ nodeId: 'test-plane.engine' })
+    store.getState().setSection('wing')
+    expect(store.getState().section?.scopeId).toBe('test-plane.engine')
+    store.getState().select(null)
+    store.getState().setSectionStyle('slice')
+    store.getState().setSectionGhosts(false)
+    store.getState().setSectionValue(4)
+    store.getState().setSection('engine')
+    expect(store.getState().section).toEqual(
+      at('engine', {
+        scopeId: 'test-plane.engine',
+        style: 'slice',
+        ghosts: false,
+      }),
+    )
+    store.getState().setSectionValue(4)
+    store.getState().setSectionScope(null)
+    expect(store.getState().section).toMatchObject({
+      scopeId: null,
+      value: null,
     })
+  })
+
+  it('faces the cut when turned on or changed, not when moved', async () => {
+    const store = await readyStore()
+    const seq = () => {
+      const request = store.getState().viewRequest
+      return request?.preset === 'section' ? request.seq : null
+    }
+    store.getState().faceSection()
+    expect(seq()).toBeNull()
+    store.getState().setSection('wing')
+    const first = seq()
+    expect(first).not.toBeNull()
+    store.getState().setSectionValue(5)
+    store.getState().setSectionGhosts(false)
+    expect(seq()).toBe(first)
+    store.getState().setSectionStyle('slice')
+    expect(seq()).toBe(first! + 1)
+    store.getState().setSectionScope(null)
+    store.getState().faceSection()
+    expect(seq()).toBe(first! + 3)
+  })
+
+  it('loads from the request and resets on the next load', async () => {
+    const store = await readyStore({
+      section: 'fuselage-long:-0.5@test-plane.engine,slice:1,bare',
+    })
+    expect(store.getState().section).toEqual(
+      at('fuselage-long', {
+        value: -0.5,
+        scopeId: 'test-plane.engine',
+        style: 'slice',
+        ghosts: false,
+      }),
+    )
     await store.getState().load()
     expect(store.getState().section).toBeNull()
+  })
+
+  it('drops a node it cannot cut from the request', async () => {
+    const store = await readyStore({ section: 'wing@test-plane.nope' })
+    expect(store.getState().section).toEqual(at('wing'))
+    // The whole aircraft is not a node: a section cuts one part.
+    const whole = await readyStore({ section: 'wing@test-plane' })
+    expect(whole.getState().section?.scopeId).toBeNull()
+  })
+
+  it('hands a cut variant left out by an option switch to its parent', async () => {
+    const store = await readyStore({
+      section: 'engine@test-plane.engine-alpha',
+    })
+    store.getState().setOption('engine', 'beta')
+    expect(store.getState().section?.scopeId).toBe('test-plane.engine')
   })
 })
 
 describe('parseSection', () => {
+  const at = (preset: string, more = {}) => ({
+    preset,
+    value: null,
+    scopeId: null,
+    style: 'cut',
+    ghosts: true,
+    ...more,
+  })
   it.each([
-    ['wing', { preset: 'wing', value: null }],
-    ['wing:7.25', { preset: 'wing', value: 7.25 }],
-    ['wing:abc', { preset: 'wing', value: null }],
-    ['wing:', { preset: 'wing', value: null }],
+    ['wing', at('wing')],
+    ['wing:7.25', at('wing', { value: 7.25 })],
+    ['wing:abc', at('wing')],
+    ['wing:', at('wing')],
+    ['wing@a.b', at('wing', { scopeId: 'a.b' })],
+    [
+      'wing:3@a.b,slice',
+      at('wing', { value: 3, scopeId: 'a.b', style: 'slice' }),
+    ],
+    // A thickness from before slices were fixed is ignored.
+    ['wing,slice:0.01', at('wing', { style: 'slice' })],
+    ['wing,slice:x,bare,zzz', at('wing', { style: 'slice', ghosts: false })],
     ['nope:3', null],
     ['wing:3:4', null],
+    ['wing@a@b', null],
     ['', null],
   ])('reads %j', (text, expected) => {
     expect(parseSection(text)).toEqual(expected)

@@ -3,9 +3,9 @@
 //
 // - `aircraft`, `node`, `isolate` (the isolated node), `explode` (what is
 //   exploded: a node, or the aircraft's ID for the whole aircraft), `section`
-//   (`<preset>:<metres>`, see model/section.ts), `source`
-//   (the source open in the Sources tab) and `term` (the term open in the
-//   Glossary tab) are reserved; every other parameter is read as an option
+//   (`<preset>:<metres>@<node>,slice,bare`, see state/section.ts),
+//   `source` (the source open in the Sources tab) and `term` (the term open
+//   in the Glossary tab) are reserved; every other parameter is read as an option
 //   group. How far apart an explosion is, is not written: a link opens it
 //   fully exploded.
 // - Hidden parts are not written: they are a working state, and a long list
@@ -16,6 +16,7 @@
 //   browser history, and Back leaves the page rather than stepping through
 //   selections.
 import { defaultSelection } from '../data/options.ts'
+import { formatSection } from './section.ts'
 import type { LoadRequest, ViewerState, ViewerStore } from './store.ts'
 
 const RESERVED = new Set([
@@ -72,11 +73,7 @@ export function writeQuery(
     params.set('explode', state.explode.scopeId ?? state.bundle.aircraft.id)
   }
   if (state.section !== null) {
-    const { preset, value } = state.section
-    params.set(
-      'section',
-      value === null ? preset : `${preset}:${Math.round(value * 100) / 100}`,
-    )
+    params.set('section', formatSection(state.section))
   }
   const target = state.sourcesTarget
   if (state.panel === 'sources' && target !== null && 'source' in target) {

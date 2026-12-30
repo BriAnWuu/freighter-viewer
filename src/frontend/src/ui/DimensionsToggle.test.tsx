@@ -71,4 +71,17 @@ describe('DimensionsToggle', () => {
     expect(button).toBeEnabled()
     expect(button).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('is off while a section is on, and comes back after', () => {
+    render(<DimensionsToggle />)
+    setReady(true)
+    const button = screen.getByRole('button', { name: 'Dimensions' })
+    fireEvent.click(button)
+    act(() => viewerStore.getState().setSection('fuselage-cross'))
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    act(() => viewerStore.getState().setSection(null))
+    expect(button).toBeEnabled()
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+  })
 })
