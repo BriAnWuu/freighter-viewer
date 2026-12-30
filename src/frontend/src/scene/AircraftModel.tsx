@@ -3,7 +3,7 @@ import { useLoader, type ThreeEvent } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo } from 'react'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { modelPoints } from '../model/camera.ts'
+import { modelPoints, viewPreset } from '../model/camera.ts'
 import { dimensionLines, readMeasures } from '../model/dimensions.ts'
 import {
   applyDimming,
@@ -43,6 +43,7 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   const sectioned = useViewer((s) => s.section !== null)
   const visibility = useViewer((s) => s.visibility)
   const filter = useViewer((s) => s.filter)
+  const inside = useViewer((s) => s.inside)
   const select = useViewer((s) => s.select)
   const hover = useViewer((s) => s.hover)
 
@@ -68,17 +69,35 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
   // What a section cuts: only that is drawn while one is on.
   const sectionScope = useSectionScope(gltf.scene, isNodeId)
 
+  // The space an interior view is in, and what reaches into it from
+  // outside: not drawn there, as the space's walls would tint everything and
+  // take every click.
+  const around = useMemo(() => {
+    const preset = inside ? viewPreset(inside) : null
+    if (!preset?.inside || !lookups) return null
+    const aircraftId = lookups.bundle.aircraft.id
+    return new Set(
+      [preset.inside, ...(preset.hides ?? [])].flatMap((slug) =>
+        lookups.subtree(`${aircraftId}.${slug}`).map((n) => n.id),
+      ),
+    )
+  }, [inside, lookups])
+
   // Hide the objects of nodes the current options leave out, the parts the
-  // user hid or isolated away, and what a section does not cut.
+  // user hid or isolated away, what a section does not cut, and the space
+  // the camera is in.
   useLayoutEffect(() => {
     const drawn = lookups ? drawnIds(lookups, visibility) : new Set<string>()
     applyNodeVisibility(
       gltf.scene,
       (id) => nodeIds.has(id),
       (id) => lookups?.node(id) !== undefined,
-      (id) => drawn.has(id) && (!sectionScope || sectionScope.has(id)),
+      (id) =>
+        drawn.has(id) &&
+        (!sectionScope || sectionScope.has(id)) &&
+        !around?.has(id),
     )
-  }, [gltf.scene, nodeIds, lookups, visibility, sectionScope])
+  }, [gltf.scene, nodeIds, lookups, visibility, sectionScope, around])
 
   // Move the parts apart for the exploded view (after the visibility above,
   // which the plan reads).

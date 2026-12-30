@@ -19,7 +19,7 @@ import {
   type OptionSelection,
 } from '../data/options.ts'
 import type { AircraftBundle, Confidence } from '../data/schema.ts'
-import type { ViewPresetId } from '../model/camera.ts'
+import { viewPreset, type ViewPresetId } from '../model/camera.ts'
 import type {
   SectionPresetId,
   SectionRanges,
@@ -95,6 +95,12 @@ export type ViewerState = {
    * for the same view again (after orbiting away) moves the camera.
    */
   viewRequest: ViewRequest | null
+  /**
+   * The interior view the camera is in (a preset with `inside`), or null
+   * outside. Set by asking for that view; any other camera move, an
+   * explosion or a new aircraft ends it.
+   */
+  inside: ViewPresetId | null
 
   /** Whether the dimensions overlay is drawn. */
   showDimensions: boolean
@@ -240,6 +246,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     selectedId: null,
     hoveredId: null,
     viewRequest: null,
+    inside: null,
     showDimensions: false,
     explode: null,
     section: null,
@@ -261,6 +268,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         filter: NO_FILTER,
         explode: null,
         section: null,
+        inside: null,
       })
       try {
         const { index, bundle } = await load(request.aircraftId)
@@ -380,13 +388,15 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
 
     showView(preset) {
       const seq = (get().viewRequest?.seq ?? 0) + 1
-      set({ viewRequest: { preset, seq } })
+      const inside =
+        preset !== 'refit' && viewPreset(preset).inside ? preset : null
+      set({ viewRequest: { preset, seq }, inside })
     },
 
     zoomTo(id) {
       if (!get().lookups?.node(id)) return
       const seq = (get().viewRequest?.seq ?? 0) + 1
-      set({ viewRequest: { preset: 'zoom', nodeId: id, seq } })
+      set({ viewRequest: { preset: 'zoom', nodeId: id, seq }, inside: null })
     },
 
     toggleDimensions() {
@@ -401,6 +411,8 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
       }
       if (!lookups) return
       const drawn = drawnIds(lookups, visibility)
+      // The parts move apart around the camera: it leaves the deck first.
+      if (get().inside !== null) get().showView('refit')
       set({
         explode: {
           scopeId: explodeScope(lookups, drawn, selectedId),
@@ -465,7 +477,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     faceSection() {
       if (!get().section) return
       const seq = (get().viewRequest?.seq ?? 0) + 1
-      set({ viewRequest: { preset: 'section', seq } })
+      set({ viewRequest: { preset: 'section', seq }, inside: null })
     },
 
     setSectionRanges(ranges) {

@@ -4,7 +4,20 @@ import { Box3, Matrix4, Mesh, Spherical, Vector3, type Object3D } from 'three'
 import { gltfName, resolveNodeId } from './nodeId.ts'
 
 export type ViewPresetId =
-  'three-quarter' | 'front' | 'side' | 'top' | 'bottom' | 'landing-gear'
+  | 'three-quarter'
+  | 'front'
+  | 'side'
+  | 'top'
+  | 'bottom'
+  | 'landing-gear'
+  | 'main-deck'
+  | 'lower-deck'
+
+/** Vertical field of view outside, in degrees; the views are fitted to it. */
+export const VIEW_FOV = 40
+
+/** The camera's near plane outside, in metres. */
+export const VIEW_NEAR = 0.5
 
 export interface ViewPreset {
   id: ViewPresetId
@@ -18,6 +31,17 @@ export interface ViewPreset {
   focus?: string
   /** Room left around the framed points, as a fraction of the view. */
   margin: number
+  /**
+   * An interior view: the camera goes inside the space this node's meshes
+   * enclose (by shared slug, as `focus`), looking along `-direction`, and
+   * stays inside (model/interior.ts). The node itself is not drawn there.
+   */
+  inside?: string
+  /**
+   * Nodes (by shared slug) not drawn in this interior view either: outside
+   * parts whose ends reach in through the walls.
+   */
+  hides?: readonly string[]
 }
 
 /**
@@ -46,6 +70,26 @@ export const VIEW_PRESETS: readonly ViewPreset[] = [
     direction: [1, 0.1, -0.5],
     focus: 'landing-gear',
     margin: 0.15,
+  },
+  // Inside, from the aft end looking forward: the length of the deck, with
+  // the main deck cargo door ahead on the left.
+  {
+    id: 'main-deck',
+    label: 'Main deck',
+    direction: [0, 0, -1],
+    margin: 0,
+    inside: 'main-deck-cargo-compartment',
+  },
+  {
+    id: 'lower-deck',
+    label: 'Lower deck',
+    direction: [0, 0, -1],
+    margin: 0,
+    inside: 'lower-deck-cargo-compartments',
+    // The wing roots end in flat caps inside the fuselage, beside the
+    // forward compartment's aft end, where the centre wing box would be (not
+    // modelled).
+    hides: ['wings'],
   },
 ]
 
@@ -193,7 +237,8 @@ const EXTRA_MARGIN = 0.06
 /**
  * A preset's view of the model: the whole visible model, or the visible
  * meshes of the preset's focus node and its descendants. Null when there is
- * nothing to frame (e.g. the focus node is not in the data). `extra` points
+ * nothing to frame (e.g. the focus node is not in the data), and for an
+ * interior view. `extra` points
  * (the dimensions overlay) are kept in view with the whole model.
  */
 export function presetView(
@@ -205,6 +250,8 @@ export function presetView(
   aspect: number,
   extra: readonly Vector3[] = [],
 ): CameraView | null {
+  // Interior views are placed inside a space instead (model/interior.ts).
+  if (preset.inside) return null
   const ids = preset.focus && focusIds ? focusIds(preset.focus) : null
   if (preset.focus && (!ids || ids.size === 0)) return null
   const points = visiblePoints(

@@ -218,6 +218,35 @@ describe('showView', () => {
     store.getState().showView('top')
     expect(store.getState().viewRequest).toEqual({ preset: 'top', seq: 2 })
   })
+
+  it('goes inside with an interior view, and out with any other move', async () => {
+    const store = await readyStore()
+    expect(store.getState().inside).toBeNull()
+    store.getState().showView('main-deck')
+    expect(store.getState().inside).toBe('main-deck')
+    store.getState().showView('lower-deck')
+    expect(store.getState().inside).toBe('lower-deck')
+    store.getState().showView('side')
+    expect(store.getState().inside).toBeNull()
+    store.getState().showView('main-deck')
+    store.getState().showView('refit')
+    expect(store.getState().inside).toBeNull()
+    store.getState().showView('main-deck')
+    store.getState().zoomTo('test-plane.engine')
+    expect(store.getState().inside).toBeNull()
+  })
+
+  it('leaves the interior when exploding, or loading again', async () => {
+    const store = await readyStore()
+    store.getState().showView('main-deck')
+    store.getState().toggleExplode()
+    expect(store.getState().inside).toBeNull()
+    expect(store.getState().viewRequest).toMatchObject({ preset: 'refit' })
+    store.getState().toggleExplode()
+    store.getState().showView('main-deck')
+    await store.getState().load()
+    expect(store.getState().inside).toBeNull()
+  })
 })
 
 describe('zoomTo', () => {

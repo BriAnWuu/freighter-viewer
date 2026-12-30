@@ -89,7 +89,7 @@ reserved; any other parameter is an option group. Unknown groups and choices
 are ignored. Hidden parts and the filter are not written to the URL.
 
 The toolbar under the model has the preset views (3/4, front, side, top,
-bottom, landing gear), Isolate and Show all, Explode, the section view, and
+bottom, landing gear, and inside the main deck and lower deck), Isolate and Show all, Explode, the section view, and
 the dimensions overlay. Things to
 try:
 
@@ -100,6 +100,11 @@ try:
 - **Visibility:** the eye button on a tree row hides a node and its
   descendants; Hide, Isolate and **Zoom to** in the info panel act on the
   selection. Zoom to is the way to find a small antenna or light.
+- **Inside:** Main deck or Lower deck puts the camera at the aft end of the
+  deck, looking forward. Drag to look around, scroll to walk along the deck,
+  right-drag to move; the camera stays inside. The deck's own cargo space is
+  not drawn there, so the floor, the skin and the doors can be clicked. Any
+  other view takes the camera back out.
 - **Explode:** select an assembly (a gear leg, the fuselage) or nothing for
   the whole aircraft, press Explode, and drag the slider; the parts stay
   clickable where they move to.
@@ -135,7 +140,8 @@ the dev server stays at `/`.
 Tests that load the A330-200F GLB or bundle (`src/model/`, some of
 `src/data/`) skip themselves when `data/dist/` has not been built, so run the
 research build first. `pick-coverage.test.ts` checks that every drawn part
-can be clicked from at least one preset view; `closeUp.test.ts` that every
+can be clicked from at least one preset view; `interior.test.ts` that the
+interior views stand inside their deck, walled in all round; `closeUp.test.ts` that every
 drawn part is in sight from its Zoom to close-up. `src/gate.test.tsx` is the
 Phase 2 gate: every node is found by typing its name in the search box, and
 its info panel shows a cited source, under each engine option.
