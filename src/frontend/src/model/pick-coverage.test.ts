@@ -2,9 +2,9 @@
 // Every part the viewer draws can be clicked from at least one preset view:
 // rays aimed along a preset's direction at points of the part's meshes hit it
 // first (Phase 1 step 7.8). The interior is the exception: it is inside the
-// fuselage, so it can be clicked once isolated, or from an interior view, here
-// the presets with the fuselage's own skin hidden (Phase 3 step 1). Step 5
-// builds that view in the viewer, with the skin faded or clipped.
+// fuselage, so it can be clicked once isolated, or with the fuselage's own skin
+// hidden (Phase 3 step 1). The interior views (step 5) put the camera inside a
+// deck; what can be clicked from there is in interior.test.ts.
 import { existsSync, readFileSync } from 'node:fs'
 import { Mesh, Raycaster, Vector3 } from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -112,6 +112,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
       const step = Math.max(1, Math.floor(all.length / SAMPLES))
       const found = new Set<string>()
       for (const preset of VIEW_PRESETS) {
+        if (preset.inside) continue
         if (found.size > 0) break
         const toward = new Vector3(...preset.direction).normalize()
         for (let i = 0; i < all.length && !found.has(preset.id); i += step) {
@@ -156,7 +157,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F pick coverage', () => {
   )
 
   it.each(['pw4000', 'trent-700'])(
-    'the interior can be clicked from an interior view, the skin hidden (%s)',
+    'the interior can be clicked from a preset view, the skin hidden (%s)',
     (engine) => {
       const result = coverage(engine, { skinHidden: true, only: INTERIOR })
       expect([...result.keys()].sort()).toEqual(INTERIOR)

@@ -1,6 +1,7 @@
 import { Grid, OrbitControls, useProgress } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Suspense, useRef, useState } from 'react'
+import { VIEW_FOV, VIEW_NEAR } from '../model/camera.ts'
 import { CLICK_SLOP } from '../model/pick.ts'
 import { useViewer } from '../state/store.ts'
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx'
@@ -19,6 +20,13 @@ import { AircraftModel } from './AircraftModel.tsx'
  * it disappears and leaves the belly in plain view.
  */
 const FLOOR_DROP = 12
+
+/**
+ * Orbit control panning moves by a share of the distance to the target. In an
+ * interior view the target is a hand's breadth ahead (model/interior.ts), so
+ * panning is sped up to move about as far as it does outside.
+ */
+const INTERIOR_PAN_SPEED = 120
 
 /**
  * 3D view. Units are metres in the ADR 0005 frame (+Y up, +Z toward the nose).
@@ -61,6 +69,7 @@ function Scene() {
   const failed = modelError !== null && modelError.aircraftId === aircraftId
   const select = useViewer((s) => s.select)
   const hover = useViewer((s) => s.hover)
+  const inside = useViewer((s) => s.inside !== null)
   const pressedAt = useRef<{ x: number; y: number } | null>(null)
 
   // A click on empty space clears the selection; the end of an orbit or pan
@@ -76,7 +85,12 @@ function Scene() {
   return (
     <>
       <Canvas
-        camera={{ position: [60, 30, 30], fov: 40, near: 0.5, far: 2000 }}
+        camera={{
+          position: [60, 30, 30],
+          fov: VIEW_FOV,
+          near: VIEW_NEAR,
+          far: 2000,
+        }}
         // The section view clips the model's materials, not the whole scene.
         onCreated={({ gl }) => {
           gl.localClippingEnabled = true
@@ -116,11 +130,17 @@ function Scene() {
             </Suspense>
           </ErrorBoundary>
         )}
+        {/* Inside a deck the camera turns about a point just ahead of it,
+            scrolling walks instead of zooming, and panning moves level. */}
         <OrbitControls
           makeDefault
           target={[0, 4, -29]}
-          minDistance={3}
+          minDistance={inside ? 0 : 3}
           maxDistance={400}
+          enableZoom={!inside}
+          screenSpacePanning={!inside}
+          panSpeed={inside ? INTERIOR_PAN_SPEED : 1}
+          rotateSpeed={inside ? 0.5 : 1}
         />
       </Canvas>
       {failed ? (

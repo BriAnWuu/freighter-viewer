@@ -112,8 +112,11 @@ describe('visiblePoints', () => {
   })
 })
 
+/** The views from outside the aircraft. */
+const OUTSIDE = VIEW_PRESETS.filter((p) => !p.inside)
+
 describe('VIEW_PRESETS', () => {
-  it('has the six views', () => {
+  it('has six views from outside and two inside', () => {
     expect(VIEW_PRESETS.map((p) => p.id)).toEqual([
       'three-quarter',
       'front',
@@ -121,11 +124,14 @@ describe('VIEW_PRESETS', () => {
       'top',
       'bottom',
       'landing-gear',
+      'main-deck',
+      'lower-deck',
     ])
+    expect(OUTSIDE).toHaveLength(6)
   })
 
-  it('looks from slightly above in every view but the bottom one', () => {
-    for (const { id, direction } of VIEW_PRESETS) {
+  it('looks from slightly above in every outside view but the bottom one', () => {
+    for (const { id, direction } of OUTSIDE) {
       if (id === 'bottom') continue
       const d = new Vector3(...direction).normalize()
       const polar = Math.acos(d.y)
@@ -176,23 +182,20 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F preset views', () => {
       aspect,
     )!
 
-  it.each(VIEW_PRESETS.map((p) => p.id))(
-    '%s keeps its subject in view',
-    (id) => {
-      const preset = viewPreset(id)
-      const view = viewOf(id)
-      const subject = visiblePoints(
-        gltf.scene,
-        (n) => ids.has(n),
-        preset.focus ? (n) => focusIds(preset.focus!).has(n) : undefined,
-      )
-      const { x, y } = extent(project(view, subject, fov, aspect))
-      // Out to the preset's margin: inside the view, and not short of it.
-      const edge = 1 - 2 * preset.margin
-      expect(Math.max(x, y)).toBeLessThanOrEqual(edge + 1e-6)
-      expect(Math.max(x, y)).toBeGreaterThan(edge - 0.01)
-    },
-  )
+  it.each(OUTSIDE.map((p) => p.id))('%s keeps its subject in view', (id) => {
+    const preset = viewPreset(id)
+    const view = viewOf(id)
+    const subject = visiblePoints(
+      gltf.scene,
+      (n) => ids.has(n),
+      preset.focus ? (n) => focusIds(preset.focus!).has(n) : undefined,
+    )
+    const { x, y } = extent(project(view, subject, fov, aspect))
+    // Out to the preset's margin: inside the view, and not short of it.
+    const edge = 1 - 2 * preset.margin
+    expect(Math.max(x, y)).toBeLessThanOrEqual(edge + 1e-6)
+    expect(Math.max(x, y)).toBeGreaterThan(edge - 0.01)
+  })
 
   it('sees the side from the left, the top from above, the front from ahead', () => {
     const offset = (id: Parameters<typeof viewOf>[0]) => {

@@ -3,12 +3,24 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { PerspectiveCamera, type Object3D, type Vector3 } from 'three'
 import {
   presetView,
+  VIEW_FOV,
+  VIEW_NEAR,
   viewBetween,
   viewPreset,
   type CameraView,
   type ViewPresetId,
 } from '../model/camera.ts'
 import { closeUpView } from '../model/closeUp.ts'
+import {
+  INTERIOR_FOV,
+  INTERIOR_NEAR,
+  interiorRoom,
+  interiorView,
+  keepInside,
+  spacePoints,
+  walk,
+  type Room,
+} from '../model/interior.ts'
 import { sectionView, type SectionClip } from '../model/section.ts'
 import type { DimensionLine } from '../model/dimensions.ts'
 import { useViewer } from '../state/store.ts'
@@ -24,11 +36,17 @@ interface Controls {
 interface Flight {
   from: CameraView
   to: CameraView
+  /** Vertical fields of view, in degrees: wider inside. */
+  fromFov: number
+  toFov: number
   startedAt: number
 }
 
 /** Length of a move between views, in milliseconds. */
 const FLIGHT_MS = 700
+
+/** How far a walk inside goes per pixel of scrolling, in metres. */
+const WALK_PER_PIXEL = 0.02
 
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
@@ -49,6 +67,12 @@ export const prefersReducedMotion = () =>
  * mouse ends a flight where it is. The views leave room for `dimensions`,
  * the overlay lines now drawn (none when it is off). Close-ups look at what
  * the `section` leaves drawn.
+ *
+ * An interior view (a preset with `inside`) flies into the space a node's
+ * meshes enclose, with a wider field of view, and keeps the camera in it:
+ * dragging looks around, scrolling walks along the deck (the controls do not
+ * zoom there, see Viewer), and any move that takes the camera out of the room
+ * is held at its wall.
  */
 export function useCameraPresets(
   scene: Object3D,
@@ -61,6 +85,10 @@ export function useCameraPresets(
   const aircraftId = useViewer((s) => s.bundle?.aircraft.id ?? null)
   const lookups = useViewer((s) => s.lookups)
   const request = useViewer((s) => s.viewRequest)
+  const inside = useViewer((s) => s.inside)
+  const gl = useThree((s) => s.gl)
+  // Where the camera may go in the interior view it is in, if any.
+  const room = useRef<Room | null>(null)
   const framed = useRef<object | null>(null)
   // A request made before this model loaded is not replayed.
   const handled = useRef(request?.seq ?? 0)
@@ -96,7 +124,7 @@ export function useCameraPresets(
         scene,
         isNodeId,
         focusIds,
-        camera.fov,
+        VIEW_FOV,
         camera.aspect,
         dimensions.flatMap((line) => [line.from, line.to]),
       )
@@ -118,12 +146,29 @@ export function useCameraPresets(
         isNodeId,
         ids,
         current,
-        camera.fov,
+        VIEW_FOV,
         camera.aspect,
         section,
       )
     },
     [camera, controls, scene, isNodeId, lookups, section],
+  )
+
+  // An interior view, and the room the camera may move in there.
+  const interiorOf = useCallback(
+    (id: ViewPresetId): { view: CameraView; room: Room } | null => {
+      const preset = viewPreset(id)
+      if (!preset.inside || !aircraftId || !lookups) return null
+      const ids = new Set(
+        lookups.subtree(`${aircraftId}.${preset.inside}`).map((n) => n.id),
+      )
+      const space = interiorRoom(spacePoints(scene, isNodeId, ids))
+      // Looking aft when the preset's camera is ahead of its target.
+      return space
+        ? { view: interiorView(space, preset.direction[2] > 0), room: space }
+        : null
+    },
+    [scene, isNodeId, aircraftId, lookups],
   )
 
   // Frame each newly loaded model once.
@@ -132,6 +177,7 @@ export function useCameraPresets(
     const view = viewOf('three-quarter')
     if (!view) return
     flight.current = null
+    setFov(camera, VIEW_FOV)
     camera.position.copy(view.position)
     controls.target.copy(view.target)
     controls.update()
@@ -139,10 +185,11 @@ export function useCameraPresets(
   }, [scene, camera, controls, viewOf])
 
   const flyTo = useCallback(
-    (to: CameraView) => {
+    (to: CameraView, fov: number = VIEW_FOV) => {
       if (!controls) return
       if (prefersReducedMotion()) {
         flight.current = null
+        setFov(camera, fov)
         camera.position.copy(to.position)
         controls.target.copy(to.target)
         controls.update()
@@ -154,6 +201,8 @@ export function useCameraPresets(
           target: controls.target.clone(),
         },
         to,
+        fromFov: camera instanceof PerspectiveCamera ? camera.fov : fov,
+        toFov: fov,
         startedAt: performance.now(),
       }
     },
@@ -164,16 +213,51 @@ export function useCameraPresets(
   useEffect(() => {
     if (!controls || !request || request.seq === handled.current) return
     handled.current = request.seq
+    room.current = null
     if (request.preset === 'section') {
       facing.current = true
       return
+    }
+    if (request.preset !== 'zoom' && request.preset !== 'refit') {
+      const interior = interiorOf(request.preset)
+      if (interior) {
+        room.current = interior.room
+        flyTo(interior.view, INTERIOR_FOV)
+        return
+      }
     }
     const to =
       request.preset === 'zoom'
         ? closeUpOf(request.nodeId)
         : viewOf(request.preset)
     if (to) flyTo(to)
-  }, [request, controls, viewOf, closeUpOf, flyTo])
+  }, [request, controls, viewOf, closeUpOf, interiorOf, flyTo])
+
+  // Leaving the interior view by other means (an explosion) frees the camera.
+  useEffect(() => {
+    if (inside === null) room.current = null
+  }, [inside])
+
+  // Inside, scrolling walks along the deck instead of zooming.
+  useEffect(() => {
+    if (inside === null || !controls) return
+    const element = gl.domElement
+    const onWheel = (event: WheelEvent) => {
+      const space = room.current
+      if (!space) return
+      event.preventDefault()
+      flight.current = null
+      walk(
+        space,
+        camera.position,
+        controls.target,
+        -event.deltaY * WALK_PER_PIXEL,
+      )
+      controls.update()
+    }
+    element.addEventListener('wheel', onWheel, { passive: false })
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [inside, controls, gl, camera])
 
   // The user taking hold of the view ends a flight.
   useEffect(() => {
@@ -191,18 +275,43 @@ export function useCameraPresets(
       const clip = latestSection.current
       const view =
         clip && camera instanceof PerspectiveCamera
-          ? sectionView(scene, clip, camera.fov, camera.aspect)
+          ? sectionView(scene, clip, VIEW_FOV, camera.aspect)
           : null
       if (view) flyTo(view)
     }
     const f = flight.current
     const orbit = state.controls as Controls | null
-    if (!f || !orbit) return
+    setNear(state.camera, room.current ? INTERIOR_NEAR : VIEW_NEAR)
+    if (!orbit) return
+    if (!f) {
+      // Panning or orbiting inside stops at the room's walls.
+      if (
+        room.current &&
+        keepInside(room.current, state.camera.position, orbit.target)
+      ) {
+        orbit.update()
+      }
+      return
+    }
     const t = Math.min(1, (performance.now() - f.startedAt) / FLIGHT_MS)
-    const view = viewBetween(f.from, f.to, easeInOut(t))
+    const k = easeInOut(t)
+    const view = viewBetween(f.from, f.to, k)
+    setFov(state.camera, f.fromFov + (f.toFov - f.fromFov) * k)
     state.camera.position.copy(view.position)
     orbit.target.copy(view.target)
     orbit.update()
     if (t === 1) flight.current = null
   })
+}
+
+function setNear(camera: Object3D, near: number): void {
+  if (!(camera instanceof PerspectiveCamera) || camera.near === near) return
+  camera.near = near
+  camera.updateProjectionMatrix()
+}
+
+function setFov(camera: Object3D, fov: number): void {
+  if (!(camera instanceof PerspectiveCamera) || camera.fov === fov) return
+  camera.fov = fov
+  camera.updateProjectionMatrix()
 }
