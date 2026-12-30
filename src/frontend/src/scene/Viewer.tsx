@@ -6,6 +6,7 @@ import { CLICK_SLOP } from '../model/pick.ts'
 import { useViewer } from '../state/store.ts'
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx'
 import { DimensionsToggle } from '../ui/DimensionsToggle.tsx'
+import { DoorsControl } from '../ui/DoorsControl.tsx'
 import { ExplodeControl } from '../ui/ExplodeControl.tsx'
 import { SectionControl } from '../ui/SectionControl.tsx'
 import { ViewPresets } from '../ui/ViewPresets.tsx'
@@ -155,6 +156,7 @@ function Scene() {
               <ViewPresets />
               <VisibilityToolbar />
               <ExplodeControl />
+              <DoorsControl />
               <SectionControl />
               <DimensionsToggle />
             </div>

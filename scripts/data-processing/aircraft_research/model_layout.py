@@ -562,9 +562,12 @@ def twin_jet(g: Inputs) -> list[dict]:
         return {"type": "shell", "outer": outer, "inner": inner}
 
     # The fuselage is hollow from the cavity's start to just past the aft end of the
-    # main deck compartment, which stands in for the aft pressure bulkhead. The main deck cargo
-    # door's clear opening is cut through it, a little inside the door's rounded
-    # corners so the closed door covers the hole.
+    # main deck compartment, which stands in for the aft pressure bulkhead. The cargo
+    # doors that open outward (main deck, forward and aft) have a hole cut through it
+    # behind them: the door panel's outline (from the sill to the hinge, as wide as
+    # the clear opening), a little inside its rounded corners so the closed door
+    # covers it. The main deck door reaches above its clear opening to its hinge, so
+    # its hole does too.
     wall, clearance = g.prop("fuselage-wall"), g.prop("interior-clearance")
     md_start = g.dim("main-deck-compartment-start-from-nose")
     md_end = md_start + g.spec(f"{a}.main-deck-cargo-compartment", "length")
@@ -572,18 +575,31 @@ def twin_jet(g: Inputs) -> list[dict]:
                             g.dim("main-deck-cargo-door-width"))
     md_sill = g.spec(f"{a}.main-deck-cargo-door", "sill-height")
     corner_inset = g.prop("door-corner-radius") * (1 - 1 / math.sqrt(2))
-    opening = {"side": g.dim("main-deck-cargo-door-side"),
-               "z": [-(md_door_d - md_door_w / 2) - corner_inset,
-                     -(md_door_d + md_door_w / 2) + corner_inset],
-               "y": [md_sill + corner_inset,
-                     md_sill + g.dim("main-deck-cargo-door-height") - corner_inset]}
+
+    def opening(side: str, d: float, width: float, sill: float, top: float) -> dict:
+        return {"side": side,
+                "z": [-(d - width / 2) - corner_inset, -(d + width / 2) + corner_inset],
+                "y": [sill + corner_inset, top - corner_inset]}
+
+    md_hinge = crown - g.dim("main-deck-cargo-door-hinge-below-crown")
+    openings = [opening(g.dim("main-deck-cargo-door-side"), md_door_d, md_door_w, md_sill,
+                        md_hinge)]
+    for name in ("fwd", "aft"):
+        openings.append(opening(
+            g.dim("lower-deck-cargo-doors-side"), g.dim(f"{name}-cargo-door-centre-from-nose"),
+            g.dim(f"{name}-cargo-door-width"),
+            g.spec(f"{a}.lower-deck-floor", f"floor-height-{name}"),
+            g.spec(f"{a}.lower-deck-floor", f"floor-height-{name}")
+            + g.dim(f"{name}-cargo-door-height")))
     # A little longer than the compartment, so its end does not lie on the cavity's end.
     cavity = [-g.prop("cavity-start-from-nose"), -(md_end + clearance)]
-    _check(cavity[0] > opening["z"][0], "the cavity must start ahead of the main deck cargo door")
+    for o in openings:
+        _check(cavity[0] > o["z"][0] and o["z"][1] > cavity[1],
+               "the cavity must reach past every cargo door opening")
 
     obj.append(_obj(f"{a}.fuselage", [0, 0, 0], "structure", [
         _part("body", {**_loft(body, segs), "hollow": cavity, "wall": wall,
-                       "openings": [opening]}),
+                       "openings": openings}),
         _part("belly-fairing", belly_skin(belly, wall)),
     ]))
 
@@ -1098,6 +1114,29 @@ def twin_jet(g: Inputs) -> list[dict]:
         obj.append(door(f"{a}.{key}", g.dim("lower-deck-cargo-doors-side"),
                         g.dim(f"{key}-centre-from-nose"), g.dim(f"{key}-width"), low, **height))
 
+    # How the outward-opening doors open: about their hinge line (the origin, on the
+    # top edge), until the free edge at the door's centre points where section A-A of
+    # its clearance figure draws it. Only the direction is matched: the door keeps its
+    # size, so its edge ends where the drawn edge's direction meets its own swing.
+    doors = {o["id"]: o for o in obj}
+    for key, side, sill in (
+            ("main-deck-cargo-door", g.dim("main-deck-cargo-door-side"), md_sill),
+            ("fwd-cargo-door", g.dim("lower-deck-cargo-doors-side"),
+             g.spec(f"{a}.lower-deck-floor", "floor-height-fwd")),
+            ("aft-cargo-door", g.dim("lower-deck-cargo-doors-side"),
+             g.spec(f"{a}.lower-deck-floor", "floor-height-aft"))):
+        o = doors[f"{a}.{key}"]
+        hinge = o["origin"]
+        edge = skin_origin(side, hinge[2], sill, o["id"])
+        drawn = (g.dim(f"{key}-open-edge-out"), sill + g.dim(f"{key}-open-edge-up"))
+        # In the door's own side: x outward from the centreline.
+        closed = math.atan2(edge[1] - hinge[1], abs(edge[0]) - abs(hinge[0]))
+        opened = math.atan2(drawn[1] - hinge[1], drawn[0] - abs(hinge[0]))
+        angle = math.degrees(opened - closed)
+        _check(0 < angle < 180, f"{key} would not open up and out")
+        # Turning about +Z lifts a door on the left (+X); about -Z one on the right.
+        o["opens"] = {"axis": [0.0, 0.0, _side_sign(side)], "angle": angle}
+
     obj += small_parts(g, a, SmallPartFrame(
         crown=crown, section=section, skin_angle=skin_angle, skin_point=skin_point,
         blister=blister, belly=belly, wing=wing, wing_tip=(x_tip, y_tip),
@@ -1421,6 +1460,7 @@ def make_layout(geometry: Geometry, bundle: Bundle) -> dict:
         "objects": [{"id": o["id"], "parent": o["parent"], "origin": o["origin"],
                      **({"explode": geometry.explode[o["id"]]} if o["id"] in geometry.explode
                         else {}),
+                     **({"opens": o["opens"]} if "opens" in o else {}),
                      "material": o["material"], "parts": o["parts"]} for o in objects],
     }
     layout = _round(layout)

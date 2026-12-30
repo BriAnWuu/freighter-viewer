@@ -47,6 +47,14 @@
         "value": 1.68,
         "confidence": "manufacturer"
       },
+      "aft-cargo-door-open-edge-out": {
+        "value": 5.19,
+        "confidence": "manufacturer"
+      },
+      "aft-cargo-door-open-edge-up": {
+        "value": 1.96,
+        "confidence": "manufacturer"
+      },
       "aft-cargo-door-width": {
         "value": 2.72,
         "confidence": "manufacturer"
@@ -128,6 +136,14 @@
         "value": 1.7,
         "confidence": "manufacturer"
       },
+      "fwd-cargo-door-open-edge-out": {
+        "value": 5.27,
+        "confidence": "manufacturer"
+      },
+      "fwd-cargo-door-open-edge-up": {
+        "value": 2.04,
+        "confidence": "manufacturer"
+      },
       "fwd-cargo-door-width": {
         "value": 2.7,
         "confidence": "manufacturer"
@@ -151,6 +167,14 @@
       "main-deck-cargo-door-hinge-below-crown": {
         "value": 0.1,
         "confidence": "estimated"
+      },
+      "main-deck-cargo-door-open-edge-out": {
+        "value": 4.6,
+        "confidence": "manufacturer"
+      },
+      "main-deck-cargo-door-open-edge-up": {
+        "value": 3.36,
+        "confidence": "manufacturer"
       },
       "main-deck-cargo-door-side": {
         "value": "left",
@@ -831,7 +855,29 @@
                 ],
                 "y": [
                   4.9386,
-                  7.4014
+                  7.8064
+                ]
+              },
+              {
+                "side": "right",
+                "z": [
+                  -8.2386,
+                  -10.8214
+                ],
+                "y": [
+                  2.9886,
+                  4.5714
+                ]
+              },
+              {
+                "side": "right",
+                "z": [
+                  -37.7286,
+                  -40.3314
+                ],
+                "y": [
+                  3.2086,
+                  4.7714
                 ]
               }
             ]
@@ -38743,6 +38789,14 @@
         7.865,
         -9.92
       ],
+      "opens": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "angle": 60.9031
+      },
       "material": "door",
       "parts": [
         {
@@ -41043,6 +41097,14 @@
         4.63,
         -9.53
       ],
+      "opens": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "angle": 128.9377
+      },
       "material": "door",
       "parts": [
         {
@@ -43344,6 +43406,14 @@
         4.83,
         -39.03
       ],
+      "opens": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "angle": 123.8584
+      },
       "material": "door",
       "parts": [
         {
@@ -49683,5 +49753,5 @@
       ]
     }
   ],
-  "contentHash": "d6fd2f0df60897d9"
+  "contentHash": "cf3dad3ccb75d2ec"
 }

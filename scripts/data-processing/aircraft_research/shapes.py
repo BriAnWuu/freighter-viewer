@@ -21,8 +21,10 @@ ADR 0005 frame (metres; +Y up, +Z toward the nose, +X to the left):
   becomes a closed shell with a cavity (the fuselage's inside). ``openings``
   then cut through both skins, each ``{"side": "left" | "right", "z": [fore,
   aft], "y": [bottom, top]}``, with a rim joining the two skins round the hole.
-  The hole follows the loft's segments, so it is the rectangle rounded to the
-  nearest whole faces inside it; a door panel drawn over it should be larger.
+  The hole's fore and aft edges are sections of the loft; for its top and
+  bottom edges, the segment nearest each is moved onto it along the opening's
+  length, so the hole is the rectangle (as it lies on the skin). A door panel
+  drawn over it should be a little larger.
 - ``foil``: a lifting surface with an aerofoil section, or a panel lying on
   one. Each of ``sections`` is ``[leading edge, trailing edge, thickness, from,
   to]``: two points, the greatest thickness there, and the part of the chord it
@@ -232,19 +234,52 @@ def _loft(shape: dict) -> Mesh:
     x0 = shape.get("x", 0.0)
     verts: list[Vec] = []
 
-    def ring(z: float, y: float, half_width: float, up: float, down: float) -> list[int]:
+    def angle_at(height: float, side: str, y: float, up: float, down: float) -> float:
+        """The angle round a section at which its skin, on that side, is at ``height``."""
+        t = (height - y) / (up if height >= y else down)
+        t = max(-1.0, min(1.0, t))
+        a = math.asin(math.copysign(abs(t) ** (1 / power), t))
+        return a % (2 * math.pi) if side == "left" else math.pi - a
+
+    # Along each opening, the segments nearest its top and bottom edges (chosen at
+    # its middle section) move onto them. Each moves less than half a segment, so
+    # the segments keep their order.
+    moves: list[tuple[float, float, dict[int, tuple[str, float]]]] = []
+    for o in openings:
+        z_mid = sum(o["z"]) / 2
+        mid = min(sections, key=lambda sec: abs(sec[0] - z_mid))
+        columns: dict[int, tuple[str, float]] = {}
+        for height in o["y"]:
+            a = angle_at(height, o["side"], mid[1], mid[3], mid[4])
+            i = round(a / (2 * math.pi / n)) % n
+            if i in columns:
+                raise ValueError("an opening is too short for the loft's segments")
+            columns[i] = (o["side"], height)
+        moves.append((min(o["z"]), max(o["z"]), columns))
+
+    def ring(z: float, y: float, half_width: float, up: float, down: float,
+             at: dict[int, float] | None = None) -> list[int]:
         first = len(verts)
         if half_width <= 0:
             verts.append((x0, y, z))
         else:
             for i in range(n):
-                a = 2 * math.pi * i / n
+                a = at[i] if at and i in at else 2 * math.pi * i / n
                 # Rounded so that the sides at the widest point do not depend on sin(pi).
                 c, s = round(math.cos(a), 12), round(math.sin(a), 12)
                 verts.append((x0 + half_width * oval(c), y + (up if s > 0 else down) * oval(s), z))
         return list(range(first, len(verts)))
 
-    rings = [ring(*sec) for sec in sections]  # one vertex for an end that closes to a point
+    def moved(sec: list[float]) -> dict[int, float]:
+        """The angles of the segments moved onto opening edges at this section."""
+        z, y, _, up, down = sec
+        return {i: angle_at(height, side, y, up, down)
+                for lo, hi, columns in moves if lo - _EPS <= z <= hi + _EPS
+                for i, (side, height) in columns.items()}
+
+    angles = [moved(sec) for sec in sections]
+    # One vertex for an end that closes to a point.
+    rings = [ring(*sec, at) for sec, at in zip(sections, angles)]
     if not hollow:
         return _skin(verts, rings)
 
@@ -255,7 +290,8 @@ def _loft(shape: dict) -> Mesh:
         z, y, half_width, up, down = sections[k]
         if min(half_width, up, down) <= wall:
             raise ValueError(f"the wall is thicker than the loft at z={z}")
-        inner[k] = ring(z, y, half_width - wall, up - wall, down - wall)
+        # The same angles as the outer skin: the rim round a hole runs straight through.
+        inner[k] = ring(z, y, half_width - wall, up - wall, down - wall, angles[k])
 
     def cut(k: int, i: int) -> bool:
         """Whether the outer face between rings k and k + 1, segment i, is in an opening."""
@@ -265,7 +301,7 @@ def _loft(shape: dict) -> Mesh:
         for o in openings:
             sign = 1 if o["side"] == "left" else -1
             if (all(min(o["z"]) - _EPS <= p[2] <= max(o["z"]) + _EPS for p in pts)
-                    and all(o["y"][0] <= p[1] <= o["y"][1] for p in pts)
+                    and all(o["y"][0] - _EPS <= p[1] <= o["y"][1] + _EPS for p in pts)
                     and all(sign * (p[0] - x0) > _EPS for p in pts)):
                 return True
         return False

@@ -58,6 +58,8 @@ export interface LoadRequest {
    * an unknown preset is ignored, and so is a node not in the configuration.
    */
   section?: string
+  /** Open the doors once loaded. */
+  doorsOpen?: boolean
   /** Source to open in the Sources tab once loaded; ignored if not cited. */
   sourceId?: string
   /** Glossary term to open once loaded; ignored if unknown. */
@@ -125,6 +127,17 @@ export type ViewerState = {
    */
   sectionRanges: SectionRanges | null
 
+  /**
+   * Whether the doors that can open (model/doors.ts) are open, or on their
+   * way. Kept across option changes; set from the URL when an aircraft loads.
+   */
+  doorsOpen: boolean
+  /**
+   * The nodes whose objects can open on the loaded model, set by the 3D scene
+   * (null until it has loaded). The doors control reads it.
+   */
+  doorIds: ReadonlySet<string> | null
+
   /** The text in the search box; kept across loads, not in the URL. */
   searchQuery: string
 
@@ -163,6 +176,9 @@ export type ViewerState = {
    * aircraft with nothing selected; puts it back together if exploded.
    */
   toggleExplode(): void
+  /** Opens the doors that can open, or closes them. */
+  toggleDoors(): void
+  setDoorIds(ids: ReadonlySet<string> | null): void
   /** Sets how far apart the exploded view is, 0 to 1; ignored when off. */
   setExplodeFactor(factor: number): void
   /**
@@ -251,6 +267,8 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     explode: null,
     section: null,
     sectionRanges: null,
+    doorsOpen: false,
+    doorIds: null,
     visibility: NOTHING_HIDDEN,
     searchQuery: '',
     filter: NO_FILTER,
@@ -269,6 +287,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
         explode: null,
         section: null,
         inside: null,
+        doorsOpen: false,
       })
       try {
         const { index, bundle } = await load(request.aircraftId)
@@ -303,6 +322,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
               : NOTHING_HIDDEN,
           explode,
           section: loadedSection(request.section, lookups),
+          doorsOpen: request.doorsOpen === true,
           panel: known ? 'glossary' : cited ? 'sources' : 'details',
           sourcesTarget: cited ? { source: sourceId } : null,
           termId: known ? termId : null,
@@ -419,6 +439,14 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
           factor: 1,
         },
       })
+    },
+
+    toggleDoors() {
+      set({ doorsOpen: !get().doorsOpen })
+    },
+
+    setDoorIds(ids) {
+      set({ doorIds: ids })
     },
 
     setExplodeFactor(factor) {

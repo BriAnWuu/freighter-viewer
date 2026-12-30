@@ -11,7 +11,7 @@ describe('readQuery', () => {
   it('reads the aircraft, the node and every other key as an option', () => {
     expect(
       readQuery(
-        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&explode=test-plane&section=wing:12.5&source=test-source&term=bogie&engine=beta&x=1',
+        '?aircraft=test-plane&node=test-plane.engine&isolate=test-plane.engine&explode=test-plane&section=wing:12.5&doors=open&source=test-source&term=bogie&engine=beta&x=1',
       ),
     ).toEqual({
       aircraftId: 'test-plane',
@@ -19,6 +19,7 @@ describe('readQuery', () => {
       isolateId: 'test-plane.engine',
       explodeId: 'test-plane',
       section: 'wing:12.5',
+      doorsOpen: true,
       sourceId: 'test-source',
       termId: 'bogie',
       options: { engine: 'beta', x: '1' },
@@ -32,6 +33,7 @@ describe('readQuery', () => {
       isolateId: undefined,
       explodeId: undefined,
       section: undefined,
+      doorsOpen: false,
       sourceId: undefined,
       termId: undefined,
       options: {},
@@ -48,10 +50,18 @@ describe('writeQuery', () => {
     visibility: NOTHING_HIDDEN,
     explode: null as Explode | null,
     section: null as Section | null,
+    doorsOpen: false,
     panel: 'details' as const,
     sourcesTarget: null,
     termId: null as string | null,
   }
+
+  it('writes open doors, and nothing for closed ones', () => {
+    expect(writeQuery(ready)).not.toContain('doors')
+    expect(writeQuery({ ...ready, doorsOpen: true })).toBe(
+      '?aircraft=test-plane&doors=open',
+    )
+  })
 
   it('writes what is exploded: a node, or the aircraft for all of it', () => {
     expect(

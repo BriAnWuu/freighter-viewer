@@ -81,15 +81,16 @@ can be pasted directly:
 | `/?explode=a330-200f.nose-landing-gear`                 | That node's parts apart (`explode=a330-200f`: all of it)                                                         |
 | `/?section=fuselage-cross:20`                           | A section: preset and metres (`fuselage-cross`, `fuselage-long`, `wing`, `wing-cross`, `engine`, `engine-cross`) |
 | `/?section=wing@a330-200f.main-landing-gear-left,slice` | A slice of the left main gear leg, alone (`,bare`: no ghost)                                                     |
+| `/?doors=open`                                          | The cargo doors that swing up and out, open                                                                      |
 | `/?source=airbus-a330-ac`                               | The Sources tab, with that source open and what cites it                                                         |
 | `/?term=bogie`                                          | The Glossary tab, with that term highlighted                                                                     |
 
-`aircraft`, `node`, `isolate`, `explode`, `section`, `source` and `term` are
+`aircraft`, `node`, `isolate`, `explode`, `section`, `doors`, `source` and `term` are
 reserved; any other parameter is an option group. Unknown groups and choices
 are ignored. Hidden parts and the filter are not written to the URL.
 
 The toolbar under the model has the preset views (3/4, front, side, top,
-bottom, landing gear, and inside the main deck and lower deck), Isolate and Show all, Explode, the section view, and
+bottom, landing gear, and inside the main deck and lower deck), Isolate and Show all, Explode, Open doors, the section view, and
 the dimensions overlay. Things to
 try:
 
@@ -105,6 +106,9 @@ try:
   right-drag to move; the camera stays inside. The deck's own cargo space is
   not drawn there, so the floor, the skin and the doors can be clicked. Any
   other view takes the camera back out.
+- **Doors:** Open doors swings the main deck, forward and aft cargo doors up
+  on their hinges, to the angle the AC's door clearance figures draw them at
+  (estimated); the holes behind them show the decks.
 - **Explode:** select an assembly (a gear leg, the fuselage) or nothing for
   the whole aircraft, press Explode, and drag the slider; the parts stay
   clickable where they move to.
