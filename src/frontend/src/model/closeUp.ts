@@ -101,8 +101,10 @@ export function partVisibility(
  * one of the list is used. (A thin part seen edge-on can show more sampled
  * points than seen at an angle, so the best share alone is not the best
  * view.) The view frames at least `CLOSE_UP_SIZE` metres around the part.
- * Null when nothing of the part is drawn (for example, another part is
- * isolated, or the `section` cuts all of it away).
+ * A part no direction can see (enclosed by the skin) is still framed, from
+ * the current direction or the first. Null when nothing of the part is drawn
+ * (for example, another part is isolated, or the `section` cuts all of it
+ * away).
  */
 export function closeUpView(
   root: Object3D,
@@ -128,9 +130,11 @@ export function closeUpView(
   const first = current ? 1 : 0
   const enough = Math.max(...seen.slice(first)) / 2
   const good = (i: number) => seen[i]! > 0 && seen[i]! >= enough
-  const index =
+  const found =
     current && good(0) ? 0 : seen.findIndex((_, i) => i >= first && good(i))
-  const direction = directions[index]!
+  // Seen from nowhere (a part enclosed by the skin, such as a system part in
+  // the fuselage): keep the current direction, or take the first.
+  const direction = directions[Math.max(found, 0)]!
 
   const box = new Box3().setFromPoints(points)
   const centre = box.getCenter(new Vector3())

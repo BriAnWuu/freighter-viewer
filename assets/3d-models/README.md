@@ -93,3 +93,16 @@ and commit `layout.json` and the GLB together.
   sizes typical, not measured (`proportions`). Each starts a little inside the
   surface it stands on. The lights' colors follow the data's specifications.
   The weather radar and the ILS antennas, under the radome, are not drawn.
+- System components (Phase 3 step 6) are drawn schematically, in their own
+  amber `schematic` material, and carry `schematic: true` in the node's
+  extras so the viewer can say so: the three hydraulic reservoirs (upright
+  cylinders), the ram air turbine (in the right wing's third flap-track
+  fairing), one integrated drive generator per engine and engine type (under
+  its cowl, inside its oil filling connection), the external power receptacles
+  (on the nose-gear fairing's underside, just left of the centreline) and the ground
+  air connections (discs on the underside). Each stands at the point the AC's ground service tables give: a
+  service connection or access door, not the component itself. Tables that
+  carry A330-300 values are moved 3.20 m forward (`a330-300-table-offset`).
+  Sizes are symbols, not measurements, and no lines are drawn between them:
+  no public source gives routing. The layout checks each point against the
+  fuselage, fairing or nacelle it should be in or on.

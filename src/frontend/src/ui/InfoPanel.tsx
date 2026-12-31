@@ -67,6 +67,7 @@ function NodeDetails({
   lookups: AircraftLookups
 }) {
   const select = useViewer((s) => s.select)
+  const schematic = useViewer((s) => s.schematicIds?.has(id) ?? false)
   const node = lookups.node(id)
   if (!node) return null
   const path = lookups.ancestors(id).toReversed()
@@ -99,6 +100,13 @@ function NodeDetails({
       <p className="info-facts">{facts.join(' · ')}</p>
       <NodeVisibilityActions id={node.id} lookups={lookups} />
       <EvidenceLine evidence={node} lookups={lookups} />
+      {schematic && (
+        <p className="info-schematic">
+          Schematic, estimated: the 3D view draws this as a symbol, placed from
+          the manufacturer's service tables, not modelled from a drawing. Its
+          size and shape are not to scale.
+        </p>
+      )}
       {node.aliases.length > 0 && (
         <p className="info-aliases">Also called {node.aliases.join(', ')}.</p>
       )}

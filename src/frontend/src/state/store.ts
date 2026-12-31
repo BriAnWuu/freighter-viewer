@@ -137,6 +137,11 @@ export type ViewerState = {
    * (null until it has loaded). The doors control reads it.
    */
   doorIds: ReadonlySet<string> | null
+  /**
+   * The nodes the loaded model draws schematically (model/schematic.ts), set
+   * by the 3D scene (null until it has loaded). The info panel reads it.
+   */
+  schematicIds: ReadonlySet<string> | null
 
   /** The text in the search box; kept across loads, not in the URL. */
   searchQuery: string
@@ -179,6 +184,7 @@ export type ViewerState = {
   /** Opens the doors that can open, or closes them. */
   toggleDoors(): void
   setDoorIds(ids: ReadonlySet<string> | null): void
+  setSchematicIds(ids: ReadonlySet<string> | null): void
   /** Sets how far apart the exploded view is, 0 to 1; ignored when off. */
   setExplodeFactor(factor: number): void
   /**
@@ -269,6 +275,7 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
     sectionRanges: null,
     doorsOpen: false,
     doorIds: null,
+    schematicIds: null,
     visibility: NOTHING_HIDDEN,
     searchQuery: '',
     filter: NO_FILTER,
@@ -447,6 +454,10 @@ export function createViewerStore(load: typeof loadAircraft = loadAircraft) {
 
     setDoorIds(ids) {
       set({ doorIds: ids })
+    },
+
+    setSchematicIds(ids) {
+      set({ schematicIds: ids })
     },
 
     setExplodeFactor(factor) {

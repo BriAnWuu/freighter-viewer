@@ -26,12 +26,23 @@ const THREE_QUARTER = [1, 0.55, 1] as const
  * the other model tests running beside it.
  */
 const TIMEOUT_MS = 60_000
-/** Drawn inside the fuselage: in sight once isolated (Phase 3 step 1). */
+/**
+ * Drawn inside the fuselage: in sight once isolated (Phase 3 step 1), and the
+ * schematic hydraulic reservoirs and generators (step 6), the latter under
+ * their engine cowls.
+ */
 const INTERIOR = [
   'a330-200f.lower-deck-cargo-compartments',
   'a330-200f.lower-deck-floor',
   'a330-200f.main-deck-cargo-compartment',
   'a330-200f.main-deck-floor',
+  'a330-200f.green-hydraulic-reservoir',
+  'a330-200f.blue-hydraulic-reservoir',
+  'a330-200f.yellow-hydraulic-reservoir',
+  'a330-200f.idg-left-pw4000',
+  'a330-200f.idg-right-pw4000',
+  'a330-200f.idg-left-trent-700',
+  'a330-200f.idg-right-trent-700',
 ]
 
 describe.skipIf(!existsSync(bundlePath))('A330-200F close-ups', () => {
@@ -59,7 +70,7 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F close-ups', () => {
       const model = new Box3().setFromObject(gltf.scene)
       const span = model.getSize(new Vector3()).length()
       const parts = lookups.bundle.nodes.filter((n) => n.geometry === 'mesh')
-      expect(parts.length).toBe(68)
+      expect(parts.length).toBe(76)
       const unseen: string[] = []
       for (const node of parts) {
         const ids = subtree(node.id)
@@ -134,6 +145,21 @@ describe.skipIf(!existsSync(bundlePath))('A330-200F close-ups', () => {
         .toArray()
         .map((v) => expect.closeTo(v, 6)),
     )
+  })
+
+  it('frames a part enclosed by the skin from the current direction', () => {
+    const view = closeUpView(
+      gltf.scene,
+      isNodeId,
+      subtree('a330-200f.green-hydraulic-reservoir'),
+      THREE_QUARTER,
+      FOV,
+      ASPECT,
+    )
+    expect(view).not.toBeNull()
+    const back = view!.position.clone().sub(view!.target).normalize()
+    const want = new Vector3(...THREE_QUARTER).normalize()
+    expect(back.distanceTo(want)).toBeLessThan(1e-9)
   })
 
   it('frames nothing when the part is not drawn', () => {

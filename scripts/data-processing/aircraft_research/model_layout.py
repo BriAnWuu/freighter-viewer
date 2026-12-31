@@ -1137,11 +1137,13 @@ def twin_jet(g: Inputs) -> list[dict]:
         # Turning about +Z lifts a door on the left (+X); about -Z one on the right.
         o["opens"] = {"axis": [0.0, 0.0, _side_sign(side)], "angle": angle}
 
-    obj += small_parts(g, a, SmallPartFrame(
+    frame = SmallPartFrame(
         crown=crown, section=section, skin_angle=skin_angle, skin_point=skin_point,
         blister=blister, belly=belly, wing=wing, wing_tip=(x_tip, y_tip),
         tailplane=tailplane, fin=fin, fin_top=fin_top, z_nose_gear=z_nlg,
-        fuselage_end=outline.x[-1]))
+        fuselage_end=outline.x[-1], blister_sections=blister_sections)
+    obj += small_parts(g, a, frame)
+    obj += system_parts(g, a, frame, engine_ids, x_eng)
     return obj
 
 
@@ -1162,6 +1164,8 @@ class SmallPartFrame:
     fin_top: float
     z_nose_gear: float
     fuselage_end: float
+    blister_sections: list[list[float]]
+    """The nose-gear fairing's loft sections: z, centre height, half-width, up, down."""
 
     def lowest(self, d: float) -> float:
         """Height of the underside at ``d`` from the nose: the fuselage or a fairing below it."""
@@ -1386,6 +1390,137 @@ LAYOUTS: dict[str, Callable[[Inputs], list[dict]]] = {"twin-jet": twin_jet}
 # --- assembling and writing --------------------------------------------------------
 
 
+def system_parts(g: Inputs, a: str, f: SmallPartFrame, engine_ids: list[str],
+                 x_eng: float) -> list[dict]:
+    """Hydraulic, electrical and air conditioning components (Phase 3 step 6).
+
+    Schematic: each is a plain symbol in the ``schematic`` material at the point
+    the AC's ground service tables give (a connection or access door, not the
+    component itself), with a typical size. Objects carry ``schematic: true`` so
+    the viewer can say so. Each point is checked against the shape it should lie
+    in or on, so a misread table cannot put a part in thin air.
+    """
+    segs = int(g.prop("small-part-segments"))
+    shift = g.dim("a330-300-table-offset")
+    tol = g.prop("schematic-surface-tolerance")
+    out: list[dict] = []
+
+    def rows(key: str, shifted: bool = False) -> list[tuple[float, float, float]]:
+        return [(d - shift if shifted else d, x, y) for _, d, x, y in g.panels(key)]
+
+    def along_z(c: Vec, length: float, radius: float) -> dict:
+        return _rod([c[0], c[1], c[2] + length / 2], [c[0], c[1], c[2] - length / 2], radius, segs)
+
+    def obj(node: str, origin: Vec, parts: list[dict]) -> dict:
+        o = _obj(f"{a}.{node}", origin, "schematic", parts)
+        o["schematic"] = True
+        return o
+
+    def inside_fuselage(node: str, d: float, x: float, y: float) -> None:
+        y_c, h, w = f.section(-d)
+        lowest = f.lowest(d)
+        _check(lowest < y < y_c + h and abs(x) < w,
+               f"{node} at {d:.2f} m from the nose is outside the fuselage and belly fairing")
+
+    # Hydraulic reservoirs, at their drain connections (A330-300 table, moved forward).
+    length, radius = g.prop("hydraulic-reservoir")
+    for colour, (d, x, y) in zip(("green", "yellow", "blue"),
+                                 rows("hydraulic-reservoir-positions", shifted=True)):
+        node = f"{colour}-hydraulic-reservoir"
+        inside_fuselage(node, d, x, y)
+        # Upright, with the drain connection at its bottom.
+        c = [x, y, -d]
+        out.append(obj(node, c, [_part("reservoir", _rod(c, [x, y + length, -d], radius, segs))]))
+
+    # Ram air turbine: stowed in the flap-track fairing behind its access panel.
+    ((d, x, y),) = rows("ram-air-turbine-position")
+    pods = g.dim("flap-track-fairing-positions")
+    _check(any(abs(abs(x) - p) < g.prop("flap-track-fairing-width") for p in pods),
+           "the RAT panel is not at a flap-track fairing")
+    wing_under = f.wing.lower(abs(x), d)
+    _check(0 < wing_under - y <= g.prop("flap-track-fairing-depth") + tol,
+           "the RAT panel is not on the underside of its fairing")
+    body, body_r = g.prop("ram-air-turbine")
+    hub_r = g.prop("ram-air-turbine-hub-radius")
+    c = [x, (y + wing_under) / 2, -d]
+    out.append(obj("ram-air-turbine", c, [
+        _part("body", along_z(c, body, body_r)),
+        _part("hub", _frustum([c[0], c[1], c[2] + body / 2], [c[0], c[1], c[2] + body / 2 + hub_r],
+                              hub_r, hub_r * 0.3, segs)),
+    ]))
+
+    # Integrated drive generators: one per engine and engine type (A330-300 tables).
+    length, radius = g.prop("idg")
+    for eid in engine_ids:
+        side = "left" if "-left-" in eid else "right"
+        engine = eid.removeprefix(f"{a}.engine-{side}-")
+        number = 1 if side == "left" else 2
+        (d, x, y), = [r for i, r in enumerate(rows(f"idg-positions-{engine}", shifted=True), 1)
+                      if i == number]
+        node = f"idg-{side}-{engine}"
+        intake = g.mirrored_spec(eid, "nose-to-intake")
+        bottom = g.mirrored_spec(eid, "nacelle-ground-clearance")
+        height = g.dim(f"nacelle-height-{engine}")
+        _check(intake < d < intake + g.dim(f"nacelle-length-{engine}")
+               and abs(abs(x) - x_eng) < height / 2 and bottom - tol < y < bottom + height,
+               f"{node} at {d:.2f} m from the nose is outside its nacelle")
+        # Drawn under the cowl, inside its filling connection (on the PW4000 at the
+        # fan cowl's trailing edge, on the Trent 700 at the bottom of the cowl):
+        # moved toward the engine's axis and reaching forward from the connection.
+        axis_y = bottom + max(r + e for _, r, e in g.profile(f"nacelle-outline-{engine}").rows)
+        ax, ay = math.copysign(x_eng, x) - x, axis_y - y
+        inset = g.prop("idg-inset")
+        k = (radius + inset) / math.hypot(ax, ay)
+        c = [x + ax * k, y + ay * k, -(d - inset - length / 2)]
+        cowl = g.profile(f"nacelle-outline-{engine}")
+        for station in (d - intake - inset - length, d - intake - inset):
+            r, e = cowl.at(station)
+            reach = math.hypot(c[0] - math.copysign(x_eng, x), c[1] - axis_y) + radius
+            _check(reach < r + (e if c[1] < axis_y else 0),
+                   f"{node} does not fit under its cowl")
+        out.append(obj(node, c, [_part("generator", along_z(c, length, radius))]))
+
+    # Connections on the underside: discs facing down, on the skin.
+    big, small = g.prop("service-connector-radius")
+    depth = g.prop("service-connector-depth")
+
+    def connector(node: str, d: float, x: float, y: float, r: float) -> tuple[Vec, dict]:
+        under = f.lowest(d)
+        _check(abs(under - y) <= tol,
+               f"{node} at {d:.2f} m from the nose is {abs(under - y):.2f} m from the underside")
+        p = [x, under, -d]
+        return p, _frustum([x, under + depth, -d], [x, under - depth, -d], r, r * 0.85, segs)
+
+    # External power: a door on the nose-gear fairing's underside, just left of
+    # the centreline (the AC's figure draws it beside the nose gear doors), facing
+    # down. The table's mean height is checked against the fairing within the
+    # tolerance: the fairing is drawn at the attitude that puts the nose lowest.
+    ((d, x, y),) = rows("external-power-position")
+    sections = f.blister_sections
+    z = -d
+    pair = next(((p, q) for p, q in zip(sections, sections[1:]) if q[0] <= z <= p[0]), None)
+    _check(pair is not None, "the external power receptacles are not at the nose-gear fairing")
+    t = (z - pair[0][0]) / (pair[1][0] - pair[0][0])
+    _, y_c, w, _, down = (u + (v - u) * t for u, v in zip(*pair))
+    _check(abs(x) < w * 0.5, "the external power receptacles are not on the fairing's underside")
+    py = y_c - down * math.sqrt(1 - (x / w) ** 2)
+    _check(abs(py - y) < tol, "the external power receptacles' height is not near the fairing's")
+    n = [x / w ** 2, -(y_c - py) / down ** 2, 0.0]
+    n = [v / math.hypot(*n) for v in n]
+    p = [x, py, z]
+    out.append(obj("external-power-receptacles", p, [_part("receptacles", _frustum(
+        _along(p, n, -depth), _along(p, n, depth), big, big * 0.85, segs))]))
+
+    parts, origin = [], None
+    for i, (d, x, y) in enumerate(rows("ground-air-connection-positions"), 1):
+        name = f"lp-{i}" if i <= 2 else f"hp-{i - 2}"
+        p, disc = connector("ground-air-connections", d, x, y, big if i <= 2 else small)
+        origin = origin or p
+        parts.append(_part(name, disc))
+    out.append(obj("ground-air-connections", origin, parts))
+    return out
+
+
 def _round(v: Any) -> Any:
     if isinstance(v, float):
         r = round(v, 4)
@@ -1461,6 +1596,7 @@ def make_layout(geometry: Geometry, bundle: Bundle) -> dict:
                      **({"explode": geometry.explode[o["id"]]} if o["id"] in geometry.explode
                         else {}),
                      **({"opens": o["opens"]} if "opens" in o else {}),
+                     **({"schematic": True} if o.get("schematic") else {}),
                      "material": o["material"], "parts": o["parts"]} for o in objects],
     }
     layout = _round(layout)
