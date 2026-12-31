@@ -610,6 +610,23 @@ dimensions:
       AC §2-6-1 p. 2 (PDF p. 105) draws the aft cargo door at the compartment's aft
       end, so FR65 is taken at the door's aft edge: 39.03 + 2.72 / 2.
 
+  # --- System components (Phase 3 step 6) ---------------------------------------
+  a330-300-table-offset:
+    value: 3.2
+    unit: m
+    measures: >-
+      How much further aft a point ahead of the wing is on the A330-300 than on
+      the A330-200F. Some AC ground service tables headed for several models
+      give A330-300 positions; the layout moves those this much forward.
+    confidence: estimated
+    basis: >-
+      Nose to engine intake is 21.45 m (A330-300) vs 18.25 m (A330-200/-200F) for
+      the PW4000, AC §2-12-0 p. 8 (PDF p. 206), and 21.28 m vs 18.08 m for the
+      Trent 700 (PDF p. 210): 3.20 m both. The hydraulic ground service panel rows
+      differ by 3.20–3.33 m (PDF p. 401) and the pneumatic connector rows by
+      3.18 m (PDF pp. 430–431). See docs/research/a330-200f.md, "Conflicts
+      between sources".
+
 # Outlines measured from the AC drawings: curves that no figure dimensions, so
 # all are `estimated`. Metres: `from-nose` along the aircraft, the other columns
 # down from the crown (`top`, `bottom`, `edge`) or out from the centreline
@@ -1132,6 +1149,70 @@ profiles:
     rows:
       - [56.2, 0.03]
 
+  # System components (Phase 3 step 6), drawn schematically. Rows are the points
+  # the AC's ground service tables give (a service connection or access door, not
+  # the component), as tabled: metres from the nose, `out` from the centreline
+  # (positive left, negative right) and mean height above the ground. Tables
+  # marked "A330-300" are moved forward by a330-300-table-offset in the layout.
+  hydraulic-reservoir-positions:
+    basis: >-
+      Reservoir drain connections, "on the reservoir", AC §5-4-3 item 7 (PDF p. 404):
+      Green, Yellow, Blue. A330-300 values (the table is headed for all models).
+    columns: [number, from-nose, out, height]
+    rows:
+      - [1, 33.17, 0.70, 3.80]
+      - [2, 29.03, -2.12, 2.40]
+      - [3, 29.03, 2.12, 2.40]
+  ram-air-turbine-position:
+    basis: >-
+      Safety-pin access panel 633SL, AC §5-4-3 item 11 (PDF p. 406), A330-200F table.
+      The figure (PDF p. 410) shows the RAT stowed in the fairing behind that panel,
+      the third flap-track fairing out (14.21 m); the RAT is drawn just above the
+      panel, inside the fairing.
+    columns: [number, from-nose, out, height]
+    rows:
+      - [1, 31.40, -14.20, 4.35]
+  idg-positions-pw4000:
+    basis: >-
+      IDG oil pressure filling connections, engines 1 and 2, AC §5-4-8 item 1.B
+      (PDF p. 434). A330-300 values (the table is headed A330-200/-200F/-300: at
+      26.16 m it would lie behind the A330-200F's nacelle).
+    columns: [number, from-nose, out, height]
+    rows:
+      - [1, 26.16, 10.07, 1.50]
+      - [2, 26.16, -8.66, 1.50]
+  idg-positions-trent-700:
+    basis: >-
+      IDG oil pressure filling connections, engines 1 and 2, AC §5-4-8 item 2.B
+      (PDF p. 435). A330-300 values, as for the PW4000.
+    columns: [number, from-nose, out, height]
+    rows:
+      - [1, 24.38, 9.65, 0.80]
+      - [2, 24.38, -9.09, 0.80]
+  external-power-position:
+    basis: >-
+      Access door 125EL, AC §5-4-4 item 5 (PDF p. 413), A330-200F table: 7.20 m aft of
+      the nose, "on centerline", mean height 2.29 m, distances approximate. The figure
+      (PDF p. 415) draws a downward-facing door between FR17 and FR19, just left of the
+      nose gear doors; on the -200 (door 121EL, PDF pp. 411, 414) it is on the belly just
+      aft of them. The door is put on the nose-gear fairing's underside, 0.35 m left of
+      the centreline (estimated from the figure). Its height is the fairing's (about
+      2.12 m): the fairing is drawn at maximum ramp weight and forward CG, the lowest
+      nose, and the AC says the mean height varies with CG and weight.
+    columns: [number, from-nose, out, height]
+    rows:
+      - [1, 7.20, 0.35, 2.29]
+  ground-air-connection-positions:
+    basis: >-
+      Low pressure (1, 2; door 191EB) and high pressure (3, 4; door 193CB) connectors,
+      AC §5-4-7 items 3–4 (PDF p. 431), A330-200/-200F/-800 tables.
+    columns: [number, from-nose, out, height]
+    rows:
+      - [1, 19.29, 0.31, 2.08]
+      - [2, 19.29, 0.76, 2.11]
+      - [3, 20.72, 0.84, 1.96]
+      - [4, 21.08, 0.84, 1.94]
+
 # Shape choices for the placeholder model: visual proportions, not
 # measurements of the aircraft, and treated as `estimated`. Lengths in metres;
 # `-span` and `-chord` values are fractions of the surface's span or chord.
@@ -1211,6 +1292,15 @@ proportions:
   landing-light-radius: 0.15
   hf-antenna-radius: 0.05
   vor-antenna: [0.8, 0.07]
+  # System components: symbols, not sizes (no public source gives any).
+  hydraulic-reservoir: [0.6, 0.2]    # height, radius
+  ram-air-turbine: [0.7, 0.12]       # body length, radius
+  ram-air-turbine-hub-radius: 0.2
+  idg: [0.45, 0.18]                  # length, radius
+  idg-inset: 0.1                     # how far inside and forward of its filling connection the generator is drawn
+  service-connector-radius: [0.15, 0.08]  # large (LP, ground power), small (HP)
+  service-connector-depth: 0.06
+  schematic-surface-tolerance: 0.35  # a skin point the AC gives must be this close to the model's skin
 
 # Dimensions the model needs that have not been read from a source yet: none.
 open: []

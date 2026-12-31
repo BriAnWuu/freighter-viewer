@@ -91,3 +91,72 @@ sources:
       By Max Kingsley-Jones, published 2010-05-20. Used for the nose-gear
       blister fairing, which the Airbus AC does not describe.
     appliesTo: [a330-200f]
+
+  # EASA airworthiness directives (ADs): free regulatory documents. Each states
+  # an unsafe condition on named models; used only for what the A330 has (a
+  # component, which system it serves), never for maintenance actions.
+  - id: easa-ad-2011-0197
+    title: "EASA AD 2011-0197: Hydraulic Power – Ram Air Turbine (RAT) Pump – Anti-Stall Device"
+    publisher: European Union Aviation Safety Agency
+    tier: regulatory
+    documentType: regulation
+    documentNumber: "2011-0197"
+    revision: Original issue
+    url: "https://ad.easa.europa.eu/blob/easa_ad_2011_0197.pdf/AD_2011-0197_1"
+    revisionDate: 2011-10-10
+    retrieved: 2026-12-30
+    sha256: 09224f02df743f15aeb22c581e5bcd6eb423d19120df5b776c0ce2c44ef861fe
+    license: Public regulatory document.
+    usageNotes: Applies to the A330-223F and A330-243F among others.
+    appliesTo: [a330-200f]
+
+  - id: easa-ad-2012-0070
+    title: "EASA AD 2012-0070: Hydraulic Power – High Pressure Manifold Check Valves"
+    publisher: European Union Aviation Safety Agency
+    tier: regulatory
+    documentType: regulation
+    documentNumber: "2012-0070"
+    url: "https://ad.easa.europa.eu/blob/easa_ad_2012_0070_Correction_superseded.pdf/AD_2012-0070_1"
+    revision: "Correction 26 April 2012 (since superseded)"
+    revisionDate: 2012-04-25
+    retrieved: 2026-12-30
+    sha256: 1fab3af617352276433a4c91c711306ac0a6cd6133d572ef694e73856d71fe22
+    license: Public regulatory document.
+    usageNotes: >-
+      Superseded by a later AD; cited only for its description of the design
+      (the Yellow system and cargo door operation), which supersedure does not
+      change. Applies to the A330-223F and A330-243F among others.
+    appliesTo: [a330-200f]
+
+  - id: easa-ad-2021-0128
+    title: "EASA AD 2021-0128: Power Plant – Hydraulic Pressure Switch Harness"
+    publisher: European Union Aviation Safety Agency
+    tier: regulatory
+    documentType: regulation
+    documentNumber: "2021-0128"
+    revision: Original issue
+    url: "https://ad.easa.europa.eu/blob/EASA_AD_2021_0128.pdf/AD_2021-0128_1"
+    revisionDate: 2021-05-17
+    retrieved: 2026-12-30
+    sha256: a909b52129a248bcd0cceff952588d41f936dabe5b950c00b873888ca030905e
+    license: Public regulatory document.
+    usageNotes: Applies to Trent 700 aircraft, including the A330-243F; says nothing about the PW4000.
+    appliesTo: [a330-200f]
+
+  - id: dgac-ad-f-2004-050
+    title: "AD F-2004-050: Environmental/Air conditioning – Air conditioning pack ram air outlet ducts"
+    publisher: Direction générale de l'aviation civile (DGAC), on behalf of EASA
+    tier: regulatory
+    documentType: regulation
+    documentNumber: F-2004-050
+    revision: Original issue
+    url: "https://ad.easa.europa.eu/blob/easa_2004_3660_F20040500tb_en.pdf/AD_F-2004-050_1"
+    revisionDate: 2004-04-14
+    retrieved: 2026-12-30
+    sha256: 10594b1b5bd73cd4e91c7002ef2489f809c824f16a58410d49064fb035310646
+    license: Public regulatory document (English translation of the French AD).
+    usageNotes: >-
+      Effectivity is ten early A330 serial numbers; cited only for the A330's
+      two air conditioning packs, a type design feature, not for the
+      modification it requires.
+    appliesTo: [a330-200f]

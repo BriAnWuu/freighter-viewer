@@ -994,7 +994,8 @@ def test_nothing_else_reaches_into_the_cargo_spaces(inputs, layout: dict) -> Non
     under = min(_spec(bundle, f"{AIRCRAFT}.lower-deck-floor", f"floor-height-{k}")
                 for k in ("fwd", "aft", "bulk")) - 0.12
     for o in layout["objects"]:
-        if o["id"].removeprefix(f"{AIRCRAFT}.") in INTERIOR:
+        # Schematic system parts are inside on purpose; see the next test.
+        if o["id"].removeprefix(f"{AIRCRAFT}.") in INTERIOR or o.get("schematic"):
             continue
         for part in o["parts"]:
             if part["name"] == "body":
@@ -1003,6 +1004,53 @@ def test_nothing_else_reaches_into_the_cargo_spaces(inputs, layout: dict) -> Non
             verts, _ = shapes.mesh(part["shape"])
             inside = [v for v in verts if v[1] > under and _in_cavity(body, v, margin)]
             assert not inside, (o["id"], part["name"], inside[:3])
+
+
+
+def test_schematic_system_parts_stay_out_of_the_cargo_spaces(layout: dict) -> None:
+    # Reservoirs sit in the fuselage, where the gear bay and systems are, but must
+    # not stand in a cargo space (checked against each space's bounding box).
+    boxes = []
+    for o in layout["objects"]:
+        if "cargo-compartment" in o["id"]:
+            for part in o["parts"]:
+                verts, _ = shapes.mesh(part["shape"])
+                boxes.append([(min(v[i] for v in verts), max(v[i] for v in verts))
+                              for i in range(3)])
+    assert len(boxes) == 4
+    schematic = [o for o in layout["objects"] if o.get("schematic")]
+    assert len(schematic) == 10
+    for o in schematic:
+        assert o["material"] == "schematic"
+        for part in o["parts"]:
+            verts, _ = shapes.mesh(part["shape"])
+            inside = [v for v in verts
+                      if any(all(lo < v[i] < hi for i, (lo, hi) in enumerate(b)) for b in boxes)]
+            assert not inside, (o["id"], part["name"], inside[:3])
+
+
+
+def test_schematic_system_parts_sit_where_the_ac_tables_put_them(layout: dict) -> None:
+    # Drain connections and IDG fills come from tables carrying A330-300 values,
+    # moved 3.20 m forward; the others are A330-200F rows, used as tabled.
+    def origin(node: str) -> list[float]:
+        return _obj(layout, node)["origin"]
+
+    assert origin("green-hydraulic-reservoir") == pytest.approx([0.70, 3.80, -(33.17 - 3.2)])
+    assert origin("yellow-hydraulic-reservoir") == pytest.approx([-2.12, 2.40, -(29.03 - 3.2)])
+    assert origin("blue-hydraulic-reservoir") == pytest.approx([2.12, 2.40, -(29.03 - 3.2)])
+    # Generators: under the cowl, just inside and forward of their filling connection.
+    for node, (x, d) in {"idg-left-pw4000": (10.07, 26.16 - 3.2),
+                         "idg-right-trent-700": (-9.09, 24.38 - 3.2)}.items():
+        ox, _, oz = origin(node)
+        assert abs(ox - x) < 0.3 and 0 < d - -oz < 0.5, node
+    x, y, z = origin("ram-air-turbine")
+    assert (x, z) == pytest.approx((-14.20, -31.40)) and y > 4.35  # inside its fairing
+    # On the nose-gear fairing's underside, just left of the centreline, near the
+    # tabled mean height.
+    x, y, z = origin("external-power-receptacles")
+    assert (x, z) == pytest.approx((0.35, -7.20)) and abs(y - 2.29) < 0.35
+    assert origin("ground-air-connections")[::2] == pytest.approx([0.31, -19.29])
 
 
 # --- geometry.yaml checks ---------------------------------------------------------------

@@ -364,6 +364,14 @@ button.hierarchy-visibility:disabled {
   font-style: italic;
 }
 
+/* A part drawn as a schematic symbol: the estimated badge's colours. */
+.info-schematic {
+  border-left: 3px solid #b45309;
+  background: #fff4d6;
+  color: #7c2d12;
+  padding: 0.4em 0.6em;
+}
+
 .info-actions {
   display: flex;
   flex-wrap: wrap;

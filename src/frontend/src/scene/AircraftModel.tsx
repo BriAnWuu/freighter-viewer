@@ -1,6 +1,6 @@
 import { useCursor } from '@react-three/drei'
 import { useLoader, type ThreeEvent } from '@react-three/fiber'
-import { useCallback, useLayoutEffect, useMemo } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { modelPoints, viewPreset } from '../model/camera.ts'
@@ -12,6 +12,7 @@ import {
 } from '../model/highlight.ts'
 import { CLICK_SLOP, pickNodeId } from '../model/pick.ts'
 import { applyNodeVisibility, modelUrl } from '../model/scene.ts'
+import { findSchematic } from '../model/schematic.ts'
 import { unclipped } from '../model/section.ts'
 import { filterView, isFiltering } from '../state/filter.ts'
 import { useViewer } from '../state/store.ts'
@@ -106,6 +107,13 @@ export function AircraftModel({ aircraftId }: { aircraftId: string }) {
 
   // Open or close the doors about their hinges.
   useDoors(gltf.scene, isNodeId)
+
+  // Tell the info panel which parts are drawn as schematic symbols.
+  const setSchematicIds = useViewer((s) => s.setSchematicIds)
+  useEffect(() => {
+    setSchematicIds(findSchematic(gltf.scene, isNodeId))
+    return () => setSchematicIds(null)
+  }, [gltf.scene, isNodeId, setSchematicIds])
 
   // Cut the model with the section, if any. Picking skips what it cuts
   // away: three's raycaster ignores clipping.

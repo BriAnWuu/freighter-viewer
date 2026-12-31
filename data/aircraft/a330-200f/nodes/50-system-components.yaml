@@ -1,0 +1,452 @@
+# System components (Phase 3, step 6): hydraulic, electrical and air
+# conditioning components that public sources show the A330-200F has (D4 in
+# docs/plan/phase-3.md; research in docs/research/a330-200f.md, "System
+# components"). The model draws them schematically: positions come from the
+# AC's ground service tables (the connection or access door, not the component
+# itself) and are estimates in assets/3d-models/a330-200f/geometry.yaml. No
+# public source gives their size or any routing between them.
+#
+# Positions the AC gives for the A330-200F itself are specifications here;
+# positions from tables that carry A330-300 values are not.
+# Locators: AC section, AC page, then PDF page of the Dec 01/26 revision;
+# FAA-H-8083-31B chapter and printed page, then PDF page.
+nodes:
+  # --- Hydraulic power (ATA 29) ---------------------------------------------
+  - id: a330-200f.green-hydraulic-system
+    parentId: a330-200f.hydraulic-power
+    kind: subsystem
+    name: Green hydraulic system
+    ata: "29"
+    geometry: none
+    status: draft
+    description: >-
+      One of the three hydraulic systems, with its own reservoir and ground
+      service panel. Pressurised by a pump on each engine (Trent 700 aircraft)
+      and, in an emergency, by the ram air turbine. Its ground service panel
+      also holds the reservoir filling connection and hand pump.
+    function: Supplies hydraulic power; on the ground it powers nose wheel steering.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-3 items 2, 6–7 (PDF pp. 401–404); Green ground service panel, FIGURE-5-4-3-991-001-A01 (PDF p. 407)"
+      - source: easa-ad-2021-0128
+        locator: "Reason, p. 2"
+        note: Engine pumps, Trent 700.
+      - source: easa-ad-2011-0197
+        locator: "Reason, p. 1"
+        note: RAT pump.
+    specifications:
+      - key: ground-service-panel-from-nose
+        label: Ground service panel (access door 197CB), aft of nose
+        value: 31.60
+        unit: m
+        notes: 1.34 m left of the centreline, 2.23 m above the ground.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-3 item 2 (PDF p. 401), A330-200/-200F/-800 table"
+  - id: a330-200f.blue-hydraulic-system
+    parentId: a330-200f.hydraulic-power
+    kind: subsystem
+    name: Blue hydraulic system
+    ata: "29"
+    geometry: none
+    status: draft
+    description: >-
+      One of the three hydraulic systems, with its own reservoir and ground
+      service panel. Pressurised by a pump on engine 1 (Trent 700 aircraft).
+      Its ground service panel also holds the reservoir air pressurisation
+      connection common to the three reservoirs and the parking brake
+      accumulator gauges.
+    function: Supplies hydraulic power to the aircraft's actuated systems.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-3 items 2–3, 7 (PDF pp. 401–404); Blue ground service panel, FIGURE-5-4-3-991-002-A01 (PDF p. 408)"
+      - source: easa-ad-2021-0128
+        locator: "Reason, p. 2"
+        note: Engine pump, Trent 700.
+    specifications:
+      - key: ground-service-panel-from-nose
+        label: Ground service panel (access door 195BB), aft of nose
+        value: 24.70
+        unit: m
+        notes: 1.28 m left of the centreline, 1.94 m above the ground.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-3 item 2 (PDF p. 402), A330-200/-200F/-800 table"
+  - id: a330-200f.yellow-hydraulic-system
+    parentId: a330-200f.hydraulic-power
+    kind: subsystem
+    name: Yellow hydraulic system
+    ata: "29"
+    geometry: none
+    status: draft
+    description: >-
+      One of the three hydraulic systems, with its own reservoir and ground
+      service panel. The panel also carries the cargo door selector manifold
+      and the cargo doors' hand pump, and cargo door operation adds to the
+      system's cycles. Which engine drives its pump is not in a public source
+      found so far.
+    function: Supplies hydraulic power, including for opening and closing the cargo doors.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-3 items 2, 7 (PDF pp. 401–404); Yellow ground service panel, FIGURE-5-4-3-991-003-A01 (PDF p. 409)"
+      - source: easa-ad-2012-0070
+        locator: "Reason, p. 1"
+        note: Cargo door operation.
+    specifications:
+      - key: ground-service-panel-from-nose
+        label: Ground service panel (access door 196BB), aft of nose
+        value: 25.80
+        unit: m
+        notes: 1.30 m right of the centreline, 1.95 m above the ground.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-3 item 2 (PDF pp. 401–402), A330-200/-200F/-800 table"
+  - id: a330-200f.green-hydraulic-reservoir
+    parentId: a330-200f.green-hydraulic-system
+    kind: component
+    name: Green hydraulic reservoir
+    ata: "29"
+    areas: ["100"]
+    geometry: mesh
+    status: draft
+    description: >-
+      The Green system's fluid reservoir, pressurised with air from a ground
+      connection common to the three reservoirs and drained through a
+      self-sealing connection on the reservoir. Drawn schematically: the AC
+      locates its drain connection, not its size or shape.
+    function: >-
+      Stores the system's fluid: fluid flows from the reservoir to the pump,
+      through the system, and back to the reservoir.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-3 items 3, 7 (PDF pp. 402, 404)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 12, p. 12-7 (PDF p. 686)"
+        note: Function.
+  - id: a330-200f.blue-hydraulic-reservoir
+    parentId: a330-200f.blue-hydraulic-system
+    kind: component
+    name: Blue hydraulic reservoir
+    ata: "29"
+    areas: ["100"]
+    geometry: mesh
+    status: draft
+    description: >-
+      The Blue system's fluid reservoir, pressurised with air from a ground
+      connection common to the three reservoirs and drained through a
+      self-sealing connection on the reservoir. Drawn schematically: the AC
+      locates its drain connection, not its size or shape.
+    function: >-
+      Stores the system's fluid: fluid flows from the reservoir to the pump,
+      through the system, and back to the reservoir.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-3 items 3, 7 (PDF pp. 402, 404)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 12, p. 12-7 (PDF p. 686)"
+        note: Function.
+  - id: a330-200f.yellow-hydraulic-reservoir
+    parentId: a330-200f.yellow-hydraulic-system
+    kind: component
+    name: Yellow hydraulic reservoir
+    ata: "29"
+    areas: ["100"]
+    geometry: mesh
+    status: draft
+    description: >-
+      The Yellow system's fluid reservoir, pressurised with air from a ground
+      connection common to the three reservoirs and drained through a
+      self-sealing connection on the reservoir. Drawn schematically: the AC
+      locates its drain connection, not its size or shape.
+    function: >-
+      Stores the system's fluid: fluid flows from the reservoir to the pump,
+      through the system, and back to the reservoir.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-3 items 3, 7 (PDF pp. 402, 404)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 12, p. 12-7 (PDF p. 686)"
+        note: Function.
+  - id: a330-200f.ram-air-turbine
+    parentId: a330-200f.hydraulic-power
+    kind: component
+    name: Ram air turbine (RAT)
+    ata: "29"
+    zone: "633"
+    areas: ["600"]
+    geometry: mesh
+    status: draft
+    aliases: [RAT]
+    description: >-
+      A small turbine stowed in a fairing under the right wing and extended
+      into the airstream for emergency power; the AC lists it under emergency
+      generation. Its pump pressurises the Green hydraulic system. Drawn
+      schematically at its safety-pin access panel.
+    function: >-
+      Provides power when the primary sources are lost: ram air turns the
+      turbine, which drives a hydraulic pump.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-3 item 11 (PDF p. 406); FIGURE-5-4-3-991-010-A01 (PDF p. 410)"
+      - source: easa-ad-2011-0197
+        locator: "Reason, p. 1"
+        note: Pressurises the Green system.
+      - source: faa-h-8083-31b
+        locator: "Ch. 12, pp. 12-33–12-34 (PDF pp. 712–713)"
+        note: Function.
+    specifications:
+      - key: access-panel-from-nose
+        label: Safety-pin access panel 633SL, aft of nose
+        value: 31.40
+        unit: m
+        notes: 14.20 m right of the centreline, 4.35 m above the ground.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-3 item 11 (PDF p. 406), A330-200F table"
+
+  # --- Electrical power (ATA 24) --------------------------------------------
+  # One generator per engine; the drawn position depends on the engine type,
+  # so there is one node per engine option.
+  - id: a330-200f.idg-left-pw4000
+    parentId: a330-200f.electrical-power
+    kind: component
+    name: Integrated drive generator, engine 1
+    ata: "24"
+    areas: ["400"]
+    when: {engine: pw4000}
+    geometry: mesh
+    status: draft
+    aliases: [IDG 1, generator 1]
+    description: &idg-description >-
+      The engine-driven generator, one per engine. It is not a ground
+      connection: the only place to plug in electrical power on the ground is
+      the external power receptacles under the forward fuselage. The
+      manufacturer's planning document places only the generator's oil
+      servicing point (its "IDG Oil Replenishment" fill connector, under the
+      engine cowl), so the generator is drawn schematically just inside that
+      point, on the left side of the engine.
+    function: &idg-function >-
+      Generates the aircraft's AC power from the engine: a constant-speed drive
+      and an alternator in one unit, so the frequency stays at about 400 Hz
+      whatever the engine speed.
+    confidence: manufacturer
+    citations:
+      - &idg-ac-pw
+        source: airbus-a330-ac
+        locator: "§5-4-8 item 1.B (PDF p. 434); FIGURE-5-4-8-991-012-A01 (PDF p. 442)"
+        note: >-
+          Engine oil servicing, item "IDG Oil Replenishment": the oil fill
+          connector, its access door and the IDG oil tank figure. Oil
+          servicing, not electrical.
+      - &idg-faa
+        source: faa-h-8083-31b
+        locator: "Ch. 9, p. 9-43 (PDF p. 459)"
+        note: Function.
+    specifications:
+      - key: idg-oil-capacity
+        label: IDG oil capacity (oil servicing)
+        value: 4.10
+        unit: l
+        notes: From the AC's "IDG Oil Replenishment" item; the fill connector is a pressure fill and overfill connector, the only servicing point the AC gives for the generator.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-8 item 1.B (PDF p. 434)"
+  - id: a330-200f.idg-right-pw4000
+    parentId: a330-200f.electrical-power
+    kind: component
+    name: Integrated drive generator, engine 2
+    ata: "24"
+    areas: ["400"]
+    when: {engine: pw4000}
+    geometry: mesh
+    status: draft
+    aliases: [IDG 2, generator 2]
+    description: *idg-description
+    function: *idg-function
+    confidence: manufacturer
+    citations: [*idg-ac-pw, *idg-faa]
+    specifications:
+      - key: idg-oil-capacity
+        label: IDG oil capacity (oil servicing)
+        value: 4.10
+        unit: l
+        notes: From the AC's "IDG Oil Replenishment" item; the fill connector is a pressure fill and overfill connector, the only servicing point the AC gives for the generator.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-8 item 1.B (PDF p. 434)"
+  - id: a330-200f.idg-left-trent-700
+    parentId: a330-200f.electrical-power
+    kind: component
+    name: Integrated drive generator, engine 1
+    ata: "24"
+    areas: ["400"]
+    when: {engine: trent-700}
+    geometry: mesh
+    status: draft
+    aliases: [IDG 1, generator 1]
+    description: *idg-description
+    function: *idg-function
+    confidence: manufacturer
+    citations:
+      - &idg-ac-rr
+        source: airbus-a330-ac
+        locator: "§5-4-8 item 2.B (PDF p. 435); FIGURE-5-4-8-991-014-A01 (PDF p. 445)"
+        note: >-
+          Engine oil servicing, item "IDG Oil Replenishment": the oil fill
+          connector and its access door. Oil servicing, not electrical.
+      - *idg-faa
+    specifications:
+      - key: idg-oil-capacity
+        label: IDG oil capacity (oil servicing)
+        value: 5.50
+        unit: l
+        notes: From the AC's "IDG Oil Replenishment" item; the fill connector is a pressure fill and overfill connector, the only servicing point the AC gives for the generator.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-8 item 2.B (PDF p. 435)"
+  - id: a330-200f.idg-right-trent-700
+    parentId: a330-200f.electrical-power
+    kind: component
+    name: Integrated drive generator, engine 2
+    ata: "24"
+    areas: ["400"]
+    when: {engine: trent-700}
+    geometry: mesh
+    status: draft
+    aliases: [IDG 2, generator 2]
+    description: *idg-description
+    function: *idg-function
+    confidence: manufacturer
+    citations: [*idg-ac-rr, *idg-faa]
+    specifications:
+      - key: idg-oil-capacity
+        label: IDG oil capacity (oil servicing)
+        value: 5.50
+        unit: l
+        notes: From the AC's "IDG Oil Replenishment" item; the fill connector is a pressure fill and overfill connector, the only servicing point the AC gives for the generator.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-8 item 2.B (PDF p. 435)"
+  - id: a330-200f.external-power-receptacles
+    parentId: a330-200f.electrical-power
+    kind: component
+    name: External power receptacles
+    ata: "24"
+    areas: ["100"]
+    geometry: mesh
+    status: draft
+    aliases: [ground power receptacles, GPU connectors]
+    description: >-
+      Two receptacles for ground power under the forward fuselage, behind
+      access door 125EL between frames 17 and 19, just left of the nose gear
+      doors. Drawn schematically on the underside of the nose-gear fairing.
+    function: >-
+      Connect a ground power unit, so the aircraft's systems can run on the
+      ground without the engines or the APU.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-4 items 5–6 (PDF p. 413); FIGURE-5-4-4-991-001-B01 (PDF p. 415)"
+      - source: faa-h-8083-31b
+        locator: "Ch. 9, p. 9-48 (PDF p. 464)"
+        note: Function.
+    specifications:
+      - key: access-door-from-nose
+        label: Access door 125EL, aft of nose
+        value: 7.20
+        unit: m
+        notes: On the centreline, 2.29 m above the ground; the AC says distances are approximate.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-4 item 5 (PDF p. 413), A330-200F table"
+      - key: receptacle-standard
+        label: Receptacles
+        value: two, MS 90362-3, 90 kVA
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-4 item 6.A (PDF p. 413)"
+
+  # --- Air conditioning (ATA 21) --------------------------------------------
+  - id: a330-200f.air-conditioning-packs
+    parentId: a330-200f.air-conditioning
+    kind: component
+    name: Air conditioning packs
+    ata: "21"
+    geometry: none
+    status: draft
+    aliases: [packs, air cycle machines]
+    description: >-
+      Two air conditioning packs, each with ram air outlet ducts next to the
+      hydraulic bay. Not drawn: no public source places them.
+    function: >-
+      Cool and condition engine or APU bleed air for the cabin: ram air cools
+      the bleed air in heat exchangers, and an air cycle machine expands it to
+      cool it further.
+    confidence: estimated
+    basis: >-
+      AD F-2004-050 describes "the two air conditioning packs" of early A330s;
+      no public source says whether the A330-200F (certified 2010) differs, so
+      the count is assumed unchanged.
+    citations:
+      - source: dgac-ad-f-2004-050
+        locator: "§2 Reasons, p. 1"
+      - source: faa-h-8083-31b
+        locator: "Ch. 16, p. 16-34 (PDF p. 945)"
+        note: Function.
+  - id: a330-200f.ground-air-connections
+    parentId: a330-200f.air-conditioning
+    kind: component
+    name: Ground air connections
+    ata: "21"
+    areas: ["100"]
+    geometry: mesh
+    status: draft
+    aliases: [LP connectors, HP connectors, preconditioned air connection]
+    description: >-
+      Two low pressure connectors (access door 191EB) for preconditioned air
+      and, just aft of them, two high pressure connectors (access door 193CB)
+      for air pre-conditioning and engine starting, under the fuselage left of
+      the centreline. Drawn schematically.
+    function: >-
+      Let a ground unit supply conditioned air to the cabin, or high pressure
+      air to the pneumatic system for engine starting, without the APU.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-7 items 3–4 (PDF p. 431); FIGURE-5-4-7-991-001-A01 (PDF p. 432); FIGURE-5-4-1-991-002-A01 (PDF p. 396)"
+    specifications:
+      - key: lp-connectors-from-nose
+        label: Low pressure connectors, aft of nose
+        value: 19.29
+        unit: m
+        notes: 0.31 m and 0.76 m left of the centreline, 2.08 m and 2.11 m above the ground.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-7 item 4 (PDF p. 431), A330-200/-200F/-800 table"
+      - key: hp-connectors-from-nose
+        label: High pressure connectors, aft of nose
+        value: 20.72
+        unit: m
+        notes: 20.72 m and 21.08 m; 0.84 m left of the centreline, 1.96 m and 1.94 m above the ground.
+        confidence: manufacturer
+        citations:
+          - source: airbus-a330-ac
+            locator: "§5-4-7 item 3 (PDF p. 431), A330-200/-200F/-800 table"

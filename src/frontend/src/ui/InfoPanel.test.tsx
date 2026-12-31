@@ -246,6 +246,16 @@ describe('InfoPanel', () => {
     })
   })
 
+  it('says when the 3D view draws the node as a schematic symbol', () => {
+    render(<InfoPanel />)
+    setReady('test-plane.nose-gear')
+    expect(screen.queryByText(/Schematic, estimated/)).toBeNull()
+    act(() =>
+      viewerStore.setState({ schematicIds: new Set(['test-plane.nose-gear']) }),
+    )
+    expect(screen.getByText(/Schematic, estimated/)).toBeInTheDocument()
+  })
+
   it('marks an estimate clearly and shows its basis', () => {
     render(<InfoPanel />)
     setReady('test-plane.nose-gear')

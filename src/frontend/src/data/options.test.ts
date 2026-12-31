@@ -252,8 +252,14 @@ describe.skipIf(!existsSync(realBundlePath))('A330-200F engine option', () => {
         `a330-200f.engine-left-${choice}`,
         `a330-200f.engine-right-${choice}`,
       ])
+      // The other engine pair and its two generators.
       const hidden = real.nodes.length - configured.nodes.length
-      expect(hidden).toBe(engineNodes(real).length - 2)
+      expect(hidden).toBe(engineNodes(real).length - 2 + 2)
+      for (const side of ['left', 'right']) {
+        expect(configured.nodes.map((n) => n.id)).toContain(
+          `a330-200f.idg-${side}-${choice}`,
+        )
+      }
     },
   )
 })

@@ -101,6 +101,10 @@ try:
 - **Visibility:** the eye button on a tree row hides a node and its
   descendants; Hide, Isolate and **Zoom to** in the info panel act on the
   selection. Zoom to is the way to find a small antenna or light.
+- **Schematic parts:** hydraulic reservoirs, the ram air turbine, the engine
+  generators and ground connections are amber symbols at estimated positions;
+  their info panel says so. Filter by ATA 21, 24 or 29 to see them through
+  the faded skin.
 - **Inside:** Main deck or Lower deck puts the camera at the aft end of the
   deck, looking forward. Drag to look around, scroll to walk along the deck,
   right-drag to move; the camera stays inside. The deck's own cargo space is

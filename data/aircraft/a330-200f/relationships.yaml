@@ -175,3 +175,103 @@ relationships:
     citations:
       - source: faa-h-8083-31b
         locator: "Ch. 1, pp. 1-28–1-29 (PDF pp. 54–55), table of secondary flight control surfaces"
+
+  # --- System components (Phase 3 step 6) -------------------------------------
+  - from: a330-200f.ram-air-turbine
+    to: a330-200f.green-hydraulic-system
+    type: powers
+    description: The RAT's pump pressurises the Green hydraulic system.
+    confidence: regulatory
+    citations:
+      - source: easa-ad-2011-0197
+        locator: "Reason, p. 1"
+  - from: a330-200f.engine-left-trent-700
+    to: a330-200f.green-hydraulic-system
+    type: drives
+    when: {engine: trent-700}
+    description: Engine 1 carries a Green system engine-driven pump.
+    confidence: regulatory
+    citations:
+      - source: easa-ad-2021-0128
+        locator: "Reason, p. 2"
+  - from: a330-200f.engine-left-trent-700
+    to: a330-200f.blue-hydraulic-system
+    type: drives
+    when: {engine: trent-700}
+    description: Engine 1 carries the Blue system engine-driven pump.
+    confidence: regulatory
+    citations:
+      - source: easa-ad-2021-0128
+        locator: "Reason, p. 2"
+  - from: a330-200f.engine-right-trent-700
+    to: a330-200f.green-hydraulic-system
+    type: drives
+    when: {engine: trent-700}
+    description: Engine 2 carries a Green system engine-driven pump.
+    confidence: regulatory
+    citations:
+      - source: easa-ad-2021-0128
+        locator: "Reason, p. 2"
+  - from: a330-200f.engine-left-pw4000
+    to: a330-200f.idg-left-pw4000
+    type: drives
+    when: {engine: pw4000}
+    description: Each engine drives its own integrated drive generator.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-8 item 1.B (PDF p. 434)"
+  - from: a330-200f.engine-right-pw4000
+    to: a330-200f.idg-right-pw4000
+    type: drives
+    when: {engine: pw4000}
+    description: Each engine drives its own integrated drive generator.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-8 item 1.B (PDF p. 434)"
+  - from: a330-200f.engine-left-trent-700
+    to: a330-200f.idg-left-trent-700
+    type: drives
+    when: {engine: trent-700}
+    description: Each engine drives its own integrated drive generator.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-8 item 2.B (PDF p. 435)"
+  - from: a330-200f.engine-right-trent-700
+    to: a330-200f.idg-right-trent-700
+    type: drives
+    when: {engine: trent-700}
+    description: Each engine drives its own integrated drive generator.
+    confidence: manufacturer
+    citations:
+      - source: airbus-a330-ac
+        locator: "§5-4-8 item 2.B (PDF p. 435)"
+  # Which cargo doors: the AC's "cargo doors" hand pump on the Yellow panel. The
+  # bulk door is left out: it opens inward, and no source says how it is driven.
+  - from: a330-200f.yellow-hydraulic-system
+    to: a330-200f.main-deck-cargo-door
+    type: actuates
+    description: &yellow-doors >-
+      The Yellow ground service panel carries the cargo door selector manifold
+      and the cargo doors' hand pump; cargo door operation adds Yellow system
+      cycles.
+    confidence: manufacturer
+    citations: &yellow-doors-citations
+      - source: airbus-a330-ac
+        locator: "FIGURE-5-4-3-991-003-A01 (PDF p. 409)"
+      - source: easa-ad-2012-0070
+        locator: "Reason, p. 1"
+  - from: a330-200f.yellow-hydraulic-system
+    to: a330-200f.fwd-cargo-door
+    type: actuates
+    description: *yellow-doors
+    confidence: manufacturer
+    citations: *yellow-doors-citations
+  - from: a330-200f.yellow-hydraulic-system
+    to: a330-200f.aft-cargo-door
+    type: actuates
+    description: *yellow-doors
+    confidence: manufacturer
+    citations: *yellow-doors-citations

@@ -56,6 +56,9 @@ MATERIALS = {
     "floor": (0.36, 0.38, 0.40, 1.0),
     # Cargo spaces are ghosted: see-through, so the floors and the skin show through.
     "cargo-space": (0.35, 0.62, 0.85, 0.18),
+    # System components drawn as symbols (Phase 3 step 6): a colour no modelled
+    # structure uses, so they are not mistaken for it.
+    "schematic": (0.95, 0.62, 0.10, 1.0),
 }
 
 
@@ -96,6 +99,8 @@ def make_object(obj: dict, parent: bpy.types.Object | None, parent_origin) -> bp
     if "opens" in obj:
         empty["opens"] = {"axis": [float(v) for v in obj["opens"]["axis"]],
                           "angle": float(obj["opens"]["angle"])}
+    if obj.get("schematic"):
+        empty["schematic"] = True
 
     for part in obj["parts"]:
         name = f"{obj['id']}/{part['name']}"
